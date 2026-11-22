@@ -116,7 +116,7 @@ bdi.lt{direction:ltr;unicode-bidi:isolate}
 .orr .sunc{position:absolute;z-index:1;border-radius:clamp(30px,4vw,56px) clamp(30px,4vw,56px) 0 0;background:radial-gradient(120% 90% at 50% 0%,#FFE34A 0%,var(--yel) 45%,#E9C700 100%);overflow:hidden}
 .orr .sunc::before{content:"";position:absolute;inset:clamp(10px,1.4vw,18px) clamp(10px,1.4vw,18px) -40px;border:1.5px dotted rgba(5,32,70,.38);border-radius:inherit}
 .orr .sunc::after{content:"";position:absolute;inset:0;background:radial-gradient(60% 50% at 50% 100%,rgba(5,32,70,.18),transparent 70%);pointer-events:none}
-.orr .fig{position:absolute;z-index:4;display:block;border-radius:0}
+.orr .fig{position:absolute;z-index:4;display:block;border-radius:0;pointer-events:none}
 .orr .fig img{width:100%;height:100%;object-fit:contain;object-position:50% 0;filter:drop-shadow(14px 18px 22px rgba(3,22,52,.45))}
 .orr .fig:focus-visible{outline:none}
 .orr .fig:focus-visible img{filter:drop-shadow(0 0 0 var(--yel)) drop-shadow(0 0 2px var(--yel))}
@@ -816,6 +816,12 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
 .gb-tabs{margin-top:clamp(20px,2.6vw,30px)}
 .gb-l li .nm small{display:inline-block;margin-inline-start:8px;font-size:11.5px;color:var(--t3);font-weight:400}
 .gb-empty{margin-top:24px;color:var(--t2)}
+
+@media (max-width:760px){
+  .phero:has(.is-pop){min-height:0;padding-top:calc(var(--navh) + 262px)}
+  .phero .big.is-pop{top:calc(var(--navh) + 10px);bottom:auto;width:186px;inset-inline-end:auto;inset-inline-start:auto;left:50%;translate:-50% 0}
+  .orr .pl.back .pll{opacity:0}
+}
 </style>
 </head>
 <body>
@@ -1157,9 +1163,9 @@ ${days > 0 ? `<div style="align-self:end"><div class="count"><b>${days}</b><span
   return `<section class="hero" aria-labelledby="h-home"><div class="sky"></div>
 <div class="copy"><h1 id="h-home" tabindex="-1"><span class="sr">${esc(d.site.name)}</span><svg viewBox="0 0 480.64 73.23" aria-hidden="true"><use href="#e-word1"/></svg></h1>${d.site.nick ? `<p class="nick"><svg viewBox="0 0 285.67 285.67" aria-hidden="true"><use href="#e-icon"/></svg>${esc(d.site.nick)}</p>` : ''}
 <p class="slogan">${esc(d.site.slogan)}</p><p class="sub">${esc(d.site.sub)}</p>
-<div class="ctas"><a class="btn y" data-mag href="#contact">سجّل ويانا</a><a class="btn g" href="#stars">شوف الأوائل</a></div>${(d.stats || []).length ? `<div class="hstats">${d.stats.map(x => `<div><b>${esc(x.value)}</b><span>${esc(x.label)}</span></div>`).join('')}</div>` : ''}</div>
+<div class="ctas"><a class="btn y" data-mag href="#contact" data-goto="regf">سجّل ويانا</a><a class="btn g" href="#stars">شوف الأوائل</a></div>${(d.stats || []).length ? `<div class="hstats">${d.stats.map(x => `<div><b>${esc(x.value)}</b><span>${esc(x.label)}</span></div>`).join('')}</div>` : ''}</div>
 <nav class="orr${hp ? ' has-fig' : ''}" id="orr" aria-label="صفحات الموقع كمنظومة شمسية"><svg class="orbits back" aria-hidden="true"></svg><div class="disc"></div><div class="glow"></div>
-${hp ? `<span class="sunc" aria-hidden="true"></span><div class="sym" aria-hidden="true"></div><a class="fig" href="#about" aria-label="عن الأستاذ"><img src="${esc(hp)}" alt="${esc(d.site.name)}" width="${d.site.hero.w || ''}" height="${d.site.hero.h || ''}" decoding="async" fetchpriority="high"></a><svg class="orbits front" aria-hidden="true"></svg>${d.site.heroFace && d.site.heroFace.tx ? '<span class="spark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M20 2C21.6 13.2 26.8 18.4 38 20 26.8 21.6 21.6 26.8 20 38 18.4 26.8 13.2 21.6 2 20 13.2 18.4 18.4 13.2 20 2Z"/></svg></span>' : ''}`
+${hp ? `<span class="sunc" aria-hidden="true"></span><div class="sym" aria-hidden="true"></div><span class="fig"><img src="${esc(hp)}" alt="${esc(d.site.name)}" width="${d.site.hero.w || ''}" height="${d.site.hero.h || ''}" decoding="async" fetchpriority="high"></span><svg class="orbits front" aria-hidden="true"></svg>${d.site.heroFace && d.site.heroFace.tx ? '<span class="spark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M20 2C21.6 13.2 26.8 18.4 38 20 26.8 21.6 21.6 26.8 20 38 18.4 26.8 13.2 21.6 2 20 13.2 18.4 18.4 13.2 20 2Z"/></svg></span>' : ''}`
     : `<a class="sun" href="#about" aria-label="عن الأستاذ"><svg viewBox="0 0 285.67 285.67" aria-hidden="true"><use href="#e-icon"/></svg></a>`}
 ${Object.keys(PL).map(k => `<a class="pl" href="#${k}" data-pl="${k}"><span class="pb"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#pl-${k}"/></svg></span><span class="pll">${ROUTES[k]}</span></a>`).join('')}</nav></section>
 <section class="band"><div class="wrap">${top}<div class="home-proof">${proof(d)}</div>
@@ -1192,6 +1198,8 @@ function filterStars(q) {
   let any = 0;
   $$('.stu[data-q],.nr[data-q]', main).forEach(el => { const ok = !n || el.dataset.q.includes(n); el.hidden = !ok; if (ok) any++; });
   $$('.tier,[data-grp].roster,.ngrp', main).forEach(t => { t.hidden = !$$('.stu:not([hidden]),.nr:not([hidden])', t).length; });
+  $$('.tier', main).forEach(t => { const sm = $('.tn small', t); if (!sm) return; if (sm.dataset.o == null) sm.dataset.o = sm.textContent; const tot = $$('.stu', t).length, c = $$('.stu:not([hidden])', t).length; sm.textContent = n ? (c === tot ? sm.dataset.o : `${c} من أصل ${tot}`) : sm.dataset.o; });
+  $$('.ngrp', main).forEach(t => { const sp = $('.ngh span', t); if (!sp) return; if (sp.dataset.o == null) sp.dataset.o = sp.textContent; const tot = $$('.nr', t).length, c = $$('.nr:not([hidden])', t).length; sp.textContent = n && c !== tot ? `بالفيزياء، ${c} من أصل ${tot}` : sp.dataset.o; });
   $$('.tier-h[data-grp]', main).forEach(h => { const sib = []; for (let r = h.nextElementSibling; r && r.matches('.ngrp,.roster'); r = r.nextElementSibling) sib.push(r); h.hidden = sib.length > 0 && sib.every(r => r.hidden); });
   $$('.ygrp', main).forEach(g => { g.classList.toggle('filtering', !!n); });
   const none = $('#s-none'); if (none) none.hidden = !n || any > 0;
@@ -1262,7 +1270,7 @@ function bookCard(b) {
 }
 function ctaBand(d) {
   const s = d.site, fig = s.lean && imgSrc(s.lean), yt = vis(d.links).find(l => l.kind === 'youtube' && safeUrl(l.url));
-  return `<section class="cta-band"><div class="wrap cta-in"><div class="cta-t"><h2>مكانك بين الأوائل يبدي من هنا.</h2><p>${s.nick ? `ادرس ويا ${esc(s.nick)}: ` : ''}${(s.areas || []).length ? `دوام حضوري ب${esc(s.areas[0])}، ` : ''}وشرح كامل على يوتيوب.</p><div class="ctas"><a class="btn n" data-mag href="#contact">سجّل ويانا</a>${yt ? `<a class="btn ln" href="${esc(safeUrl(yt.url))}" target="_blank" rel="noopener">${ic('youtube')}قناة اليوتيوب</a>` : ''}</div></div>${fig ? `<img class="cta-fig" src="${esc(fig)}" alt="" loading="lazy" decoding="async">` : ''}</div></section>`;
+  return `<section class="cta-band"><div class="wrap cta-in"><div class="cta-t"><h2>مكانك بين الأوائل يبدي من هنا.</h2><p>${s.nick ? `ادرس ويا ${esc(s.nick)}: ` : ''}${(s.areas || []).length ? `دوام حضوري ب${esc(s.areas[0])}، ` : ''}وشرح كامل على يوتيوب.</p><div class="ctas"><a class="btn n" data-mag href="#contact" data-goto="regf">سجّل ويانا</a>${yt ? `<a class="btn ln" href="${esc(safeUrl(yt.url))}" target="_blank" rel="noopener">${ic('youtube')}قناة اليوتيوب</a>` : ''}</div></div>${fig ? `<img class="cta-fig" src="${esc(fig)}" alt="" loading="lazy" decoding="async">` : ''}</div></section>`;
 }
 function pBooklets(d) {
   const items = vis(d.booklets);
@@ -1291,8 +1299,8 @@ function pContact(d) {
   const reg = wa ? `<div class="reg"><form class="form" id="regf" novalidate><div class="sec-h" style="margin-bottom:6px"><div><h2>استفسر أو سجّل</h2><p>اختار شنو تريد، وتطلع رسالتك جاهزة على الواتساب.</p></div></div>
 <div class="seg" role="radiogroup" aria-label="نوع الرسالة"><label><input type="radio" name="rg-kind" value="reg" checked><span>${ic('check')}تسجيل</span></label><label><input type="radio" name="rg-kind" value="ask"><span>${ic('chat')}استفسار</span></label></div>
 <label class="fld"><span>الاسم الثلاثي</span><input class="inp" id="rg-name" name="name" autocomplete="name" required></label>
-<label class="fld"><span>المرحلة</span><select class="inp" id="rg-grade">${(s.grades || []).map(g => `<option>${esc(g)}</option>`).join('')}<option>غير ذلك</option></select></label>
-<label class="fld" id="rg-modef"><span>الدوام</span><select class="inp" id="rg-mode">${(s.areas || []).map(a => `<option>حضوري، ${esc(a)}</option>`).join('')}<option>أستفسر بس</option></select></label>
+<label class="fld"><span>المنهج</span><select class="inp" id="rg-grade"><option>اعتيادي، المنهج العربي</option><option>متميزين، المنهج الإنكليزي</option><option>غير ذلك</option></select></label>
+<label class="fld" id="rg-modef"><span>الدوام</span><select class="inp" id="rg-mode">${(s.areas || []).map(a => `<option>حضوري، ${esc(a)}</option>`).join('')}<option>إلكتروني، أونلاين</option></select></label>
 <label class="fld"><span>رقم الهاتف</span><input class="inp" id="rg-phone" inputmode="tel" autocomplete="tel" dir="ltr" style="text-align:right"></label>
 <label class="fld"><span id="rg-notel">ملاحظة، إذا عندك</span><textarea class="inp" id="rg-note"></textarea></label></form>
 <div class="ticket"><div class="th"><svg viewBox="0 0 415.43 164.42" role="img" aria-label="عصام الشمري"><use href="#e-hlock"/></svg><span id="rg-kindl">رسالة تسجيل</span></div><pre id="rg-msg" aria-live="polite"></pre>
@@ -1323,7 +1331,7 @@ function renderShell() {
   $('#app').innerHTML = `<button class="sr skip" type="button" data-act="skip">تخطَّ للمحتوى</button>
 <header class="nav" id="nav"><a class="brand" href="#home" aria-label="الأستاذ عصام الشمري، الرئيسية"><svg viewBox="0 0 415.43 164.42" aria-hidden="true"><use href="#e-hlock"/></svg></a>
 <nav class="links" aria-label="الصفحات">${Object.entries(ROUTES).map(([k, v]) => `<a href="#${k}" data-r="${k}">${v}</a>`).join('')}</nav>
-<a class="btn g nav-cta" href="#contact">سجّل ويانا</a></header>
+<a class="btn g nav-cta" href="#contact" data-goto="regf">سجّل ويانا</a></header>
 <main id="main" tabindex="-1"></main><footer class="foot" id="foot"></footer>
 <nav class="tabs" id="tabs" aria-label="التنقل">${['home', 'stars', 'results', 'lessons'].map(k => `<a href="#${k}" data-r="${k}">${ic({ home: 'home', stars: 'stars', results: 'results', lessons: 'lessons' }[k])}<span>${ROUTES[k]}</span></a>`).join('')}<button type="button" data-act="menu" aria-controls="menu" aria-expanded="false">${ic('more')}<span>المزيد</span></button></nav>
 <div class="scrim" id="scrim" data-act="menu-close"></div>
@@ -1357,6 +1365,13 @@ function renderMain(keepScroll) {
   if (route === 'contact') bindReg();
   if (keepScroll) W.scrollTo(0, y);
 }
+function goTo() {
+  const t = UI.goto && $('#' + UI.goto); UI.goto = null; if (!t) return false;
+  const y = t.getBoundingClientRect().top + W.scrollY - (parseFloat(getComputedStyle(ROOT).getPropertyValue('--navh')) || 76) - 16;
+  W.scrollTo({ top: y, behavior: RM.matches ? 'auto' : 'smooth' });
+  const f = $('#rg-name', t) || $('input:not([type=radio]),select,textarea', t); if (f) setTimeout(() => f.focus({ preventScroll: true }), RM.matches ? 0 : 450);
+  return true;
+}
 function navigate() {
   const r = curRoute();
   if (r === route) return;
@@ -1365,10 +1380,12 @@ function navigate() {
   const swap = () => {
     route = r; renderMain();
     W.scrollTo(0, 0);
-    if (!first) { const h = $('#main h1'); if (h) h.focus({ preventScroll: true }); }
+    if (UI.goto) { if (!goTo()) UI.goto = null; }
+    else if (!first) { const h = $('#main h1'); if (h) h.focus({ preventScroll: true }); }
   };
   if (!first && D.startViewTransition && !RM.matches) {
     const t = D.startViewTransition(swap);
+    t.ready.catch(() => {}); t.updateCallbackDone.catch(() => {});
     t.finished.finally(() => { UI.vt = null; const b = $('.phero .big'); if (b) b.style.viewTransitionName = ''; });
   } else { swap(); UI.vt = null; }
 }
@@ -1643,8 +1660,8 @@ function regMsg() {
   const g = id => ($('#' + id) ? $('#' + id).value.trim() : '');
   const ask = regKind() === 'ask';
   const lines = ask
-    ? ['مرحبا أستاذ عصام،', 'عندي استفسار:', g('rg-note') || '…', '', `الاسم: ${g('rg-name') || '…'}`, `المرحلة: ${g('rg-grade')}`]
-    : ['مرحبا أستاذ عصام،', 'أريد أسجل ويا حضرتك بالفيزياء.', '', `الاسم: ${g('rg-name') || '…'}`, `المرحلة: ${g('rg-grade')}`, `الدوام: ${g('rg-mode')}`];
+    ? ['مرحبا أستاذ عصام،', 'عندي استفسار:', g('rg-note') || '…', '', `الاسم: ${g('rg-name') || '…'}`, `المنهج: ${g('rg-grade')}`]
+    : ['مرحبا أستاذ عصام،', 'أريد أسجل ويا حضرتك بالفيزياء.', '', `الاسم: ${g('rg-name') || '…'}`, `المنهج: ${g('rg-grade')}`, `الدوام: ${g('rg-mode')}`];
   if (g('rg-phone')) lines.push(`رقم الهاتف: ${g('rg-phone')}`);
   if (!ask && g('rg-note')) lines.push(`ملاحظة: ${g('rg-note')}`);
   return lines.join('\n');
@@ -1685,6 +1702,8 @@ function onClick(e) {
   const sun = e.target.closest('.sun');
   if (sun && !RM.matches && D.startViewTransition) { UI.vt = 'about'; sun.style.viewTransitionName = 'planet'; }
   if (e.target.closest('#menu a')) closeMenu();
+  const gt = e.target.closest('a[data-goto]');
+  if (gt) { UI.goto = gt.dataset.goto; if (curRoute() === 'contact' && route === 'contact') { e.preventDefault(); goTo(); } }
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act;
   if (a === 'view') openViewer(b.dataset.col, b.dataset.id, b.dataset.pg);
