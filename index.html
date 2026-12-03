@@ -19,6 +19,7 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0}
+html{overflow-x:hidden;overflow-x:clip}
 html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 body{font-family:var(--f-body);font-size:15.5px;color:var(--ink);line-height:1.65;padding:22px 16px 36px;
   background:radial-gradient(1100px 520px at 88% -8%,rgba(5,32,70,.95),transparent 62%),radial-gradient(900px 500px at 0% 105%,rgba(0,217,255,.07),transparent 60%),var(--paper)}
@@ -33,7 +34,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .eyebrow{margin:0;color:var(--hi);font-weight:600;font-size:14.5px}
 h1{font-size:clamp(28px,4.6vw,44px);font-weight:700;line-height:1.2;margin:0;text-wrap:balance}
 .brand p.sub{margin:4px 0 0;color:var(--pencil);max-width:64ch}
-.orbits{position:absolute;inset-inline-end:-40px;top:-70px;width:520px;height:260px;opacity:.35;pointer-events:none;z-index:-1}
+.orbits{position:absolute;inset-inline-end:-16px;top:-70px;width:520px;height:260px;opacity:.35;pointer-events:none;z-index:-1}
 .modes{display:inline-flex;padding:4px;border-radius:14px;background:rgba(242,245,250,.07)}
 .modes button{min-height:40px;padding:0 18px;border-radius:10px;font-weight:600;color:var(--pencil);white-space:nowrap;transition:background-color .2s,color .2s}
 .modes button[aria-pressed="true"]{background:rgba(242,245,250,.14);color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
@@ -125,7 +126,7 @@ h3::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--hi
 .lcats,.lgi{display:flex;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}
 .lcats::-webkit-scrollbar,.lgi::-webkit-scrollbar{display:none}
 .lcats{gap:.15em}
-.lcats button{flex:none;min-height:max(2.3em,34px);padding:0 .85em;border-radius:.75em;font-size:.76em;font-weight:600;color:var(--pencil);white-space:nowrap}
+.lcats button{flex:none;min-height:var(--tap);padding:0 .85em;border-radius:.75em;font-size:.76em;font-weight:600;color:var(--pencil);white-space:nowrap}
 .lcats button:hover{color:var(--ink)}
 .lcats button[aria-selected="true"]{background:rgba(242,245,250,.13);color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
 .lgi{gap:.1em;align-items:flex-end;min-height:4.4em}
@@ -160,7 +161,7 @@ h3::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--hi
 .ltabs{--i:0;position:relative;display:grid;grid-template-columns:1fr 1fr;padding:.22em;border-radius:.95em;background:var(--soft)}
 .ltabs::before{content:"";position:absolute;inset-block:.22em;inset-inline-start:.22em;width:calc(50% - .22em);border-radius:.73em;background:rgba(242,245,250,.13);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);translate:calc(var(--i)*100%*var(--dir,1));transition:translate .45s var(--ease)}
 [dir=rtl] .ltabs{--dir:-1}
-.ltabs button{position:relative;z-index:1;min-height:calc(var(--tap) - .3em);border-radius:.73em;font-weight:600;font-size:.9em;color:var(--pencil)}
+.ltabs button{position:relative;z-index:1;min-height:var(--tap);border-radius:.73em;font-weight:600;font-size:.9em;color:var(--pencil)}
 .ltabs button[aria-selected="true"]{color:var(--ink)}
 .lesson .ltab{display:flex;flex-direction:column;gap:.85em;flex:1 1 0;min-height:0;overflow:auto;padding:.1em .1em 1em;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 .ltab>*{flex:none}
@@ -223,6 +224,13 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-areas:
 .side section{padding:16px 18px}
 .side section+section{border-top:1px solid var(--line)}
 #tray{display:flex;flex-wrap:wrap;gap:8px}
+#nb .tab,#nb .chip,#nb .part,#nb .btn,#nb .var select{min-height:40px}
+#nb .chip{align-items:center}
+#nb .var input[type=range]{height:40px;margin:0}
+.glmsg{margin:10px 0 0;padding:10px 14px;border-radius:12px;background:rgba(252,217,4,.1);box-shadow:inset 0 0 0 1px rgba(252,217,4,.35);display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:14.5px}
+.glmsg[hidden]{display:none}
+.glmsg b{color:var(--hi)}
+.glmsg small{flex-basis:100%;color:var(--pencil);font-size:13px}
 .part{border:1.5px dotted rgba(242,245,250,.42);border-radius:999px;padding:5px 14px;font-weight:500;font-size:14px}
 .part:hover{border-color:var(--hi)}
 .part.placed{border:1.5px solid var(--line);color:var(--pencil)}
@@ -286,6 +294,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-areas:
     <button id="m2" aria-pressed="false">دفتر التجارب</button>
   </div>
 </header>
+<div class="glmsg" id="glmsg" role="status" hidden><b>تعذّر تشغيل المنضدة ثلاثية الأبعاد.</b><span>تقدر تكمل كل التجارب في دفتر التجارب.</span><button class="btn" id="glretry">أعد المحاولة</button><small id="glwhy"></small></div>
 
 <section id="b3" class="b3app" aria-label="المنضدة ثلاثية الأبعاد">
   <aside class="lesson sheet">
@@ -365,9 +374,12 @@ const H0=location.hash.slice(1);
 boot();
 (()=>{const m3=$('#m3'),m2=$('#m2');let up=false;
  const mode=d=>{$('#b3').hidden=!d;$('#nb').hidden=d;m3.setAttribute('aria-pressed',d);m2.setAttribute('aria-pressed',!d);if(up)B3.show(d);if(!d)ui()};
- m3.onclick=()=>{if(!up)return;try{history.replaceState(null,'','#bench')}catch(_){}mode(true)};m2.onclick=()=>{mode(false);go(cur.id)};
- if(window.THREE&&THREE.OrbitControls&&typeof B3!=='undefined'){try{B3.init();up=true}catch(e){console.error(e)}}
- if(!up){m3.disabled=true;m3.textContent='المنضدة ثلاثية الأبعاد غير متاحة على هذا المتصفح'}
+ m2.onclick=()=>{mode(false);go(cur.id)};
+ const lib=()=>window.THREE&&THREE.OrbitControls&&typeof B3!=='undefined',start=()=>{if(up)return true;if(lib()){try{B3.init();up=true}catch(e){console.error(e)}}
+  $('#glmsg').hidden=up;if(!up)$('#glwhy').textContent=lib()?'السبب: المتصفح لم يسمح بالرسم ثلاثي الأبعاد (WebGL). فعّل «تسريع الرسوميات» من إعدادات المتصفح، أو افتح الصفحة في Chrome أو Edge محدّث.':'السبب: لم تُحمَّل مكتبة الرسم. تحقق من الاتصال بالإنترنت ثم أعد المحاولة.';return up};
+ m3.onclick=()=>{if(!start())return;try{history.replaceState(null,'','#bench')}catch(_){}mode(true)};
+ $('#glretry').onclick=()=>{if(!lib())return location.reload();if(start())m3.onclick()};
+ start();
  if(up&&!EX[H0])m3.onclick();else mode(false);
 })();
 </script>

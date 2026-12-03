@@ -69,7 +69,7 @@ const P={id:'pendulum',name:'البندول البسيط',touch:'none',
   {t:'سجّل القراءة',fn:()=>{if(s.Ts.length<3)return say('err','خطأ قياس: سجّلت قبل اكتمال 3 اهتزازات. انتظر ثم أعد التسجيل.');
     const T=mean(s.Ts);s.rec.push({x:s.L,y:T*T});
     say(s.a0>15?'warn':'ok',s.a0>15?'سُجّلت القراءة بزاوية كبيرة، لذلك ستقع النقطة فوق الخط المستقيم.':`سُجّلت: L = ${fx(s.L,2)} m ، T = ${fx(T,3)} s. غيّر الطول وسجّل مرة أخرى.`)}},
-  {t:'فكّك التجربة',fn:()=>this.init(false)}]},
+  {t:'فكّك التجربة',fn:()=>strip(this)}]},
  plot(){const s=this.s,k=4*Math.PI**2/s.g;
   return {title:'T² مقابل L',pts:s.rec,line:{k,b:0},x0:1,y0:4,xl:'L (m)',yl:'T² (s²)',
    cap:s.rec.length>1?`من ميل قراءاتك: g = ${fx(4*Math.PI**2/fit0(s.rec),2)} m/s² (القيمة المضبوطة ${s.g}).`:'سجّل قراءات بأطوال مختلفة: النقاط تقع على خط مستقيم ميله 4π²/g.'}}
@@ -149,7 +149,7 @@ const C={id:'circuit',name:'قانون أوم',touch:'manipulation',
   if(i.Vv<0)o.push(N('warn','مؤشر الفولتميتر ينحرف عكسياً: طرفه الموجب يجب أن يكون من جهة القطب الموجب للبطارية. انقر عليه لعكس أطرافه.'));
   if(i.kb&&this.find('sw')&&!s.closed)o.push(N('info','المفتاح مفتوح: الدائرة مقطوعة ولا يمر تيار.'));
   if(this.good(i)){o.push(N('ok',`الربط صحيح: الأميتر على التوالي والفولتميتر على التوازي مع المقاومة. V ÷ I = ${fx(i.Vv/i.Ia,2)} Ω.`));
-   if(s.r>0)o.push(N('info',`قراءة الفولتميتر (${fx(i.Vv,2)} V) أقل من ε (${fx(s.emf,1)} V) بسبب هبوط الجهد داخل البطارية: V = ε − I·r.`))}
+   if(s.r>0)o.push(N('info',`قراءة الفولتميتر (${fx(i.Vv,2)} V) أقل من ε (${fx(s.emf,1)} V) بسبب هبوط الجهد داخل البطارية (I·r) وعلى الأميتر (مقاومته 0.05 Ω): V = ε − I·(r + R_A).`))}
   else if(!o.some(n=>n.type==='err')&&(!i.ka||!i.kv))o.push(N('info','أضف الأميتر والفولتميتر لقياس التيار وفرق الجهد.'));
   return o},
  actions(){const s=this.s,a=[{t:'سجّل القراءة',pri:1,fn:()=>{const i=this.info();
@@ -157,7 +157,7 @@ const C={id:'circuit',name:'قانون أوم',touch:'manipulation',
    if(s.rec.some(q=>Math.abs(q.x-i.Ia)<1e-3))return say('info','هذه النقطة مسجّلة. غيّر القوة الدافعة ε لتحصل على نقطة جديدة.');
    s.rec.push({x:i.Ia,y:i.Vv});say('ok',`سُجّلت: I = ${fx(i.Ia,2)} A ، V = ${fx(i.Vv,2)} V. غيّر ε وسجّل مرة أخرى.`)}}];
   if(s.burnt)a.push({t:'بدّل الفيوز',fn:()=>{s.burnt=false;this.check()}});
-  a.push({t:'فكّك التجربة',fn:()=>this.init(false)});return a},
+  a.push({t:'فكّك التجربة',fn:()=>strip(this)});return a},
  plot(){const s=this.s;return {title:'V مقابل I',pts:s.rec,line:{k:s.R,b:0},x0:.5,y0:3,xl:'I (A)',yl:'V (V)',
   cap:s.rec.length>1?`ميل الخط من قراءاتك: R = ${fx(fit0(s.rec),2)} Ω (المقاومة المركّبة ${s.R} Ω).`:'سجّل قراءات بقيم مختلفة للقوة الدافعة: ميل الخط المستقيم يساوي المقاومة.'}}
 };
@@ -223,7 +223,7 @@ const Ln={id:'lens',name:'العدسة المحدّبة',touch:'none',
    if(!c.sharp)return say('err','خطأ قياس: لا تُسجَّل v والصورة غير واضحة. وضّح الصورة على الحاجز أولاً.');
    if(s.rec.some(q=>Math.abs(q.x-1/s.u)<1e-6))return say('info','هذه النقطة مسجّلة. غيّر بعد الجسم ووضّح الصورة من جديد.');
    s.rec.push({x:1/s.u,y:1/s.s});say('ok',`سُجّلت: u = ${fx(s.u,1)} cm ، v = ${fx(s.s,1)} cm.`)}},
-  {t:'فكّك التجربة',fn:()=>this.init(false)}]},
+  {t:'فكّك التجربة',fn:()=>strip(this)}]},
  plot(){const s=this.s;return {title:'1/v مقابل 1/u',pts:s.rec,line:{k:-1,b:1/s.f},x0:1/s.f,y0:1/s.f,xl:'1/u (cm⁻¹)',yl:'1/v (cm⁻¹)',
   cap:s.rec.length?`من قراءاتك: f = ${fx(mean(s.rec.map(q=>1/(q.x+q.y))),2)} cm (العدسة المركّبة ${s.f} cm).`:'سجّل قراءات بأبعاد مختلفة للجسم: النقاط تقع على خط يقطع المحورين عند 1/f.'}}
 };

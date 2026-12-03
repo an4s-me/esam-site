@@ -57,9 +57,9 @@ mk({id:'rc',ch:'c1',name:'شحن المتسعة وتفريغها',live:1,
   return o+gauge(712,250,'الكلفانوميتر',s.i,i0,eng(s.i,'A'))},
  reads(){const s=this.s,Cf=s.C*1e-6,vc=s.q/Cf;return [['التيار I',eng(s.i,'A')],['فرق جهد المتسعة',fx(vc,2)+' V'],['الشحنة Q',eng(s.q,'C')],['ثابت الزمن RC',fx(this.tau(),1)+' s'],['الطاقة المخزونة',eng(.5*Cf*vc*vc,'J')]]},
  diag(){const s=this.s,f=s.q/(s.C*1e-6*s.V),o=[];
-  if(s.pos===1)o.push(f>.99?N('ok','اكتمل الشحن: فرق جهد المتسعة يساوي فولطية البطارية، فلا فرق جهد على المقاومة والتيار صفر. المصباح مطفأ وكأن البطارية غير مربوطة.'):N('info',`تيار الشحن يبدأ بأعظم مقدار (V/R = ${eng(s.V/(s.R*1e3),'A')}) ثم يتناقص إلى الصفر. بعد زمن RC = ${fx(this.tau(),1)} s يبقى منه 37%.`));
+  if(s.pos===1)o.push(f>1.01?N('info',`فرق جهد المتسعة (${fx(s.q/(s.C*1e-6),2)} V) أعلى الآن من فولطية البطارية (${fx(s.V,0)} V) بعد تصغير السعة أو الفولطية: الشحنة الزائدة ترجع نحو البطارية بتيار معاكس حتى يتساوى الجهدان.`):f>.99?N('ok','اكتمل الشحن: فرق جهد المتسعة يساوي فولطية البطارية، فلا فرق جهد على المقاومة والتيار صفر. المصباح مطفأ وكأن البطارية غير مربوطة.'):N('info',`تيار الشحن يبدأ بأعظم مقدار (V/R = ${eng(s.V/(s.R*1e3),'A')}) ثم يتناقص إلى الصفر. بعد زمن RC = ${fx(this.tau(),1)} s يبقى منه 37%.`));
   else o.push(f<.01?N('ok','اكتمل التفريغ: تعادلت شحنتا الصفيحتين وصار فرق الجهد صفراً.'):N('info','تيار التفريغ معاكس لتيار الشحن، لذلك ينحرف المؤشر إلى الجهة الأخرى ويتوهج L2 بدل L1.'));
-  o.push(N('info','التيار يمر فقط أثناء تغيّر شحنة المتسعة. زيادة R أو C تطيل زمن الشحن والتفريغ ولا تغيّر الشحنة النهائية Q = C·V.'));return o},
+  o.push(N('info','التيار يمر فقط أثناء تغيّر شحنة المتسعة. زيادة R تطيل زمن الشحن والتفريغ ولا تغيّر الشحنة النهائية. زيادة C تطيل الزمن وتزيد الشحنة النهائية معاً لأن Q = C·V.'));return o},
  plot(){const s=this.s;return {title:'التيار مقابل الزمن',xr:[Math.max(0,s.t-30),Math.max(30,s.t)],series:[{d:s.H,c:'ps'}],xl:'t (s)',yl:'I (mA)',cap:'منحنى أُسّي: موجب أثناء الشحن وسالب أثناء التفريغ.'}}
 });
 
@@ -73,14 +73,14 @@ mk({id:'magnet',ch:'c2',name:'المغناطيس والملف',touch:'none',live
  phi(x){const a=.03,s=this.s;return s.pole*4e-7*Math.PI*s.m*a*a/(2*Math.pow(a*a+x*x,1.5))},
  tick(dt){const s=this.s;if(!dt)return;s.t+=dt;const x0=s.x;if(s.auto&&!s.drag)s.x=.15+.1*Math.sin(s.t*2.2);
   s.v+=((s.x-x0)/dt-s.v)*Math.min(1,dt*12);s.emf=s.N*3*this.phi(s.x)*s.x/(9e-4+s.x*s.x)*s.v;pushH(s.H,s.t,s.emf*1e3,8)},
- pointer(t,p){const s=this.s;if(t==='down'){if(p.x>300+s.x*1400-20&&Math.abs(p.y-230)<60)s.drag=1}else if(t==='move')s.x=clamp((p.x-300)/1400,.02,.3);else s.drag=null},
- draw(){const s=this.s,mx=300+s.x*1400,on=Math.abs(s.emf)>5e-5,app=s.v<0;let o='';
+ pointer(t,p){const s=this.s,mx=300+s.x*1060;if(t==='down'){if(p.x>mx-20&&p.x<mx+190&&Math.abs(p.y-230)<60){s.drag=1;s.gx=clamp(p.x-mx,0,170)}}else if(t==='move')s.x=clamp((p.x-(s.gx||0)-300)/1060,.02,.3);else s.drag=null},
+ draw(){const s=this.s,mx=300+s.x*1060,on=Math.abs(s.emf)>5e-5,app=s.v<0;let o='';
   o+=Ph('M176 175V96H150M290 175V120H250','ink thin');
   for(let i=0;i<9;i++)o+=`<ellipse class="ink thin" cx="${178+i*14}" cy="230" rx="10" ry="56"/>`;
   o+=gauge(200,96,'الكلفانوميتر',s.emf,.02*s.N/200,fx(s.emf*1e3,2)+' mV');
   const np=s.pole>0;o+=`<rect class="ink" style="fill:${np?'var(--red)':'var(--ok)'}" fill-opacity=".3" x="${mx}" y="208" width="85" height="44"/><rect class="ink" style="fill:${np?'var(--ok)':'var(--red)'}" fill-opacity=".3" x="${mx+85}" y="208" width="85" height="44" style="cursor:grab"/>`+Tx(mx+42,236,np?'N':'S','sym')+Tx(mx+127,236,np?'S':'N','sym');
   if(on){const face=app?(np?'N':'S'):(np?'S':'N');o+=Tx(318,172,'وجه الملف: '+face,'lbl sm red','start')+arrowS(mx+85,196,mx+85+(app?-46:46),196,'redpen')+(s.emf>0?arrowS(176,150,176,112,'ray'):arrowS(176,112,176,150,'ray'))}
-  return o+Tx(mx+85,278,'البعد عن وجه الملف: '+fx(s.x*100,1)+' cm')},
+  return o+Tx(Math.min(mx+85,680),278,'البعد عن وجه الملف: '+fx(s.x*100,1)+' cm')},
  reads(){const s=this.s;return [['ق.د.ك المحتثة ε',fx(s.emf*1e3,2)+' mV'],['الفيض خلال اللفة Φ',eng(this.phi(s.x),'Wb')],['سرعة المغناطيس',fx(s.v*100,1)+' cm/s'],['التيار المحتث (R = 10 Ω)',eng(s.emf/10,'A')]]},
  diag(){const s=this.s,o=[];
   if(Math.abs(s.emf)<=5e-5)o.push(N('info','المغناطيس ساكن بالنسبة للملف: الفيض ثابت، فلا تيار محتث مهما كان المغناطيس قوياً أو قريباً. المطلوب تغيّر الفيض لا وجوده.'));
@@ -120,22 +120,24 @@ mk({id:'ring',ch:'c2',name:'تجربة فراداي: الحلقة الحديدي
 
 mk({id:'self',ch:'c2',name:'الحث الذاتي ومصباح النيون',live:1,
  goal:'بطارية 9 V لا تكفي لتوهّج مصباح نيون يحتاج 80 V. افتح المفتاح بعد استقرار التيار وراقب.',law:'ε = −L ΔI / Δt',
- parts:[['bat','البطارية',1,1],['sw','المفتاح',1,1],['coil','الملف',1,1],['neon','مصباح النيون',1,1],['core','قلب الحديد المطاوع',1,0]],
+ parts:[['bat','البطارية',1,1],['sw','المفتاح',1,1],['coil','الملف',1,1],['neon','مصباح النيون',1,0],['core','قلب الحديد المطاوع',1,0]],
  vars:[{k:'V',label:'فولطية البطارية',min:3,max:12,step:1,unit:'V',d:0,v:9},{k:'R',label:'مقاومة الملف',min:5,max:50,step:5,unit:'Ω',d:0,v:20},{k:'L',label:'معامل الحث الذاتي (مع القلب)',min:.5,max:5,step:.5,unit:'H',d:1,v:2}],
  setup(){Object.assign(this.s,{closed:true,i:0,H:[],fl:0,E:null,tf:0})},
  Lh(){return this.s.has.core?this.s.L:this.s.L/200},
  tick(dt){const s=this.s,L=this.Lh(),k=Math.exp(-dt*s.R/L);s.t+=dt;
-  if(s.closed)s.i=s.V/s.R+(s.i-s.V/s.R)*k;else s.i=Math.max(0,(s.i+60/s.R)*k-60/s.R);
+  if(s.closed)s.i=s.V/s.R+(s.i-s.V/s.R)*k;else s.i=s.nn?Math.max(0,(s.i+60/s.R)*k-60/s.R):0;
   s.fl=Math.max(0,s.fl-dt/.9);pushH(s.H,s.t,s.i,4)},
- acts(){const s=this.s;return [{t:s.closed?'افتح المفتاح':'أغلق المفتاح',pri:1,fn:()=>{if(s.closed){const L=this.Lh();s.E=.5*L*s.i*s.i;s.tf=L/s.R*Math.log(1+s.i*s.R/60);if(s.E>=1e-3)s.fl=1}else s.E=null;s.closed=!s.closed}}]},
+ acts(){const s=this.s;return [{t:s.closed?'افتح المفتاح':'أغلق المفتاح',pri:1,fn:()=>{if(s.closed){const L=this.Lh();s.nn=!!s.has.neon;s.E=.5*L*s.i*s.i;s.tf=L/s.R*Math.log(1+s.i*s.R/60);if(s.nn&&s.E>=1e-3)s.fl=1}else s.E=null;s.closed=!s.closed}}]},
  draw(){const s=this.s;let o='';
-  o+=Ph('M140 200V120H230M290 120H414M546 120H660V400H140V260M400 120V56H467M493 56H560V120')+rot(140,230,-90,batS(140,230))+swS(260,120,s.closed)+dotS(400,120)+dotS(560,120);
+  o+=Ph('M140 200V120H230M290 120H414M546 120H660V400H140V260'+(s.has.neon?'M400 120V56H467M493 56H560V120':''))+rot(140,230,-90,batS(140,230))+swS(260,120,s.closed)+(s.has.neon?dotS(400,120)+dotS(560,120):'');
   if(s.has.core)o+=`<rect class="ink thin fillh" fill-opacity=".7" x="420" y="113" width="120" height="14"/>`;
-  o+=`<g transform="translate(480 120) scale(2.2) translate(-480 -120)">${coilS(480,120,5)}</g>`+lampS(480,56,s.fl,'مصباح نيون (يتوهج عند 80 V)');
+  o+=`<g transform="translate(480 120) scale(2.2) translate(-480 -120)">${coilS(480,120,5)}</g>`+(s.has.neon?lampS(480,56,s.fl,'مصباح نيون (يتوهج عند 80 V)'):'');
   if(s.i>.005)o+=arrowS(590,400,540,400,'ray');
   return o+Tx(94,235,fx(s.V,0)+' V','mono')+Tx(480,160,s.has.core?'ملف بقلب حديد':'ملف بلا قلب')+Tx(400,385,'I = '+fx(s.i,3)+' A','mono')},
- reads(){const s=this.s,L=this.Lh();return [['التيار I',fx(s.i,3)+' A'],['ثابت الزمن L/R',eng(L/s.R,'s')],['الطاقة في الملف ½LI²',eng(.5*L*s.i*s.i,'J')],['مدة الوميض لو فُتح الآن',eng(L/s.R*Math.log(1+s.i*s.R/60),'s')]]},
+ reads(){const s=this.s,L=this.Lh();return [['التيار I',fx(s.i,3)+' A'],['ثابت الزمن L/R',eng(L/s.R,'s')],['الطاقة في الملف ½LI²',eng(.5*L*s.i*s.i,'J')],...(s.has.neon?[['مدة الوميض لو فُتح الآن',eng(L/s.R*Math.log(1+s.i*s.R/60),'s')]]:[])]},
  diag(){const s=this.s,ss=s.V/s.R,o=[];
+  if(!s.has.neon&&s.closed){o.push(N('info',`مسار الملف مغلق ويمر فيه ${fx(s.i,3)} A، لكن مصباح النيون غير موصول على طرفي الملف: لن يظهر وميض عند فتح المفتاح. أرجعه من صندوق القطع.`));return o}
+  if(!s.closed&&s.E!=null&&!s.nn){o.push(N('warn',`فُتح المفتاح والمصباح غير موصول: طاقة الملف (${eng(s.E,'J')}) لا تجد مساراً فتتبدّد شرارةً بين طرفي المفتاح. في المختبر هذا يُتلف المفتاح، ولهذا يُربط المصباح على طرفي الملف.`));return o}
   if(s.closed)o.push(s.i<ss*.98?N('info','التيار ينمو تدريجياً: ق.د.ك المحتثة الذاتية تعاكس نموّه (قانون لنز). الفولطية على المصباح لا تتجاوز فولطية البطارية، فلا يتوهج.'):N('ok','التيار بلغ مقداره الثابت V/R: لا تغيّر في الفيض فلا ق.د.ك محتثة، والمصباح مطفأ لأن 9 V أقل من 80 V. افتح المفتاح الآن.'));
   else if(s.E==null)o.push(N('info','أغلق المفتاح ودع التيار يستقر.'));
   else if(s.E>=1e-3)o.push(N('ok',`توهّج النيون مع أن البطارية مفصولة: التلاشي السريع للتيار ولّد على طرفي الملف ق.د.ك ذاتية تجاوزت 80 V. الملف عمل كمصدر وجهّز المصباح بطاقته المخزونة (${eng(s.E,'J')}) خلال ${eng(s.tf,'s')}.`));

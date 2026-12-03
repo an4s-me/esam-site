@@ -6,12 +6,14 @@ let cur,flash=null,chap='c1';
 const say=(type,text)=>{flash=N(type,text)};
 const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
 const fit0=p=>p.reduce((a,q)=>a+q.x*q.y,0)/p.reduce((a,q)=>a+q.x*q.x,0);
-const eng=(v,u,d=2)=>{const a=Math.abs(v);if(!isFinite(v))return '∞';if(a===0)return '0 '+u;
+const eng=(v,u,d=2)=>{const a=Math.abs(v);if(!isFinite(v))return '∞';if(a<1e-13)return '0 '+u;
  const P=[[1e9,'G'],[1e6,'M'],[1e3,'k'],[1,''],[1e-3,'m'],[1e-6,'µ'],[1e-9,'n'],[1e-12,'p']];
  for(const [m,s] of P)if(a>=m*.9995)return fx(v/m,d)+' '+s+u;return v.toExponential(1)+' '+u};
 const EX={},ORDER=[];
 const CH=[['c1','١ المتسعات'],['c2','٢ الحث الكهرومغناطيسي'],['c3','٣ التيار المتناوب'],['c4','٤ الموجات الكهرومغناطيسية'],['c5','٥ البصريات الفيزيائية'],['c6','٦ الفيزياء الحديثة'],['c7','٧ إلكترونيات الحالة الصلبة'],['c8','٨ الأطياف الذرية'],['c9','٩ الفيزياء النووية'],['c0','تمهيد']];
 function reg(e){EX[e.id]=e;ORDER.push(e);return e}
+/* التفكيك يرفع القطع ويُبقي قيم المتغيرات كما ضبطها المستعمل */
+function strip(e){const k={};for(const v of e.vars||[])k[v.k]=e.s[v.k];e.init(false);Object.assign(e.s,k);if(e.reset)e.reset(false)}
 /* صانع التجارب: parts = [id, الاسم, مركّبة عند البدء (1/0), ضرورية (1/0)] ، vars فيها v = القيمة الابتدائية */
 function mk(d){return reg(Object.assign({touch:'manipulation',hint:'انقر القطعة لإضافتها إلى المنضدة أو رفعها عنها.',parts:[],vars:[],
  init(full){this.s={has:{},rec:[],drag:null,t:0};for(const p of this.parts)this.s.has[p[0]]=full?p[2]!==0:false;for(const v of this.vars)this.s[v.k]=v.v;if(this.setup)this.setup(full)},
@@ -21,7 +23,7 @@ function mk(d){return reg(Object.assign({touch:'manipulation',hint:'انقر ا�
  need(){return this.parts.filter(p=>p[3]&&!this.s.has[p[0]]).map(p=>p[1])},
  actions(){const a=this.acts?this.acts():[];
   if(this.record)a.push({t:'سجّل القراءة',pri:!a.length,fn:()=>{const r=this.record();if(typeof r==='string')return say('err',r);this.s.rec.push(r);say('ok','سُجّلت القراءة. غيّر المتغيّر وسجّل من جديد.')}});
-  a.push({t:'فكّك التجربة',fn:()=>this.init(false)});return a},
+  a.push({t:'فكّك التجربة',fn:()=>strip(this)});return a},
  reads(){return []},diag(){return []}},d))}
 /* ── أدوات الرسم على المنضدة ── */
 const Tx=(x,y,t,c='lbl sm',a='middle')=>`<text class="${c}" x="${x}" y="${y}" text-anchor="${a}">${t}</text>`;
