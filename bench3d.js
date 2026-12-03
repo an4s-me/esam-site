@@ -353,7 +353,7 @@ function step(dt){const n=parts.length*2;if(!n)return;if(A.length!==n){A=Array.f
   else if(p.t==='neon'){if(p.lit&&p.i*p.lit<1e-4){p.lit=0;beN=3}}
   else if(p.t==='am'&&!p.bad){p.heat=Math.max(0,p.heat+(p.i*p.i-25)*dt);if(p.heat>6)burn(p)}
   else if(p.t==='gal'&&!p.bad){p.heat=Math.max(0,p.heat+(p.i*p.i-.01)*dt);if(p.heat>.003)burn(p)}
-  else if(p.t==='dio'&&!p.bad){p.heat=Math.max(0,(p.heat||0)+(p.i*p.i-9)*dt);if(p.heat>20)burn(p)}});
+  else if(p.t==='dio'&&!p.bad){const ih=Math.min(a,60);p.heat=Math.max(0,(p.heat||0)+(ih*ih-9)*dt);if(p.heat>20)burn(p)}});
  for(const w of wires)w.i=1e3*(xv[parts.indexOf(w.a.p)*2+w.a.i]-xv[parts.indexOf(w.b2.p)*2+w.b2.i])}
 const hasAC=()=>parts.some(p=>p.t==='ac'||(p.t==='gen'&&p.f>0));
 /* الحث المتبادل: معامل الاقتران k من هندسة الملفين؛ على قلب حديد مغلق مشترك k ≈ 0.998 */
