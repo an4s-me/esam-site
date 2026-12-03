@@ -14,7 +14,7 @@ const box=(w,h,d,m,x,y,z)=>mesh(new THREE.BoxGeometry(w,h,d),m,x,y,z);
 const cyl=(r,h,m,x,y,z)=>mesh(new THREE.CylinderGeometry(r,r,h,32),m,x,y,z);
 const sph=(r,m,x,y,z)=>mesh(new THREE.SphereGeometry(r,28,18),m,x,y,z);
 const fmt=(v,u)=>{const a=Math.abs(v);return a<5e-4?'0.00 '+u:a<.1?(v*1e3).toFixed(1)+' m'+u:v.toFixed(2)+' '+u};
-const say3=(t,x)=>{flashN=[t,x]};
+const say3=(t,x)=>{flashN=[t,x]},HK={};let ghost=null,ghostM;
 const radTex=(c0,c1)=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,c0);g.addColorStop(.35,c1);g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)};
 const rr=(x,a,b,w,h,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()};
 
@@ -25,7 +25,7 @@ const TY={
  res:{n:'مقاومة',vars:{R:[20,1,2000,1,'Ω','المقاومة']},val:p=>p.R+' Ω'},
  lamp:{n:'مصباح',vars:{},val:p=>p.bad?'احترق':'12 V · 6 W'},
  cap:{n:'متسعة',vars:{C:[1000,50,5000,50,'µF','السعة']},val:p=>p.C+' µF'},
- ind:{n:'ملف',vars:{L:[1,.05,5,.05,'H','معامل الحث'],r:[4,0,40,1,'Ω','مقاومة الملف']},val:p=>p.L+' H'},
+ ind:{n:'ملف',vars:{L:[1,.05,5,.05,'H','معامل الحث'],r:[4,0,40,1,'Ω','مقاومة الملف']},val:p=>p.L+' H · '+turns(p)+' لفة'},
  sw:{n:'مفتاح',vars:{},val:p=>p.closed?'مغلق':'مفتوح'},
  am:{n:'أميتر',pol:1,vars:{},val:p=>p.bad?'الفيوز محترق':fmt(p.show,'A')+(rmsMode?' rms':'')},
  vm:{n:'فولطميتر',pol:1,vars:{},val:p=>fmt(p.show,'V')+(rmsMode?' rms':'')},
@@ -39,10 +39,12 @@ const TY={
  motor:{n:'محرك',pol:1,vars:{},val:p=>Math.round(Math.abs(p.w||0)*9.549)+' rpm'},
  pcap:{n:'متسعة لوحية',vars:{d:[2,1,10,.5,'mm','البعد بين الصفيحتين'],k:[1,1,8,.5,'κ','ثابت العزل']},val:p=>Math.round(1000*p.k/p.d)+' µF'},
  gen:{n:'مولد',vars:{f:[2,0,10,.5,'Hz','سرعة الدوران'],N:[100,20,300,20,'لفة','عدد اللفات']},val:p=>(GK*p.N*2*Math.PI*p.f).toFixed(1)+' V max'},
- compass:{n:'بوصلة',noterm:1,vars:{},val:()=>'تتبع المجال'}
+ compass:{n:'بوصلة',noterm:1,vars:{},val:()=>'تتبع المجال'},
+ psu:{n:'مجهّز قدرة مستمر',pol:1,vars:{E:[3,0,12,.1,'V','الفولطية']},val:p=>p.E.toFixed(1)+' V'},
+ core:{n:'قلب حديد مغلق',noterm:1,vars:{},val:()=>'حديد مطاوع'}
 };
-const GK=.0024,capC=p=>(p.t==='cap'?p.C:1000*p.k/p.d)*1e-6,isSrc=p=>p.t==='bat'||p.t==='ac'||p.t==='gen';
-const ICON={bat:'<path d="M2 12h14M24 12h14M16 4v16"/><path d="M24 8v8" stroke-width="3.4"/>',ac:'<path d="M2 12h10M28 12h10M15 12q2.5-6 5 0t5 0"/><circle cx="20" cy="12" r="8"/>',res:'<path d="M2 12h8l2-6 4 12 4-12 4 12 4-12 2 6h8"/>',
+const turns=p=>Math.round(300*Math.sqrt(p.L)),GK=.0024,capC=p=>(p.t==='cap'?p.C:1000*p.k/p.d)*1e-6,isSrc=p=>p.t==='bat'||p.t==='ac'||p.t==='gen'||p.t==='psu';
+const ICON={psu:'<path d="M2 12h14M24 12h14M16 4v16"/><path d="M24 8v8" stroke-width="3.4"/><path d="M11 21L29 3m0 0h-5m5 0v5" stroke-width="1.1"/>',core:'<path d="M5 7h30v10H5z"/><path d="M9 10.5h22M9 13.5h22" stroke-width=".8"/>',bat:'<path d="M2 12h14M24 12h14M16 4v16"/><path d="M24 8v8" stroke-width="3.4"/>',ac:'<path d="M2 12h10M28 12h10M15 12q2.5-6 5 0t5 0"/><circle cx="20" cy="12" r="8"/>',res:'<path d="M2 12h8l2-6 4 12 4-12 4 12 4-12 2 6h8"/>',
  lamp:'<path d="M2 12h10M28 12h10M14.5 6.5l11 11M25.5 6.5l-11 11"/><circle cx="20" cy="12" r="8"/>',cap:'<path d="M2 12h15M23 12h15M17 4v16M23 4v16"/>',ind:'<path d="M2 12h6a4 5 0 0 1 8 0a4 5 0 0 1 8 0a4 5 0 0 1 8 0h6"/>',
  sw:'<path d="M2 12h10M28 12h10M12 12l14-7"/>',am:'<path d="M2 12h10M28 12h10"/><circle cx="20" cy="12" r="8"/><text x="20" y="16">A</text>',vm:'<path d="M2 12h10M28 12h10"/><circle cx="20" cy="12" r="8"/><text x="20" y="16">V</text>',
  gal:'<path d="M2 12h10M28 12h10"/><circle cx="20" cy="12" r="8"/><text x="20" y="16">G</text>',dio:'<path d="M2 12h12M26 12h12M14 5v14l12-7zM26 5v14"/>',neon:'<path d="M2 12h9M29 12h9M16 8v8M24 8v8"/><rect x="11" y="5" width="18" height="14" rx="7"/>',mag:'<rect x="6" y="6" width="28" height="12" rx="2"/><path d="M20 6v12"/>',rheo:'<path d="M2 12h8l2-6 4 12 4-12 4 12 4-12 2 6h8"/><path d="M10 22l20-20M30 2l-5.5.8M30 2l-.8 5.5"/>',led:'<path d="M2 12h12M26 12h12M14 5v14l12-7zM26 5v14"/><path d="M28 5l4-4M32 1l-3.4.4M32 1l-.4 3.4M33 9l4-4M37 5l-3.4.4M37 5l-.4 3.4" stroke-width="1.1"/>',fuse:'<path d="M2 12h36"/><rect x="11" y="7" width="18" height="10" rx="1"/>',motor:'<path d="M2 12h10M28 12h10"/><circle cx="20" cy="12" r="8"/><text x="20" y="16">M</text>',pcap:'<path d="M2 12h12M26 12h12M14 3v18M26 3v18"/><path d="M18 5v14M22 5v14" stroke-width="0.7"/>',gen:'<path d="M2 12h8M30 12h8M15 12q2.5-6 5 0t5 0"/><circle cx="20" cy="12" r="8"/><circle cx="20" cy="12" r="10"/>',compass:'<circle cx="20" cy="12" r="9"/><path d="M20 5l3 7-3 7-3-7z"/>'};
@@ -68,7 +70,7 @@ const symTex=t=>tex('sy'+t,320,192,x=>{x.scale(8,8);x.lineCap=x.lineJoin='round'
  s.replace(/<text x="([\d.]+)" y="([\d.]+)">(.)<\/text>/g,(m,a,b,c)=>{x.font='700 10px "Space Grotesk",Arial,sans-serif';x.textAlign='center';x.fillText(c,+a,+b)})});
 const drawBat=(x,w,h)=>{x.fillStyle='#0b2a5e';x.fillRect(0,0,w,h);x.fillStyle='#FCD904';x.fillRect(0,h*.76,w,h*.24);x.fillStyle='#F2F5FA';x.fillRect(0,h*.735,w,h*.025);
  for(const u of[.875,.542,.208]){x.save();x.translate(u*w,0);x.rotate(-Math.PI/2);x.textAlign='center';x.textBaseline='middle';x.fillStyle='#052046';x.font='700 46px Arial,sans-serif';x.fillText('+',-h*.88,0);x.fillStyle='#F2F5FA';x.font='700 30px "Space Grotesk",Arial,sans-serif';x.fillText('ESAM LAB',-h*.42,0);x.font='700 48px Arial,sans-serif';x.fillText('−',-h*.09,0);x.restore()}};
-const drawAcP=(x,w,h)=>{x.fillStyle='#10182b';x.fillRect(0,0,w,h);x.strokeStyle='rgba(242,245,250,.32)';x.lineWidth=3;rr(x,8,8,w-16,h-16,14);x.stroke();x.strokeStyle=x.fillStyle='#F2F5FA';x.lineCap='round';
+const drawDcP=(x,w,h)=>{x.fillStyle='#10182b';x.fillRect(0,0,w,h);x.strokeStyle='rgba(242,245,250,.32)';x.lineWidth=3;rr(x,8,8,w-16,h-16,14);x.stroke();x.strokeStyle=x.fillStyle='#F2F5FA';x.lineCap='round';x.lineWidth=8;x.beginPath();x.moveTo(60,78);x.lineTo(176,78);x.stroke();x.setLineDash([24,20]);x.beginPath();x.moveTo(60,126);x.lineTo(176,126);x.stroke();x.setLineDash([]);x.font='700 78px "Space Grotesk",sans-serif';x.textBaseline='middle';x.fillText('DC 0–12 V',225,104)},drawAcP=(x,w,h)=>{x.fillStyle='#10182b';x.fillRect(0,0,w,h);x.strokeStyle='rgba(242,245,250,.32)';x.lineWidth=3;rr(x,8,8,w-16,h-16,14);x.stroke();x.strokeStyle=x.fillStyle='#F2F5FA';x.lineCap='round';
  const dl=(cx,r,lab)=>{for(let i=0;i<=10;i++){const a=Math.PI*(.75+1.5*i/10),e=r+(i%5?9:16);x.lineWidth=i%5?2.5:5;x.beginPath();x.moveTo(cx+r*Math.cos(a),h/2+r*Math.sin(a));x.lineTo(cx+e*Math.cos(a),h/2+e*Math.sin(a));x.stroke()}x.font='700 24px "Space Grotesk",Arial,sans-serif';x.textAlign='center';x.fillText(lab,cx,h-14)};
  dl(w*.78,76,'V');dl(w*.467,60,'Hz');x.lineWidth=7;x.strokeStyle='#00D9FF';x.beginPath();for(let i=0;i<=40;i++){const X=w*.06+i*3.3,Y=h*.42-Math.sin(i/40*Math.PI*2)*34;i?x.lineTo(X,Y):x.moveTo(X,Y)}x.stroke();
  x.fillStyle='#F2F5FA';x.font='600 23px "Space Grotesk",Arial,sans-serif';x.textAlign='left';x.fillText('AC  0–30 V',w*.055,h-24)};
@@ -83,9 +85,10 @@ const PA={
   g.add(AX(mesh(new THREE.CylinderGeometry(r,r,L,44,1),BATM||(BATM=new THREE.MeshStandardMaterial({map:tex('bat',512,256,drawBat),roughness:.32,metalness:.3})),x0,y,z)),AX(cyl(r*.97,.025,MT.stl,x0-L/2-.012,y,z)),AX(cyl(.1,.07,MT.stl,x0-L/2-.055,y,z)),box(.02,.3,.3,MT.stl,-.722,y,z),AX(cyl(r*.97,.02,MT.stl,x0+L/2+.01,y,z)));
   for(let i=0;i<4;i++){const t=mesh(new THREE.TorusGeometry(.17-i*.035,.013,6,20),MT.stl,x0+L/2+.035+i*.03,y,z);t.rotation.y=Math.PI/2;g.add(t)}
   g.add(box(.02,.1,.12,MT.stl,-.81,.55,z+.2),box(.02,.1,.12,MT.stl,.81,.55,z+.2));lead(g,[[-.82,.55,z+.2],[-.92,.4,.06],[-.87,.26,.3],[-.8,.2,.4]],MT.redw);lead(g,[[.82,.55,z+.2],[.92,.4,.06],[.87,.26,.3],[.8,.2,.4]],MT.blk)},
- ac(g,p){const z=-.22,en=M(0xd9dee6,{roughness:.42,metalness:.45}),s=new THREE.Shape(),nx=.585,nz=.811;s.moveTo(-.34,0);s.lineTo(.36,0);s.lineTo(.36,.3);s.lineTo(.1,.66);s.lineTo(-.34,.66);s.lineTo(-.34,0);
+ psu(g,p){PA.ac(g,p,1)},
+ ac(g,p,dc){const z=-.22,en=M(0xd9dee6,{roughness:.42,metalness:.45}),s=new THREE.Shape(),nx=.585,nz=.811;s.moveTo(-.34,0);s.lineTo(.36,0);s.lineTo(.36,.3);s.lineTo(.1,.66);s.lineTo(-.34,.66);s.lineTo(-.34,0);
   const e=mesh(new THREE.ExtrudeGeometry(s,{depth:1.56,bevelEnabled:true,bevelThickness:.015,bevelSize:.015,bevelSegments:2}),en,.78,.18,z);e.rotation.y=-Math.PI/2;g.add(e);
-  const pn=mesh(new THREE.PlaneGeometry(1.5,.4),new THREE.MeshStandardMaterial({map:tex('acp',768,205,drawAcP),roughness:.5,metalness:.2}),0,.66+nx*.02,z+.23+nz*.02);pn.rotation.x=-.625;pn.castShadow=false;g.add(pn);
+  const pn=mesh(new THREE.PlaneGeometry(1.5,.4),new THREE.MeshStandardMaterial({map:tex(dc?'dcp':'acp',768,205,dc?drawDcP:drawAcP),roughness:.5,metalness:.2}),0,.66+nx*.02,z+.23+nz*.02);pn.rotation.x=-.625;pn.castShadow=false;g.add(pn);
   for(const [x,r] of[[.42,.13],[-.05,.1]]){const k=new THREE.Group();k.position.set(x,.66+nx*.022,z+.23+nz*.022);k.rotation.x=Math.PI/2-.625;k.add(mesh(new THREE.CylinderGeometry(r,r*1.08,.09,18),M(0x15171c,{roughness:.35,flatShading:true}),0,.045,0),cyl(r*.78,.02,M(0x2a2d35,{roughness:.3}),0,.1,0),box(.018,.012,r*.7,M(BR.light,{roughness:.4}),0,.112,-r*.4));g.add(k)}
   g.add(sph(.032,M(BR.cyan,{emissive:BR.cyan,emissiveIntensity:1.8}),-.63,.66+.1*nz+nx*.03,z+.23-.1*nx+nz*.03));for(let i=0;i<5;i++)g.add(box(.55,.006,.028,M(0x0b0c0f,{roughness:.6}),-.35,.845,z-.28+i*.065));
   for(const sg of[-1,1])lead(g,[[sg*.6,.24,z+.37],[sg*.72,.2,.22],[sg*.8,.2,.4]],M(0x2b3c66,{roughness:.5}))},
@@ -243,6 +246,11 @@ const BUILD2={
  const rim=b.keep('2wheel',()=>new THREE.TorusGeometry(.207,.023,8,32));b.put(q,rim,m,-.771,0,0).rotation.y=1.571;
  for(let j=0;j<3;j++){const h=j*2.094;b.rod(q,[-.771,0,0],[-.771,.208*Math.sin(h),.208*Math.cos(h)],.017,m)}
  b.rod(q,[-.769,0,.207],[-.97,0,.207],.032,i)},
+ core(g,p){const b=BUILD,y=.545,z=-.16,m=M(0x3a4046,{metalness:.55,roughness:.5}),e=M(0x7b848d,{metalness:.7,roughness:.35});
+  b.bar(g,5.9,.17,.17,m,0,y,z);b.bar(g,5.9,.17,.17,m,0,y,z-1.3);
+  for(const q of[-1,1]){b.bar(g,.17,.17,1.47,m,q*2.865,y,z-.65);for(const w of[0,-1.3])b.bar(g,.22,y-.09,.22,e,q*2.865,(y-.09)/2,z+w)}
+  for(let i=-5;i<=5;i++)b.bar(g,.014,.185,.185,e,i*.5,y,z-1.3);
+  const pk=mesh(new THREE.BoxGeometry(6,.5,1.75),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}),0,y,z-.65);pk.castShadow=pk.receiveShadow=false;g.add(pk)},
  compass(g,p){const b=BUILD,m=b.metal(b.gold);
  b.turn(g,'2bowl',[[0,0],[.385,0],[.417,.021],[.432,.042],[.432,.117],[.421,.138],[.392,.138],[.386,.119],[.382,.038],[0,.038]],48,m,0,0,0);
  const t=b.sheet('2rose',512,512,c=>{c.fillStyle=b.css(b.ivory);c.fillRect(0,0,512,512);c.translate(256,256);c.textAlign='center';c.textBaseline='middle';
@@ -260,11 +268,11 @@ function build(p){const g=new THREE.Group(),t=p.t;p.term=[];
  if(GSET[t]){BUILD[t]?BUILD[t](g,p):BUILD.meter(g,p,t);if(p.nd)p.nd.children[0].material=M(0xd62a2a,{emissive:0xd62a2a,emissiveIntensity:.3,roughness:.4});
   if(t==='lamp'||t==='neon')for(const s of[-1,1])lead(g,[[s*(t==='lamp'?.32:.26),.2,-.12],[s*.6,.2,-.06],[s*.82,.2,.1],[s*.8,.2,.36]],MT.blk,.02)}
  else if(BUILD2[t]){BUILD2[t](g,p);if(t==='pcap')p.gapX=pcapPose}else if(PA[t])PA[t](g,p);else g.add(box(.9,.5,.5,MT.pl,0,.42,-.15));
- p.lc=document.createElement('canvas');p.lc.width=320;p.lc.height=116;p.lt=new THREE.CanvasTexture(p.lc);p.lt.encoding=THREE.sRGBEncoding;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:p.lt,depthTest:false,transparent:true,sizeAttenuation:false}));sp.scale.set(.09*LS,.0326*LS,1);p.sp=sp;sp.position.set(0,t==='mag'||t==='compass'?1.05:(t==='am'||t==='vm'||t==='gal')?1.95:t==='lamp'?2.05:1.85,-.3);sp.renderOrder=5;g.add(sp);
+ p.lc=document.createElement('canvas');p.lc.width=320;p.lc.height=116;p.lt=new THREE.CanvasTexture(p.lc);p.lt.encoding=THREE.sRGBEncoding;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:p.lt,depthTest:false,transparent:true,sizeAttenuation:false}));sp.scale.set(.09*LS,.0326*LS,1);p.sp=sp;sp.position.set(0,t==='mag'||t==='compass'||t==='core'?1.05:(t==='am'||t==='vm'||t==='gal')?1.95:t==='lamp'?2.05:1.85,-.3);sp.renderOrder=5;g.add(sp);
  p.fr=new THREE.Mesh(new THREE.PlaneGeometry(3.5,2.5),new THREE.MeshBasicMaterial({map:ringTex,color:C(BR.red),transparent:true,depthWrite:false}));p.fr.rotation.x=-Math.PI/2;p.fr.position.y=.03;p.fr.renderOrder=3;p.fr.visible=false;g.add(p.fr);
  g.traverse(o=>{if(!o.userData.term&&!o.isSprite&&o!==p.fr)o.userData.part=p});p.g=g;return g}
 /* صور المكتبة: تُرسم من النماذج نفسها، فما يراه الأستاذ في الشريط هو ما ينزل على المنضدة */
-const LIB=[['المصادر',['bat','ac','gen']],['عناصر R‑L‑C',['res','rheo','cap','pcap','ind']],['مصابيح وكواشف',['lamp','led','neon']],['تحكّم وحماية',['sw','dio','fuse']],['أجهزة القياس',['am','vm','gal']],['مغناطيسية وحركة',['mag','compass','motor']]];
+const LIB=[['المصادر',['bat','psu','ac','gen']],['عناصر R‑L‑C',['res','rheo','cap','pcap','ind']],['مصابيح وكواشف',['lamp','led','neon']],['تحكّم وحماية',['sw','dio','fuse']],['أجهزة القياس',['am','vm','gal']],['مغناطيسية وحركة',['mag','core','compass','motor']]];
 function thumb(t,w=384,h=288){const sc=new THREE.Scene(),p={t,closed:true,bad:false};for(const k in TY[t].vars)p[k]=TY[t].vars[k][0];sc.background=new THREE.Color(0x1a2545);sc.environment=scene.environment;
  sc.add(new THREE.HemisphereLight(0xdde6ff,0x1a2238,.55));const d=new THREE.DirectionalLight(0xfff2d8,1.5);d.position.set(3,6,5);sc.add(d);const g=build(p);p.sp.visible=false;p.fr.visible=false;if(p.lev)p.lev.rotation.z=.32;if(p.nd)p.nd.rotation.z=t==='gal'?.25:.5;sc.add(g);
  const big=t==='am'||t==='vm'||t==='gal',c=new THREE.PerspectiveCamera(27,w/h,.1,50);const sm=TY[t].noterm;c.position.set(sm?1.25:1.95,sm?1.5:big?2.4:2.15,sm?2.3:big?4.3:3.7);c.lookAt(0,big?.58:sm?.12:t==='lamp'?.7:t==='neon'||t==='cap'||t==='gen'?.6:.46,-.03);
@@ -311,16 +319,20 @@ function burn(p){p.bad=true;beN=4;say3(p.t==='fuse'?'warn':'err',BURN[p.t])}
 function stamp(dt,t){const n=parts.length*2;for(let i=0;i<n;i++){A[i].fill(0);A[i][i]=1e-9;bv[i]=0}
  const st=(a,c,G,J)=>{A[a][a]+=G;A[c][c]+=G;A[a][c]-=G;A[c][a]-=G;bv[a]-=J;bv[c]+=J},sg=ideal?1e3:2;
  parts.forEach((p,k)=>{let G=0,J=0;
-  switch(p.t){case'bat':G=sg;J=-p.E*sg;break;case'ac':G=sg;J=-p.E*Math.sin(2*Math.PI*p.f*t)*sg;break;case'res':G=1/p.R;break;case'rheo':G=1/Math.max(p.R,.02);break;case'fuse':G=p.bad?1e-9:10;break;case'motor':G=1/6;J=-.05*(p.w||0)/6;break;
+  switch(p.t){case'bat':case'psu':G=sg;J=-p.E*sg;break;case'ac':G=sg;J=-p.E*Math.sin(2*Math.PI*p.f*t)*sg;break;case'res':G=1/p.R;break;case'rheo':G=1/Math.max(p.R,.02);break;case'fuse':G=p.bad?1e-9:10;break;case'motor':G=1/6;J=-.05*(p.w||0)/6;break;
    case'gen':{const q=ideal?1e3:.5;G=q;J=-GK*p.N*2*Math.PI*p.f*Math.sin(p.ph||0)*q;break}
    case'led':if(p.bad){G=1e-9;break}{const e=Math.exp(Math.min(p.vd/.1,60));G=4e-11*e/.1+1e-9;J=4e-11*(e-1)-G*p.vd}break;
    case'lamp':G=p.bad?1e-9:1/(3+21*Math.min(p.th,1.6));break;
    case'cap':case'pcap':{const c=capC(p);if(p.Cl&&p.Cl!==c){p.vp*=p.Cl/c;beN=4}p.Cl=c;G=c/(TH*dt);J=-G*p.vp-(1-TH)/TH*p.ip;break}
-   case'ind':{const q=p.L/dt+TH*p.r;G=TH/q;J=(p.ip*(p.L/dt-(1-TH)*p.r)+(1-TH)*p.vp-p.dl)/q;break}
-   case'sw':G=p.closed?1e3:1e-8;break;case'am':G=p.bad?1e-9:ideal?1e3:20;break;case'gal':G=p.bad?1e-9:.02;break;case'vm':G=ideal?1e-9:1e-7;break;case'mag':case'compass':return;
+   case'ind':{if(p.cg)return;const q=p.L/dt+TH*p.r;G=TH/q;J=(p.ip*(p.L/dt-(1-TH)*p.r)+(1-TH)*p.vp-p.dl)/q;break}
+   case'sw':G=p.closed?1e3:1e-8;break;case'am':G=p.bad?1e-9:ideal?1e3:20;break;case'gal':G=p.bad?1e-9:.02;break;case'vm':G=ideal?1e-9:1e-7;break;case'mag':case'compass':case'core':return;
    case'neon':if(p.lit){G=.002;J=-60*p.lit*.002}else G=1e-8;break;
    case'dio':if(p.bad){G=1e-9;break}{const e=Math.exp(Math.min(p.vd/.052,60));G=2e-9*e/.052+1e-9;J=2e-9*(e-1)-G*p.vd}}
   p.G=G;p.J=J;st(k*2,k*2+1,G,J)});
+ for(const g of CGR){const n=g.length,Lm=g.map((p,i)=>g.map((q,j)=>i===j?p.L:0));
+  for(const c of CPL){const i=g.indexOf(c.a),j=g.indexOf(c.b);if(i>=0&&j>=0)Lm[i][j]=Lm[j][i]=c.k*Math.sqrt(c.a.L*c.b.L)}
+  const Y=inv(Lm.map((r,i)=>r.map((v,j)=>v/dt+(i===j?TH*g[i].r:0)))),h=g.map((p,i)=>(1-TH)*(p.vp-p.r*p.ip)-p.dl+Lm[i].reduce((a,v,j)=>a+v/dt*g[j].ip,0));
+  g.forEach((p,i)=>{const a=parts.indexOf(p)*2;let J=0;p.xg=[];for(let j=0;j<n;j++){J+=Y[i][j]*h[j];const G=TH*Y[i][j];if(j===i)p.G=G;else{const b=parts.indexOf(g[j])*2;p.xg.push([b/2,G]);A[a][b]+=G;A[a][b+1]-=G;A[a+1][b]-=G;A[a+1][b+1]+=G}}p.J=J;st(a,a+1,p.G,J)})}
  for(const w of wires)st(parts.indexOf(w.a.p)*2+w.a.i,parts.indexOf(w.b2.p)*2+w.b2.i,1e3,0)}
 function gauss(n){for(let c=0;c<n;c++){let m=c;for(let r=c+1;r<n;r++)if(Math.abs(A[r][c])>Math.abs(A[m][c]))m=r;if(m!==c){const t=A[m];A[m]=A[c];A[c]=t;const u=bv[m];bv[m]=bv[c];bv[c]=u}
   const d=A[c][c];if(Math.abs(d)<1e-30)continue;for(let r=c+1;r<n;r++){const f=A[r][c]/d;if(!f)continue;for(let k=c;k<n;k++)A[r][k]-=f*A[c][k];bv[r]-=f*bv[c]}}
@@ -332,7 +344,7 @@ function step(dt){const n=parts.length*2;if(!n)return;if(A.length!==n){A=Array.f
    if((p.t==='dio'||p.t==='led')&&!p.bad){let u=v;const lm=p.t==='led'?.15:.08;if(v>0)u=Math.min(v,Math.max(0,p.vd)+lm);dm=Math.max(dm,Math.abs(u-p.vd));p.vd=u}
    else if(p.t==='neon'&&!p.lit&&Math.abs(v)>80){p.lit=Math.sign(v);p.fl=p.nf=1;dm=1}});
   if(dm<1e-5)break}
- parts.forEach((p,k)=>{if(TY[p.t].noterm)return;p.v=xv[k*2]-xv[k*2+1];p.i=p.G*p.v+p.J;const a=Math.abs(p.i),u=Math.abs(p.v);if(a>p.pk)p.pk=a;if(u>p.vk)p.vk=u;
+ parts.forEach((p,k)=>{if(TY[p.t].noterm)return;p.v=xv[k*2]-xv[k*2+1];p.i=p.G*p.v+p.J;if(p.cg)for(const x of p.xg)p.i+=x[1]*(xv[x[0]*2]-xv[x[0]*2+1]);const a=Math.abs(p.i),u=Math.abs(p.v);if(a>p.pk)p.pk=a;if(u>p.vk)p.vk=u;
   if(p.t==='cap'||p.t==='pcap'||p.t==='ind'){p.vp=p.v;p.ip=p.i}
   else if(p.t==='motor')p.w=(p.w||0)+(.05*p.i-2e-5*(p.w||0))/2e-4*dt;else if(p.t==='gen')p.ph=((p.ph||0)+2*Math.PI*p.f*dt)%(2*Math.PI);
   else if(p.t==='led'&&!p.bad){p.lum=Math.max(0,p.i)/.02;if(a>.1)burn(p)}
@@ -344,7 +356,17 @@ function step(dt){const n=parts.length*2;if(!n)return;if(A.length!==n){A=Array.f
   else if(p.t==='dio'&&!p.bad&&a>3)burn(p)});
  for(const w of wires)w.i=1e3*(xv[parts.indexOf(w.a.p)*2+w.a.i]-xv[parts.indexOf(w.b2.p)*2+w.b2.i])}
 const hasAC=()=>parts.some(p=>p.t==='ac'||(p.t==='gen'&&p.f>0));
-function induce(fdt){const mg=parts.filter(p=>p.t==='mag');for(const c of parts){if(c.t!=='ind')continue;let lam=0;const a=new V3(1,0,0).applyQuaternion(c.g.quaternion);
+/* الحث المتبادل: معامل الاقتران k من هندسة الملفين؛ على قلب حديد مغلق مشترك k ≈ 0.998 */
+let CPL=[],CGR=[];
+function inv(m){const n=m.length,a=m.map((r,i)=>[...r,...r.map((_,j)=>+(i===j))]);for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(a[r][c])>Math.abs(a[p][c]))p=r;[a[c],a[p]]=[a[p],a[c]];const d=a[c][c];for(let k=0;k<2*n;k++)a[c][k]/=d;for(let r=0;r<n;r++)if(r!==c){const f=a[r][c];if(f)for(let k=0;k<2*n;k++)a[r][k]-=f*a[c][k]}}return a.map(r=>r.slice(n))}
+const onCore=(c,p)=>{const d=p.g.position.clone().sub(c.g.position).applyAxisAngle(new V3(0,1,0),-c.g.rotation.y);return Math.abs(d.x)<=2.75&&Math.abs(d.z)<=.75&&Math.abs(Math.cos(p.g.rotation.y-c.g.rotation.y))>.9};
+function couple(){const L=parts.filter(p=>p.t==='ind'),cores=parts.filter(p=>p.t==='core');CPL=[];
+ for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j],ax=new V3(1,0,0).applyQuaternion(a.g.quaternion),bx=new V3(1,0,0).applyQuaternion(b.g.quaternion),r=b.g.position.clone().sub(a.g.position);r.y=0;const d=r.length()||1e-3,rh=r.clone().divideScalar(d),dot=ax.dot(bx);
+  let k=.13*(3*ax.dot(rh)*bx.dot(rh)-dot)/(1+Math.pow(d/2.4,3));const co=cores.find(c=>onCore(c,a)&&onCore(c,b));if(co)k=.998*(dot<0?-1:1);
+  if(Math.abs(k)>.004)CPL.push({a,b,k,core:!!co})}
+ const gid=new Map();L.forEach(p=>{p.cg=null;gid.set(p,p)});const f=p=>{while(gid.get(p)!==p)p=gid.get(p);return p};for(const c of CPL)gid.set(f(c.a),f(c.b));
+ const G=new Map();for(const c of CPL)for(const p of[c.a,c.b]){const r=f(p);if(!G.has(r))G.set(r,[]);if(!G.get(r).includes(p))G.get(r).push(p)}CGR=[...G.values()];for(const g of CGR)for(const p of g)p.cg=g}
+function induce(fdt){couple();const mg=parts.filter(p=>p.t==='mag');for(const c of parts){if(c.t!=='ind')continue;let lam=0;const a=new V3(1,0,0).applyQuaternion(c.g.quaternion);
   for(const m of mg){const mh=new V3(1,0,0).applyQuaternion(m.g.quaternion),r=c.g.position.clone().sub(m.g.position);r.y=0;const d2=r.lengthSq()+.36;lam+=.25*Math.sqrt(c.L)*(3*mh.dot(r)*a.dot(r)/d2+(1.08/d2-1)*mh.dot(a))/Math.pow(d2,1.5)}
   const raw=c.lam==null?0:(lam-c.lam)/fdt;c.lam=lam;c.dl+=(raw-c.dl)*.6}}
 let rsig='';const gcd=(a,b)=>b?gcd(b,a%b):a;
@@ -366,7 +388,7 @@ const MS=[
  {id:'ohm',ch:'تمهيد',n:'قانون أوم',law:'V = I · R',steps:['صِل البطارية والمفتاح والأميتر والمقاومة على التوالي في مسار مغلق.','صِل طرفي الفولطميتر بطرفي المقاومة (على التوازي).','غيّر القوة الدافعة للبطارية من لوحة التحكّم واقرأ V و I في كل مرة.'],concl:'الاستنتاج: النسبة V ÷ I ثابتة وتساوي المقاومة.',goal:'صِل الأميتر على التوالي والفولطميتر على التوازي مع المقاومة، ثم غيّر فولطية البطارية وراقب النسبة V ÷ I.',
   kit:[['bat',-4.6,2.4],['sw',0,2.4],['am',4.6,2.4],['res',4.6,-1.4],['vm',0,-1.6]],sol:[[0,0,1,0],[1,1,2,0],[2,1,3,0],[3,1,0,1],[4,0,3,0],[4,1,3,1]],
   chk(){const a=one('am'),v=one('vm'),r=one('res');if(!a||!v||!r)return ['info','هذه المهمّة تحتاج بطارية ومقاومة وأميتراً وفولطميتراً.'];
-   if(a.show>1e-3&&Math.abs(v.show-r.i*r.R)<.03*Math.abs(v.show)+.01&&ser(a,r))return ['ok',`الربط صحيح. V ÷ I = ${(v.show/a.show).toFixed(2)} Ω والمقاومة المركّبة ${r.R} Ω. غيّر فولطية البطارية: النسبة تبقى ثابتة.`];
+   if(a.show>1e-3&&Math.abs(v.show-Math.abs(r.i*r.R))<.03*Math.abs(v.show)+.01&&ser(a,r))return ['ok',`الربط صحيح. V ÷ I = ${(v.show/a.show).toFixed(2)} Ω والمقاومة المركّبة ${r.R} Ω. غيّر فولطية البطارية: النسبة تبقى ثابتة.`];
    return ['info','الهدف: الأميتر في مسار التيار نفسه مع المقاومة (توالٍ)، وطرفا الفولطميتر على طرفي المقاومة (توازٍ).']}},
  {id:'rc',ch:'الفصل ١',n:'شحن المتسعة وتفريغها',law:'I = (V / R) e^(−t / RC)',steps:['دائرة الشحن: بطارية، مفتاح، مقاومة، أميتر، متسعة على التوالي.','الفولطميتر على طرفي المتسعة.','دائرة التفريغ: مفتاح ثانٍ ومصباح على طرفي المتسعة.','أغلق مفتاح الشحن وراقب، ثم افتحه وأغلق مفتاح التفريغ.'],concl:'الاستنتاج: تيار الشحن يبدأ بأعظم مقدار ثم يتناقص إلى الصفر، وتيار التفريغ يعاكسه في الاتجاه.',goal:'اشحن المتسعة عبر المقاومة وراقب الأميتر، ثم افتح مفتاح الشحن وأغلق مفتاح التفريغ ليتوهج المصباح لحظة.',
   kit:[['bat',-5.4,2.4,{E:12}],['sw',-1.8,2.4],['res',1.8,2.4,{R:400}],['am',5.4,2.4],['cap',5.4,-1.5,{C:5000}],['vm',1.8,-1.7],['sw',-1.8,-1.5,{closed:false}],['lamp',-5.4,-1.5]],
@@ -416,27 +438,28 @@ const MS=[
   chk(){const s=one('ac'),L=one('ind'),c=one('cap'),l=one('lamp');if(!s||!L||!c||!l)return ['info','هذه المهمّة تحتاج مصدراً متناوباً ومصباحاً وملفاً ومتسعة.'];const fr=1/(2*Math.PI*Math.sqrt(L.L*c.C*1e-6));
    if(!ser(l,L)||!ser(l,c))return ['info','صِل المصباح والملف والمتسعة والمصدر في مسار واحد على التوالي.'];
    return Math.abs(s.f-fr)<.06*fr?['ok',`رنين: عند ${s.f} Hz تتساوى رادة الحث ورادة السعة فتلغي إحداهما الأخرى، والتيار في أعظم مقدار له. تردد الرنين المحسوب ${fr.toFixed(1)} Hz.`]:['info',`المصباح خافت: التردد ${s.f>fr?'أعلى':'أقل'} من تردد الرنين والدائرة ${s.f>fr?'حثية':'سعوية'}. تردد الرنين = 1/(2π√LC) = ${fr.toFixed(1)} Hz.`]}},
- {id:'rect',ch:'الفصل ٧',n:'تقويم نصف الموجة',law:'الثنائي يوصل باتجاه واحد',steps:['صِل المصدر المتناوب والثنائي والمصباح والأميتر على التوالي.','افتح تبويب راسم الإشارة وراقب شكل التيار.','دوّر الثنائي نصف دورة (نقرتان مرتين) وصِله من جديد وقارن.'],concl:'الاستنتاج: الثنائي يمرّر نصف الدورة المنحاز فيه أمامياً ويحجب النصف الآخر.',goal:'ضع الثنائي على التوالي مع المصباح والمصدر المتناوب، وراقب راسم الإشارة: نصف الموجة السالب يختفي.',
+ {id:'rect',ch:'الفصل ٧',n:'تقويم نصف الموجة',law:'الثنائي يوصل باتجاه واحد',steps:['صِل المصدر المتناوب والثنائي والمصباح والأميتر على التوالي.','افتح تبويب راسم الإشارة وراقب شكل التيار.','حدّد الثنائي واضغط «اقلب القطبية» وقارن شكل التيار.'],concl:'الاستنتاج: الثنائي يمرّر نصف الدورة المنحاز فيه أمامياً ويحجب النصف الآخر.',goal:'ضع الثنائي على التوالي مع المصباح والمصدر المتناوب، وراقب راسم الإشارة: نصف الموجة السالب يختفي.',
   kit:[['ac',-4.6,2.4,{E:12,f:1}],['dio',0,2.4],['lamp',4.6,2.4],['am',0,-1.5]],sol:[[0,0,1,0],[1,1,2,0],[2,1,3,0],[3,1,0,1]],
   chk(){const d=one('dio'),a=one('am');if(!d||!a)return ['info','هذه المهمّة تحتاج مصدراً متناوباً وثنائياً ومصباحاً وأميتراً.'];if(a.H.length<30||Math.max(...a.H.map(Math.abs))<.01)return ['info','صِل المصدر والثنائي والمصباح والأميتر على التوالي.'];
    const mn=Math.min(...a.H),mx=Math.max(...a.H);return mn>-.01*mx||mx<-.01*mn?['ok','تقويم نصف موجة: الثنائي يوصل في نصف الدورة الذي ينحاز فيه أمامياً ويحجب النصف الآخر، فالتيار يمر باتجاه واحد والمصباح يومض مرة في كل دورة.']:['warn','التيار يمر بالاتجاهين: الثنائي ليس في مسار التيار. يجب أن يكون على التوالي مع الحمل.']}},
  {id:'free',ch:'حرّ',n:'منضدة حرة',goal:'ابنِ أي دائرة تريدها: اسحب القطع من الشريط السفلي ورتّبها وصِلها بيدك.',kit:[],sol:[],chk(){return null}}
 ];
-function load(m,wired){ms=m;if(m.st)m.st={};clear();simT=0;flashN=null;paused=false;arm=null;hintT=0;beN=4;m.kit.forEach(k=>add(k[0],k[1],k[2],k[3]));if(wired)m.sol.forEach(s=>addWire({p:parts[s[0]],i:s[1]},{p:parts[s[2]],i:s[3]}));hist=[];redo=[];commit();ui3()}
+function load(m,wired){ms=m;if(m.st)m.st={};clear();simT=0;flashN=null;paused=false;arm=null;hintT=0;beN=4;m.kit.forEach(k=>add(k[0],k[1],k[2],k[3]));if(wired)m.sol.forEach(s=>addWire({p:parts[s[0]],i:s[1]},{p:parts[s[2]],i:s[3]}));if(m.real)ideal=false;hist=[];redo=[];commit();ui3();if(HK.load)HK.load(m,wired)}
 
 function nets(){const id=new Map();let n=0;const key=t=>parts.indexOf(t.p)*2+t.i,find=k=>{while(id.get(k)!==k)k=id.get(k);return k};
  parts.forEach((p,k)=>{if(!TY[p.t].noterm){id.set(k*2,k*2);id.set(k*2+1,k*2+1)}});for(const w of wires){const a=find(key(w.a)),b=find(key(w.b2));if(a!==b)id.set(a,b)}
  return {root:(p,i)=>find(parts.indexOf(p)*2+i),mates(p,i){const r=find(parts.indexOf(p)*2+i),o=[];parts.forEach((q,k)=>{if(TY[q.t].noterm)return;for(const j of[0,1])if(!(q===p&&j===i)&&find(k*2+j)===r)o.push(q)});return o}}}
 /* ── ملاحظات الأستاذ: تميّز بين خطأ يتلف القطعة، خطأ قياس، وعدم اكتمال المهمّة، وتعلّم القطعة المعنيّة ── */
-function teach(){const o=[];parts.forEach(p=>p.flag=null);if(flashN)o.push([flashN[0],flashN[1],1]);
+function teach(){const o=teach0();return HK.notes?HK.notes(o):o}
+function teach0(){const o=[];parts.forEach(p=>p.flag=null);if(flashN)o.push([flashN[0],flashN[1],1]);
  if(!parts.length){o.push(['info','المنضدة فارغة. اسحب قطعة من الشريط السفلي إلى المنضدة، ثم اسحب سلكاً من طرف إلى طرف.']);return o}
- const m=ms.chk();if(m)o.push(m);const nt=nets(),dc=!hasAC(),src=parts.filter(isSrc),el_=parts.filter(p=>!TY[p.t].noterm),F=(p,t,x)=>{p.flag=t;o.push([t,x])};
+ const m=HK.verdict?HK.verdict(ms.chk()):ms.chk();if(m)o.push(m);const nt=nets(),dc=!hasAC(),src=parts.filter(isSrc),el_=parts.filter(p=>!TY[p.t].noterm),F=(p,t,x)=>{p.flag=t;o.push([t,x])};
  for(const p of parts){
   if(p.t==='am'&&p.bad)F(p,'err','فيوز الأميتر محترق. صحّح الربط ثم انقر على الأميتر لتبديل الفيوز.');
   if(p.t==='gal'&&p.bad)F(p,'err','الكلفانوميتر تالف. افصله عن المصدر ثم انقر عليه لتبديله.');
   if(p.t==='am'&&!p.bad&&dc&&p.avg<-2e-3)F(p,'warn','خطأ قياس: مؤشر الأميتر ينحرف عكسياً. التيار يجب أن يدخل من طرفه الأحمر، فبدّل السلكين على طرفيه.');
   if(p.t==='vm'&&dc&&p.avg<-.02)F(p,'warn','خطأ قياس: مؤشر الفولطميتر ينحرف عكسياً. طرفه الأحمر يجب أن يتصل بالجهة الأقرب للقطب الموجب.');
-  if(p.t==='vm'&&(p.vh||0)>.05&&[0,1].some(i=>{const mt=nt.mates(p,i);return mt.length===1&&!['bat','ac','gen','vm'].includes(mt[0].t)&&!nt.mates(p,1-i).includes(mt[0])}))F(p,'err','خطأ قياس: الفولطميتر مربوط على التوالي. مقاومته عالية جداً فيكاد يقطع التيار، وقراءته تقترب من فولطية المصدر. مكانه على التوازي مع العنصر المراد قياس فرق جهده.');
+  if(p.t==='vm'&&(p.vh||0)>.05&&[0,1].some(i=>{const mt=nt.mates(p,i);return mt.length===1&&!['bat','psu','ac','gen','vm'].includes(mt[0].t)&&!nt.mates(p,1-i).includes(mt[0])}))F(p,'err','خطأ قياس: الفولطميتر مربوط على التوالي. مقاومته عالية جداً فيكاد يقطع التيار، وقراءته تقترب من فولطية المصدر. مكانه على التوازي مع العنصر المراد قياس فرق جهده.');
   if(isSrc(p)){const a=nt.root(p,0),b=nt.root(p,1),tw=p.t==='bat'&&a!==b&&src.find(q=>q!==p&&q.t==='bat'&&((nt.root(q,0)===a&&nt.root(q,1)===b&&q.E!==p.E)||(nt.root(q,0)===b&&nt.root(q,1)===a)));
    if(tw){p.flag='err';if(parts.indexOf(p)<parts.indexOf(tw))o.push(['err',nt.root(tw,0)===a?`بطاريتان مختلفتا الفولطية (${p.E} V و ${tw.E} V) على التوازي: يمر بينهما تيار دوّار حتى بلا حمل فتُفرَّغ الأعلى في الأدنى وتسخنان. التوازي يكون لبطاريات متساوية الفولطية.`:'بطاريتان موصولتان موجباً بسالب في حلقة مغلقة واحدة: هذه دائرة قصر لكلتيهما. اعكس إحداهما أو افصل أحد السلكين.'])}
    else if((a===b&&p.hot>1)||Math.abs(p.show)>8)F(p,'err',`دائرة قصر: يمر في المصدر ${Math.max(Math.abs(p.show),p.pk).toFixed(1)} A لأن لا مقاومة كافية في المسار. في المختبر الحقيقي تسخن الأسلاك ويتلف المصدر.`)}
@@ -445,7 +468,7 @@ function teach(){const o=[];parts.forEach(p=>p.flag=null);if(flashN)o.push([flas
  const fr=el_.reduce((a,p)=>a+[0,1].filter(i=>!wires.some(w=>(w.a.p===p&&w.a.i===i)||(w.b2.p===p&&w.b2.i===i))).length,0);
  const dead=src.length&&el_.length>1&&el_.every(p=>(p.hot||0)<2e-6),looped=q0=>{const seen=new Set([nt.root(q0,0)]);for(const u of seen)for(const q of el_)if(q!==q0&&!q.bad&&q.t!=='vm'&&(q.t!=='sw'||q.closed)){const a=nt.root(q,0),b=nt.root(q,1);if(u===a)seen.add(b);if(u===b)seen.add(a)}return seen.has(nt.root(q0,1))};
  if(dead){const blk=parts.find(p=>!p.bad&&((p.t==='dio'&&p.vh>.6)||(p.t==='led'&&p.vh>1.3))),idle=parts.find(p=>p.t==='neon'&&!p.lit&&p.vh>1),lp=src.filter(looped),cc=parts.find(p=>(p.t==='cap'||p.t==='pcap')&&p.vh>.05);
-  if(blk)F(blk,'warn',(blk.t==='led'?'الثنائي الضوئي':'الثنائي')+' منحاز عكسياً فيحجب التيار كلّه. اقلب اتجاهه (دوّره أو بدّل السلكين على طرفيه) ليدخل التيار من طرفه الأحمر.');
+  if(blk)F(blk,'warn',(blk.t==='led'?'الثنائي الضوئي':'الثنائي')+' منحاز عكسياً فيحجب التيار كلّه. حدّده واضغط «اقلب القطبية» ليدخل التيار من طرفه الأحمر.');
   else if(idle)o.push(['info',`الدائرة مغلقة لكن مصباح النيون لا يتوهّج: يحتاج نحو 80 V ليتأيّن غازه، والفولطية عليه الآن ${idle.vh.toFixed(0)} V فقط.`]);
   else if(lp.length&&cc)o.push(['info',`اكتمل شحن المتسعة: فرق الجهد بين لوحيها صار ${cc.vh.toFixed(1)} V ويعاكس المصدر تماماً فتوقّف التيار. المتسعة المشحونة تقطع التيار المستمر.`]);
   else if(lp.length&&lp.every(q=>q.t==='gen'&&!(q.f>0)))o.push(['info','المولّد متوقّف (f = 0): لا ق.د.ك محتثة بلا دوران. ارفع تردد الدوران من لوحة التحكم.']);
@@ -477,7 +500,7 @@ function panel(){let h=swRow('قطع مثالية','بلا مقاومات داخ
 function ctx(){const b=el('b3ctx');if(!sel){b.hidden=true;return}b.hidden=false;
  if(sel.w){b.innerHTML=`<div class="cxh"><b>سلك</b><span dir="ltr" class="num">${fmt(sel.w.i,'A')}</span></div><div class="acts"><button class="btn" data-x="del">افصله</button></div>`;return}
  const p=sel;b.innerHTML=`<div class="cxh"><b>${TY[p.t].n}${nth(p)}</b></div>`+Object.keys(TY[p.t].vars).map(k=>vrow(p,k)).join('')
-  +`<div class="acts">${p.t==='sw'?`<button class="btn pri" data-x="tog">${p.closed?'افتحه':'أغلقه'}</button>`:''}${p.bad?'<button class="btn pri" data-x="fix">بدّلها بسليمة</button>':''}<button class="btn" data-x="rot">دوّرها</button><button class="btn" data-x="del">ارفعها</button></div>`}
+  +`<div class="acts">${p.t==='sw'?`<button class="btn pri" data-x="tog">${p.closed?'افتحه':'أغلقه'}</button>`:''}${p.bad?'<button class="btn pri" data-x="fix">بدّلها بسليمة</button>':''}${TY[p.t].pol?'<button class="btn" data-x="flip">اقلب القطبية</button>':''}<button class="btn" data-x="rot">دوّرها</button><button class="btn" data-x="del">ارفعها</button></div>`}
 const TI={undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',redo:'<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',pause:'<path d="M9 5v14M15 5v14"/>',play:'<path d="M8.5 5.5v13l10-6.5z" fill="currentColor"/>',speed:'<path d="M5 17a8 8 0 1 1 14 0"/><path d="m12 14 3.5-4.5"/>',flow:'<path d="M4 12h15"/><path d="m14 7 5 5-5 5"/>',pen:'<path d="m4 20 1-4L16.5 4.5a2.12 2.12 0 0 1 3 3L8 19z"/>',lock:'<rect x="5.5" y="10.5" width="13" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',wipe:'<path d="M8 20h11"/><path d="m4.5 14.5 9-9 5.5 5.5-8 8H8z"/>',cam:'<rect x="4.5" y="4.5" width="15" height="15" rx="2.5"/><path d="M4.5 12h15M12 4.5v15"/>',full:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',exit:'<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',help:'<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.6 2.2c-.8.5-1.2 1-1.2 1.9"/><path d="M12 16.8h.01"/>'};
 const sv=(d,c)=>`<svg viewBox="0 0 24 24" aria-hidden="true"${c?` class="${c}"`:''}>${d}</svg>`;
 function toolsInit(){const T=(x,ic,lb,o={})=>`<button class="tl${o.ico?' ico':''}${o.flip?' flip':''}" data-x="${x}" title="${lb}" aria-label="${lb}">${o.b?`<span class="sw">${sv(TI[ic],'a')}${sv(TI[o.b],'b')}</span>`:sv(TI[ic])}${o.ico?'':`<span class="lb">${lb}</span>`}</button>`,S='<i class="tsep" aria-hidden="true"></i>';
@@ -492,12 +515,12 @@ function ui3(){el('b3pick').innerHTML=[...new Set(MS.map(m=>m.ch))].map(c=>`<opt
  el('b3concl').textContent=ms.concl||'';el('b3concl').hidden=!ms.concl;el('b3law').textContent=ms.law||'';el('b3law').hidden=!ms.law;
  dockUI();
  el('b3acts').innerHTML=ms.sol.length?`<button class="btn pri" data-x="unw">ابدأ بلا أسلاك</button><button class="btn" data-x="hint">تلميح</button><button class="btn" data-x="sol">الحل</button>`:'<span class="hint">منضدة حرة: اسحب ما تشاء من القطع وصِلها.</span><button class="btn" data-x="clr">أفرغ المنضدة</button>';
- tools();panel();ctx();notes3();board()}
+ tools();panel();ctx();if(HK.ui)HK.ui();notes3();board()}
 function setSel(s){const o=sel;sel=s;if(s&&helpOn){helpOn=false;tools()}if(o&&!o.w)label(o,1);if(s&&!s.w)label(s,1);wires.forEach(w=>w.m.material.emissive.setHex(sel&&sel.w===w?0x3a3000:0));ctx();panel()}
 /* حفظ الحالة: تراجع/إعادة وحفظ تلقائي لآخر منضدة */
 function snap(){return {m:ms.id,p:parts.map(p=>{const o={t:p.t,x:p.tx,z:p.tz,rot:p.rot,closed:p.closed};for(const k in TY[p.t].vars)o[k]=p[k];return o}),w:wires.map(w=>[parts.indexOf(w.a.p),w.a.i,parts.indexOf(w.b2.p),w.b2.i])}}
 function restore(o){clear();o.p.forEach(q=>{const v=Object.assign({},q);delete v.t;delete v.x;delete v.z;add(q.t,q.x,q.z,v)});o.w.forEach(w=>{if(parts[w[0]]&&parts[w[2]])addWire({p:parts[w[0]],i:w[1]},{p:parts[w[2]],i:w[3]})});beN=4;arm=null;flashN=null;panel();ctx();notes3()}
-function commit(){const j=JSON.stringify(snap());if(hist[hist.length-1]===j)return;hist.push(j);if(hist.length>80)hist.shift();redo.length=0;tools();try{localStorage.setItem('b3:last',j)}catch(_){}}
+function commit(){const j=JSON.stringify(snap());if(hist[hist.length-1]===j)return;hist.push(j);if(hist.length>80)hist.shift();redo.length=0;tools();try{localStorage.setItem('b3:last',j)}catch(_){}if(HK.change)HK.change()}
 function hint(){if(!(ms.kit.length&&ms.kit.every((k,i)=>parts[i]&&parts[i].t===k[0])))return say3('info','التلميح يعمل مع قطع المهمّة الأصلية. اضغط «ابدأ بلا أسلاك» أولاً.');
  const has=(a,i,b,j)=>wires.some(w=>{const x=parts.indexOf(w.a.p),y=parts.indexOf(w.b2.p);return (x===a&&w.a.i===i&&y===b&&w.b2.i===j)||(x===b&&w.a.i===j&&y===a&&w.b2.i===i)}),q=ms.sol.find(q=>!has(q[0],q[1],q[2],q[3]));
  if(!q)return say3('ok','كل أسلاك التوصيل النموذجي موجودة.');hintTerms=[{p:parts[q[0]],i:q[1]},{p:parts[q[2]],i:q[3]}];hintT=6;
@@ -514,6 +537,7 @@ function cmd(x){flashN=null;
  else if(x==='home'){camTop=false;camGo=camHome();tgGo=true}
  else if(x==='tog'&&sel&&sel.t==='sw'){sel.closed=!sel.closed;beN=4;ctx();panel();commit()}
  else if(x==='fix'&&sel&&!sel.w){fix(sel);ctx()}
+ else if(x==='flip'&&sel&&!sel.w&&!TY[sel.t].noterm){if(lock)say3('info','القطع مثبّتة. حرّرها أولاً من زر «تثبيت القطع».');else{const p=sel;p.rot+=Math.PI;for(const w of wires){if(w.a.p===p)w.a.i^=1;if(w.b2.p===p)w.b2.i^=1}beN=4;commit();say3('info','قُلبت القطعة في مكانها: الأسلاك لم تتحرك، لكن طرفَيها تبادلا فانعكس اتجاهها في الدائرة.')}}
  else if(x==='unw')load(ms,false);else if(x==='sol')load(ms,true);else if(x==='hint')hint();
  else if(x==='undo'){if(hist.length>1){redo.push(hist.pop());restore(JSON.parse(hist[hist.length-1]))}else say3('info','لا شيء للتراجع عنه.')}
  else if(x==='redo'){if(redo.length){const j=redo.pop();hist.push(j);restore(JSON.parse(j))}}
@@ -537,7 +561,7 @@ function pick(){let h=ray.intersectObjects(parts.flatMap(p=>p.term));if(h.length
 function ground(){const v=new V3();return ray.ray.intersectPlane(plane,v)?v:null}
 function drop(){if(!act)return;if(act.k==='wire'){scene.remove(act.line);act.line.geometry.dispose()}else if(act.moved&&act.sx!=null)place(act.p,act.sx,act.sz);act=null;ctl.enabled=true;cv.style.cursor=''}
 function down(e){if(e.pointerType==='touch'&&!e.isPrimary){drop();return}if(e.button>0)return;if(act)drop();const fa=document.activeElement;if(fa&&fa!==document.body&&fa.blur)fa.blur();setPtr(e);const h=pick();camGo=null;
- if(h.term){if(arm&&!same(arm,h.term)){flashN=null;addWire(arm,h.term);arm=null;beN=4;commit();notes3();return}
+ if(h.term){if(arm&&!same(arm,h.term)){flashN=null;const w=addWire(arm,h.term);arm=null;beN=4;commit();if(w&&HK.wire)HK.wire(w);notes3();return}
   act={k:'wire',id:e.pointerId,from:h.term,x:e.clientX,y:e.clientY,far:false};ctl.enabled=false;act.line=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshStandardMaterial({color:C(BR.yellow),emissive:C(BR.yellow),emissiveIntensity:.5}));scene.add(act.line)}
  else if(h.part){arm=null;const g=ground();act={k:'part',id:e.pointerId,p:h.part,sx:h.part.tx,sz:h.part.tz,x:e.clientX,y:e.clientY,ox:g?h.part.tx-g.x:0,oz:g?h.part.tz-g.z:0,moved:false};ctl.enabled=false;setSel(h.part)}
  else if(h.wire){arm=null;setSel({w:h.wire});return}else{arm=null;setSel(null);return}
@@ -547,7 +571,7 @@ function move(e){if(act&&act.id!=null&&act.id!==e.pointerId)return;setPtr(e);if(
  else{if(Math.hypot(e.clientX-act.x,e.clientY-act.y)>10)act.far=true;const h=pick(),a=tpos(act.from);let b;if(h.term&&!same(h.term,act.from)){b=tpos(h.term);act.to=h.term}else{act.to=null;b=ground()||a.clone();b.y=.35}
   act.line.geometry.dispose();act.line.geometry=new THREE.TubeGeometry(curve(a,b),22,.052,8)}}
 function up(e){if(!act||(e&&act.id!=null&&act.id!==e.pointerId))return;ctl.enabled=true;flashN=null;
- if(act.k==='wire'){if(e&&e.clientX!=null){setPtr(e);const t=pick().term;act.to=t&&!same(t,act.from)?t:null;if(Math.hypot(e.clientX-act.x,e.clientY-act.y)>10)act.far=true}scene.remove(act.line);act.line.geometry.dispose();if(act.to){addWire(act.from,act.to);beN=4;commit()}else if(!act.far){arm=act.from;say3('info','اختر الآن الطرف الثاني لإكمال السلك، أو انقر الفراغ للإلغاء.')}}
+ if(act.k==='wire'){if(e&&e.clientX!=null){setPtr(e);const t=pick().term;act.to=t&&!same(t,act.from)?t:null;if(Math.hypot(e.clientX-act.x,e.clientY-act.y)>10)act.far=true}scene.remove(act.line);act.line.geometry.dispose();if(act.to){const w=addWire(act.from,act.to);beN=4;commit();if(w&&HK.wire)HK.wire(w)}else if(!act.far){arm=act.from;say3('info','اختر الآن الطرف الثاني لإكمال السلك، أو انقر الفراغ للإلغاء.')}}
  else if(act.moved){if(!settle(act.p)&&hits(act.p,act.p.tx,act.p.tz))place(act.p,act.sx,act.sz);commit()}
  else if(!act.warn){const p=act.p;if(p.t==='sw'){p.closed=!p.closed;beN=4;ctx();panel();commit()}else if(p.bad){fix(p);ctx()}}
  act=null;cv.style.cursor='';notes3()}
@@ -587,6 +611,8 @@ function init(){wrap=el('b3wrap');cv=el('b3c');ren=new THREE.WebGLRenderer({canv
  const slab=mesh(new THREE.BoxGeometry(16,.4,8),[side,side,top,side,side,side],0,-.2,.8);slab.castShadow=false;scene.add(slab);
  const trim=new THREE.MeshStandardMaterial({color:C(BR.yellow),emissive:C(BR.yellow),emissiveIntensity:.9,roughness:.4});scene.add(box(16.04,.05,.05,trim,0,-.1,4.82),box(.05,.05,8.04,trim,-8.02,-.1,.8),box(.05,.05,8.04,trim,8.02,-.1,.8),box(16.04,.05,.05,trim,0,-.1,-3.22));
  const under=new THREE.Mesh(new THREE.PlaneGeometry(34,24),new THREE.MeshBasicMaterial({map:radTex('rgba(0,217,255,.35)','rgba(5,32,70,.35)'),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));under.rotation.x=-Math.PI/2;under.position.set(0,-1.6,.8);scene.add(under);
+ {const c=document.createElement('canvas');c.width=416;c.height=288;const x=c.getContext('2d');x.strokeStyle='#FCD904';x.lineWidth=7;x.setLineDash([26,16]);x.lineCap='round';x.beginPath();const R=34,W=400,H=272;x.moveTo(8+R,8);x.arcTo(8+W,8,8+W,8+H,R);x.arcTo(8+W,8+H,8,8+H,R);x.arcTo(8,8+H,8,8,R);x.arcTo(8,8,8+W,8,R);x.closePath();x.stroke();x.fillStyle='rgba(252,217,4,.10)';x.fill();
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;ghostM=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1.8),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}));ghostM.rotation.x=-Math.PI/2;ghostM.visible=false;ghostM.renderOrder=2;scene.add(ghostM)}
  selRing=new THREE.Mesh(new THREE.PlaneGeometry(3.3,2.3),new THREE.MeshBasicMaterial({map:radTex('rgba(252,217,4,.0)','rgba(252,217,4,.55)'),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));selRing.rotation.x=-Math.PI/2;selRing.visible=false;scene.add(selRing);
  /* خلفية فضائية: سماء متدرجة، نجوم، مدارات (SPACE EYE)، وكوكب حلقي أصفر (شعار عصام) — تُوضَع نسبةً إلى زاوية العرض */
  const gc=document.createElement('canvas');gc.width=4;gc.height=256;const gx=gc.getContext('2d'),gg=gx.createLinearGradient(0,0,0,256);gg.addColorStop(0,'#04060d');gg.addColorStop(.46,'#0a1a3c');gg.addColorStop(.56,'#0b2350');gg.addColorStop(1,'#04060d');gx.fillStyle=gg;gx.fillRect(0,0,4,256);
@@ -608,15 +634,15 @@ function init(){wrap=el('b3wrap');cv=el('b3c');ren=new THREE.WebGLRenderer({canv
  ink.addEventListener('pointermove',e=>{if(inkOn){strokes[strokes.length-1].push(ip(e));inkDraw()}});
  const inkUp=()=>{inkOn=false};ink.addEventListener('pointerup',inkUp);ink.addEventListener('pointercancel',inkUp);
  const dock=el('b3dock');dock.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-t]');if(!b||e.button>0)return;spawn={t:b.dataset.t,p:null,x:e.clientX,y:e.clientY};e.preventDefault()});
- dock.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(c){libCat=+c.dataset.c;dockUI();return}const b=e.target.closest('[data-t]');if(b&&e.detail===0){const p=addU(b.dataset.t);if(p){setSel(p);commit()}notes3()}});
+ dock.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(c){libCat=+c.dataset.c;dockUI();return}const b=e.target.closest('[data-t]');if(b&&e.detail===0){const p=addU(b.dataset.t);if(p){setSel(p);commit();if(HK.part)HK.part(p)}notes3()}});
  window.addEventListener('pointermove',e=>{if(!spawn)return;const r=cv.getBoundingClientRect();if(!spawn.p&&Math.hypot(e.clientX-spawn.x,e.clientY-spawn.y)<8)return;if(e.clientY>r.top&&e.clientY<r.bottom-64&&e.clientX>r.left&&e.clientX<r.right){setPtr(e);const g=ground();if(!g)return;if(!spawn.p){spawn.p=add(spawn.t,g.x,g.z);spawn.p.g.position.set(spawn.p.tx,.6,spawn.p.tz);setSel(spawn.p);act={k:'part',p:spawn.p,moved:true,ox:0,oz:0}}place(spawn.p,g.x,g.z)}});
- const spawnEnd=e=>{const sp=spawn;if(!sp)return;spawn=null;flashN=null;if(!sp.p){if(e.type==='pointercancel')return;const p=addU(sp.t);if(p)setSel(p)}else{if(act&&act.k==='part'&&act.p===sp.p)act=null;if(!settle(sp.p)&&hits(sp.p,sp.p.tx,sp.p.tz)){delPart(sp.p);setSel(null);say3('warn',FULL)}}beN=4;panel();commit();notes3()};window.addEventListener('pointerup',spawnEnd);window.addEventListener('pointercancel',spawnEnd);
+ const spawnEnd=e=>{const sp=spawn;if(!sp)return;spawn=null;flashN=null;if(!sp.p){if(e.type==='pointercancel')return;const p=addU(sp.t);if(p)setSel(p)}else{if(act&&act.k==='part'&&act.p===sp.p)act=null;if(!settle(sp.p)&&hits(sp.p,sp.p.tx,sp.p.tz)){delPart(sp.p);setSel(null);say3('warn',FULL)}}beN=4;panel();commit();const np=sp.p?(parts.includes(sp.p)?sp.p:null):(sel&&!sel.w?sel:null);if(np&&HK.part&&e.type!=='pointercancel')HK.part(np);notes3()};window.addEventListener('pointerup',spawnEnd);window.addEventListener('pointercancel',spawnEnd);
  el('b3acts').addEventListener('click',e=>{const b=e.target.closest('.btn');if(b)cmd(b.dataset.x)});
  window.addEventListener('keydown',e=>{if(!live||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;const k=e.key,mod=e.ctrlKey||e.metaKey;
   if(mod&&k.toLowerCase()==='z'){cmd(e.shiftKey?'redo':'undo');e.preventDefault()}else if(mod&&k.toLowerCase()==='y'){cmd('redo');e.preventDefault()}
   else if(k==='Escape'){arm=null;if(spawn){if(spawn.p)delPart(spawn.p);spawn=null;act=null;ctl.enabled=true}drop();setSel(null);notes3()}
   else if(e.target.tagName==='BUTTON')return;
-  else if(k==='Delete'||k==='Backspace')cmd('del');else if(k==='r'||k==='R')cmd('rot');
+  else if(k==='Delete'||k==='Backspace')cmd('del');else if(k==='r'||k==='R')cmd('rot');else if(k==='f'||k==='F')cmd('flip');
   else if(sel&&!sel.w&&k.startsWith('Arrow')){e.preventDefault();if(lock)return;const d={ArrowLeft:[-.25,0],ArrowRight:[.25,0],ArrowUp:[0,-.25],ArrowDown:[0,.25]}[k],ox=sel.tx,oz=sel.tz;place(sel,ox+d[0],oz+d[1]);if(hits(sel,sel.tx,sel.tz)){sel.tx=ox;sel.tz=oz}else commit()}});
  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{paintBench();reprint();thumbsAll();parts.forEach(p=>label(p,1))});
  if(!RM){el('b3').classList.add('boot');setTimeout(()=>el('b3').classList.remove('boot'),1500)}
@@ -628,7 +654,7 @@ function size(){const w=wrap.clientWidth,h=wrap.clientHeight;if(!w||!h)return;re
 function loop(t){requestAnimationFrame(loop);if(!live){last=0;return}const dt=last?Math.min((t-last)/1000,.05):.016;last=t;const k=1-Math.exp(-dt*15);
  for(const p of parts){const g=p.g,ty=act&&act.k==='part'&&act.p===p&&act.moved?.5:0,dx=p.tx-g.position.x,dz=p.tz-g.position.z,dy=ty-g.position.y,dr=p.rot-g.rotation.y;
   p.mv=Math.abs(dx)+Math.abs(dz)+Math.abs(dy)+Math.abs(dr)>1e-3;if(p.mv){g.position.x+=dx*k;g.position.z+=dz*k;g.position.y+=dy*(1-Math.exp(-dt*11));g.rotation.y+=dr*k;g.updateMatrixWorld(true)}}
- induce(dt);if(!paused)simulate(dt*speed);if(hintT>0)hintT-=dt;
+ induce(dt);if(!paused)simulate(dt*speed);if(HK.frame)HK.frame(dt);if(hintT>0)hintT-=dt;
  const pu=1+.14*Math.sin(t/140),wiring=act&&act.k==='wire';
  for(const p of parts){if(p.lev)p.lev.rotation.z+=((p.closed?-.085:.55)-p.lev.rotation.z)*k;
   if(p.nd){const v=p.bad?0:p.t==='gal'?p.avg:p.show,tg=p.t==='gal'?-MU.clamp(v/.01,-1.08,1.08)*.95:-MU.clamp(v/(p.t==='am'?5:30),-.12,1.05)*1.9+.95;p.nd.rotation.z+=(tg-p.nd.rotation.z)*Math.min(1,dt*10)}
@@ -645,10 +671,11 @@ function loop(t){requestAnimationFrame(loop);if(!live){last=0;return}const dt=la
  const fsg=(paused?0:speed)*(flowE?-1:1);
  for(const w of wires){if(w.a.p.mv||w.b2.p.mv)wireGeo(w);if(w.grow<1){w.grow=Math.min(1,w.grow+dt*4.5);w.m.geometry.setDrawRange(0,Math.floor(w.n*w.grow/3)*3)}else if(w.m.geometry.drawRange.count!==Infinity&&w.m.geometry.drawRange.count<w.n)w.m.geometry.setDrawRange(0,Infinity);
   const on=Math.abs(w.i)>2e-4&&w.grow>=1;w.ph=(w.ph+fsg*dt*MU.clamp(w.i*1.6,-2.2,2.2)*(Math.abs(w.i)<.02?12:1)+1)%1;w.b.forEach((b,j)=>{b.visible=on;if(on)b.position.copy(w.c.getPoint((w.ph+j/3)%1))})}
+ ghostM.visible=!!ghost;if(ghost){ghostM.position.set(ghost.x,.016,ghost.z);ghostM.rotation.z=-(ghost.rot||0);ghostM.material.opacity=.62+.33*Math.sin(t/170)}
  if(sel&&!sel.w){const dg=act&&act.k==='part'&&act.moved&&act.p===sel,bad=dg&&hits(sel,sel.tx,sel.tz);selRing.visible=true;selRing.position.set(dg?sel.tx:sel.g.position.x,.012,dg?sel.tz:sel.g.position.z);selRing.rotation.z=-sel.g.rotation.y;selRing.material.color.copy(C(bad?BR.red:BR.yellow));selRing.material.opacity=dg?1:.75+.2*Math.sin(t/260)}else selRing.visible=false;
  if(!RM&&!paused&&!pen){for(const d of deco)d.rotation.z+=d.userData.sp*dt;planet.rotation.y+=dt*.05}
  if(camGo){const q=1-Math.exp(-dt*3.2);cam.position.lerp(camGo,q);if(tgGo)ctl.target.lerp(TG,q);if(cam.position.distanceTo(camGo)<.03){camGo=null;if(tgGo){ctl.target.copy(TG);tgGo=false}}}
  if(++fc%8===0){parts.forEach(p=>label(p));board();scopeDraw()}if(fc%20===0){notes3();if(sel&&sel.w){const o=el('b3ctx').querySelector('.num');if(o)o.textContent=fmt(sel.w.i,'A')}}
  ctl.update();ren.render(scene,cam)}
-return {init,run,dbg:{sim:f=>simulate(f),get view(){const o=cam.position.clone().sub(ctl.target);return {d:+o.length().toFixed(2),pol:+Math.acos(o.y/o.length()).toFixed(3),az:+Math.atan2(o.x,o.z).toFixed(3),tg:ctl.target.toArray().map(v=>+v.toFixed(2))}},get info(){return {calls:ren.info.render.calls,tris:ren.info.render.triangles,geo:ren.info.memory.geometries,tex:ren.info.memory.textures}},get sel(){return sel?(sel.w?'wire':parts.indexOf(sel)):null},pickAt(x,y){setPtr({clientX:x,clientY:y});const h=pick(),all=ray.intersectObjects(parts.map(p=>p.g),true).slice(0,4).map(o=>(o.object.type||'')+(o.object.userData.part?'*':'')+':'+o.distance.toFixed(1));return (h.term?'term':h.part?'part':h.wire?'wire':'none')+' | '+all.join(' ')},home(){camTop=false;camGo=null;cam.position.copy(camHome());ctl.target.copy(TG);ctl.update()},get still(){return parts.every(p=>Math.abs(p.g.position.y)<.02&&!p.mv)},proj(k,v){const q=new V3(v[0],v[1],v[2]);parts[k].g.localToWorld(q);q.project(cam);const r=cv.getBoundingClientRect();return [r.left+(q.x+1)/2*r.width,r.top+(1-q.y)/2*r.height]},thumb,val:p=>TY[p.t].val(p),get simT(){return simT},set ideal(v){ideal=v;beN=4},reset(){simT=0;accT=0;beN=4},kick(){beN=4},get act(){return act&&act.k+(act.moved?':moved':'')},get cam(){return cam.position.toArray()},get hist(){return hist.length},get arm(){return arm},get beads(){return wires.map(w=>w.i)}},scr(k,i){const v=(i==null?parts[k].g.position.clone().setY(.3):tpos({p:parts[k],i})).project(cam),r=cv.getBoundingClientRect();return [r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height]},show(v){live=v;if(v&&ren)size()},parts,wires,MS,load,teach,add,addWire,cmd,setTab,get ms(){return ms}};
+return {init,run,dbg:{sim:f=>simulate(f),get view(){const o=cam.position.clone().sub(ctl.target);return {d:+o.length().toFixed(2),pol:+Math.acos(o.y/o.length()).toFixed(3),az:+Math.atan2(o.x,o.z).toFixed(3),tg:ctl.target.toArray().map(v=>+v.toFixed(2))}},get info(){return {calls:ren.info.render.calls,tris:ren.info.render.triangles,geo:ren.info.memory.geometries,tex:ren.info.memory.textures}},get sel(){return sel?(sel.w?'wire':parts.indexOf(sel)):null},pickAt(x,y){setPtr({clientX:x,clientY:y});const h=pick(),all=ray.intersectObjects(parts.map(p=>p.g),true).slice(0,4).map(o=>(o.object.type||'')+(o.object.userData.part?'*':'')+':'+o.distance.toFixed(1));return (h.term?'term':h.part?'part':h.wire?'wire':'none')+' | '+all.join(' ')},home(){camTop=false;camGo=null;cam.position.copy(camHome());ctl.target.copy(TG);ctl.update()},get still(){return parts.every(p=>Math.abs(p.g.position.y)<.02&&!p.mv)},proj(k,v){const q=new V3(v[0],v[1],v[2]);parts[k].g.localToWorld(q);q.project(cam);const r=cv.getBoundingClientRect();return [r.left+(q.x+1)/2*r.width,r.top+(1-q.y)/2*r.height]},thumb,val:p=>TY[p.t].val(p),get simT(){return simT},set ideal(v){ideal=v;beN=4},reset(){simT=0;accT=0;beN=4},kick(){beN=4},get act(){return act&&act.k+(act.moved?':moved':'')},get cam(){return cam.position.toArray()},get hist(){return hist.length},get arm(){return arm},get beads(){return wires.map(w=>w.i)}},scr(k,i){const v=(i==null?parts[k].g.position.clone().setY(.3):tpos({p:parts[k],i})).project(cam),r=cv.getBoundingClientRect();return [r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height]},show(v){live=v;if(v&&ren)size()},parts,wires,MS,load,teach,add,addWire,cmd,setTab,get ms(){return ms},api:{TY,ICON,HK,one,all,ser,nth,fmt,nets,turns,say3:(a,b)=>say3(a,b),notes3,delWire,delPart,clear,commit,place,settle,hits,setSel,panel,ui3,tools,board,capC,isSrc,tpos,bindVars,vrow,setVar,hint(q,t){hintTerms=q||[];hintT=t||0},set ghost(v){ghost=v},get ghost(){return ghost},get ideal(){return ideal},set ideal(v){ideal=v;beN=4;panel()},get simT(){return simT},get paused(){return paused},set paused(v){paused=v;tools()},get lock(){return lock},set lock(v){lock=v;tools()},kick(){beN=4},get sel(){return sel},get CPL(){return CPL},get hist(){return hist}}};
 })();
