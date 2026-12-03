@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: esam-lab
+    runtime: static
+    branch: lab
+    buildCommand: echo static
+    staticPublishPath: ./
