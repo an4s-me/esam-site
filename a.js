@@ -69,21 +69,22 @@ mk({id:'magnet',ch:'c2',name:'المغناطيس والملف',touch:'none',live
  parts:[['coil','الملف',1,1],['g','الكلفانوميتر',1,1],['mg','الساق المغناطيسية',1,1]],
  vars:[{k:'N',label:'عدد لفات الملف N',min:50,max:500,step:50,unit:'لفة',d:0,v:200},{k:'m',label:'شدة المغناطيس',min:.5,max:2,step:.1,unit:'A·m²',d:1,v:1},
   {k:'pole',label:'القطب المواجه للملف',type:'select',v:1,opts:[[1,'الشمالي N'],[-1,'الجنوبي S']]},{k:'auto',label:'حركة تلقائية',type:'check',v:true}],
- setup(){Object.assign(this.s,{x:.15,v:0,emf:0,H:[]})},
+ setup(){Object.assign(this.s,{x:.15,px:null,v:0,emf:0,H:[]})},
  phi(x){const a=.03,s=this.s;return s.pole*4e-7*Math.PI*s.m*a*a/(2*Math.pow(a*a+x*x,1.5))},
- tick(dt){const s=this.s;if(!dt)return;s.t+=dt;const x0=s.x;if(s.auto&&!s.drag)s.x=.15+.1*Math.sin(s.t*2.2);
-  s.v+=((s.x-x0)/dt-s.v)*Math.min(1,dt*12);s.emf=s.N*3*this.phi(s.x)*s.x/(9e-4+s.x*s.x)*s.v;pushH(s.H,s.t,s.emf*1e3,8)},
+ tick(dt){const s=this.s;if(!dt)return;s.t+=dt;const xp=s.px==null?s.x:s.px;if(s.auto&&!s.drag)s.x=.15+.1*Math.sin(s.t*2.2);
+  const k=Math.min(1,dt*12);s.v+=((s.x-xp)/dt-s.v)*k;s.emf+=(-s.N*(this.phi(s.x)-this.phi(xp))/dt-s.emf)*k;s.px=s.x;pushH(s.H,s.t,s.emf*1e3,8)},
  pointer(t,p){const s=this.s,mx=300+s.x*1060;if(t==='down'){if(p.x>mx-20&&p.x<mx+190&&Math.abs(p.y-230)<60){s.drag=1;s.gx=clamp(p.x-mx,0,170)}}else if(t==='move')s.x=clamp((p.x-(s.gx||0)-300)/1060,.02,.3);else s.drag=null},
  draw(){const s=this.s,mx=300+s.x*1060,on=Math.abs(s.emf)>5e-5,app=s.v<0;let o='';
   o+=Ph('M176 175V96H150M290 175V120H250','ink thin');
   for(let i=0;i<9;i++)o+=`<ellipse class="ink thin" cx="${178+i*14}" cy="230" rx="10" ry="56"/>`;
-  o+=gauge(200,96,'الكلفانوميتر',s.emf,.02*s.N/200,fx(s.emf*1e3,2)+' mV');
+  o+=gauge(200,96,'الكلفانوميتر',s.emf,.02*s.N/200,eng(s.emf/10,'A'));
   const np=s.pole>0;o+=`<rect class="ink" style="fill:${np?'var(--red)':'var(--ok)'}" fill-opacity=".3" x="${mx}" y="208" width="85" height="44"/><rect class="ink" style="fill:${np?'var(--ok)':'var(--red)'}" fill-opacity=".3" x="${mx+85}" y="208" width="85" height="44" style="cursor:grab"/>`+Tx(mx+42,236,np?'N':'S','sym')+Tx(mx+127,236,np?'S':'N','sym');
   if(on){const face=app?(np?'N':'S'):(np?'S':'N');o+=Tx(318,172,'وجه الملف: '+face,'lbl sm red','start')+arrowS(mx+85,196,mx+85+(app?-46:46),196,'redpen')+(s.emf>0?arrowS(176,150,176,112,'ray'):arrowS(176,112,176,150,'ray'))}
   return o+Tx(Math.min(mx+85,680),278,'البعد عن وجه الملف: '+fx(s.x*100,1)+' cm')},
  reads(){const s=this.s;return [['ق.د.ك المحتثة ε',fx(s.emf*1e3,2)+' mV'],['الفيض خلال اللفة Φ',eng(this.phi(s.x),'Wb')],['سرعة المغناطيس',fx(s.v*100,1)+' cm/s'],['التيار المحتث (R = 10 Ω)',eng(s.emf/10,'A')]]},
  diag(){const s=this.s,o=[];
-  if(Math.abs(s.emf)<=5e-5)o.push(N('info','المغناطيس ساكن بالنسبة للملف: الفيض ثابت، فلا تيار محتث مهما كان المغناطيس قوياً أو قريباً. المطلوب تغيّر الفيض لا وجوده.'));
+  if(Math.abs(s.emf)<=5e-5&&Math.abs(s.v)>2e-3)o.push(N('info','المغناطيس يتحرك ببطء شديد: القراءة دون أصغر تدريجة في الكلفانوميتر. حرّكه أسرع ليظهر الانحراف.'));
+  else if(Math.abs(s.emf)<=5e-5)o.push(N('info','المغناطيس ساكن بالنسبة للملف: الفيض ثابت، فلا تيار محتث مهما كان المغناطيس قوياً أو قريباً. المطلوب تغيّر الفيض لا وجوده.'));
   else o.push(N('ok',s.v<0?'تقريب المغناطيس يزيد الفيض خلال الملف، فيتولد تيار محتث يجعل وجه الملف قطباً مشابهاً للقطب المقترب ليتنافر معه (قانون لنز).':'إبعاد المغناطيس ينقص الفيض، فينعكس التيار المحتث ويصير وجه الملف قطباً مخالفاً يجذب المغناطيس المبتعد (قانون لنز).'));
   o.push(N('info','مقدار ε يزداد بزيادة سرعة الحركة وعدد اللفات وشدة المغناطيس. عكس القطب يعكس اتجاه انحراف المؤشر.'));return o},
  plot(){const s=this.s;return {title:'ق.د.ك المحتثة مقابل الزمن',xr:[Math.max(0,s.t-8),Math.max(8,s.t)],series:[{d:s.H,c:'ps'}],xl:'t (s)',yl:'ε (mV)',cap:'الإشارة تنعكس بين التقريب والإبعاد.'}}

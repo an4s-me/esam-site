@@ -109,7 +109,11 @@ h3::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--hi
 .tl[aria-pressed="true"] .sw .b{opacity:1;scale:1;filter:none}
 .tsep{width:1px;align-self:stretch;margin:.5em .22em;background:var(--line)}
 @container (max-width:860px){.tl .lb{display:none}.tl{padding:0}.tsep{margin:.5em .08em}}
-@container (max-width:540px){.tools{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none}.tools::-webkit-scrollbar{display:none}.tl{flex:none}}
+.tl[data-x="more"]{display:none}
+/* الموبايل: تراجع وإعادة وإيقاف ومنظر علوي فقط، والباقي تحت «أدوات أكثر» */
+@container (max-width:540px){.tools{justify-content:flex-start}.tl{flex:none}.tl[data-x="more"]{display:inline-flex}
+ .tools:not(.open) :is(.tsep,[data-x="speed"],[data-x="flow"],[data-x="pen"],[data-x="wipe"],[data-x="lock"],[data-x="full"],[data-x="help"]){display:none}
+ .tools.open .tsep{display:none}.tl[data-x="more"][aria-expanded="true"]{background:rgba(252,217,4,.15);color:var(--hi)}}
 @keyframes pop{from{opacity:0;transform:translateY(-8px)}}
 .ctx,.help{width:min(18em,100%);display:flex;flex-direction:column;gap:.65em;padding:.85em .95em .95em;border-radius:1.1em;font-size:.92em;animation:pop .24s var(--ease)}
 .cxh{display:flex;justify-content:space-between;align-items:baseline;gap:.6em}
@@ -297,24 +301,57 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-areas:
 .dockwrap{flex-direction:column;align-items:center;gap:.5em}
 .tucap{pointer-events:none;max-width:min(100%,46em);padding:.6em 1em;border-radius:1em;display:flex;flex-direction:column;gap:.15em;text-align:center}
 .tucap b{font-size:1em;line-height:1.5}.tucap span{font-size:.86em;color:var(--pencil);line-height:1.6}.tucap .bad{color:#ff9ea1}
+.tucap.pin{display:none}
+.tucap .pr{display:flex;align-items:center;gap:.6em;justify-content:center;flex-wrap:wrap}
+.tucap .pr b{font:400 1em var(--f-mono);color:var(--ok);white-space:nowrap;font-variant-numeric:tabular-nums}
+.tucap .pr .btn{min-height:40px;padding:.3em 1em}
+@media (max-width:860px){.tucap.pin:not([hidden]){display:flex;pointer-events:auto}}
+.tutbl tbody tr{cursor:pointer}
+.tutbl tr.sel td{background:rgba(252,217,4,.13)}
+.tuchart .pt{cursor:pointer}
+.tuchart .pt.sel{stroke:#FCD904;stroke-width:3}
+.tuchart .po{fill:#9AA3B8;opacity:.55}
+.tumark{margin:0;padding:.55em .8em;border-radius:.8em;background:rgba(252,217,4,.1);border-inline-start:3px solid #FCD904;font-size:.88em;line-height:1.75}
+.tuask{padding:.7em .8em;border-radius:.8em;background:rgba(252,217,4,.1);box-shadow:inset 0 0 0 1px rgba(252,217,4,.45);display:grid;gap:.5em}
+.tuask p{margin:0;font-size:.9em;line-height:1.65}
+.tuask div{display:flex;gap:.5em;flex-wrap:wrap}
+.tuwin small{display:block;color:var(--pencil);font-size:.82em;line-height:1.6}
 .dk.need{box-shadow:0 0 0 2px var(--hi);background:rgba(252,217,4,.14)}
-.tugal{position:absolute;inset:0;z-index:30;overflow:auto;border-radius:22px;background:rgba(7,11,24,.97);box-shadow:var(--ring);scrollbar-width:thin;scrollbar-color:var(--line) transparent}
-.galin{max-width:76em;margin:0 auto;padding:1.3em 1.3em 2em;display:flex;flex-direction:column;gap:1.3em}
+.tugal{position:fixed;inset:0;z-index:200;overflow:auto;background:rgba(6,10,22,.985);scrollbar-width:thin;scrollbar-color:var(--line) transparent;overscroll-behavior:contain}
+html.galopen{overflow:hidden}
+.galin{max-width:78em;margin:0 auto;padding:1.4em 1.2em 3em;display:flex;flex-direction:column;gap:1.25em}
+.galin>*{flex:none}
 .galin header{display:flex;justify-content:space-between;align-items:flex-start;gap:1em}
-.galin h2{font-size:1.7em;line-height:1.3}.galin header p{margin:.25em 0 0;color:var(--pencil);font-size:.94em;max-width:70ch;text-wrap:pretty}
-.galin h3{font-size:1.02em;color:var(--pencil);font-weight:600;margin:0 0 .6em}
-.galgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(13em,1fr));gap:.7em}
-.gc{display:flex;flex-direction:column;gap:.4em;align-items:stretch;text-align:start;padding:.6em .7em .7em;border-radius:1.1em;background:var(--card);box-shadow:var(--ring);transition:transform .2s var(--ease),box-shadow .2s,background-color .2s}
-.gc:hover{background:#17213a;box-shadow:0 0 0 1px rgba(252,217,4,.45)}.gc:active{transform:scale(.97)}
-.gth{height:6.2em;display:grid;place-items:center;border-radius:.8em;background:var(--paper);overflow:hidden;padding:.3em}
-.gth .sch{width:100%;height:100%}.gth .plus{width:2.6em;height:2.6em;fill:none;stroke:var(--hi);stroke-width:2;stroke-linecap:round}
-.gc>b{font-size:.98em;line-height:1.45}.gc code{font:400 .76em var(--f-mono);color:var(--ok);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:start;unicode-bidi:plaintext}
-.tuwin .lawbig{direction:inherit;unicode-bidi:plaintext}
-.gm{display:flex;align-items:center;gap:.55em;margin-top:auto;font-size:.78em;color:var(--pencil)}
-.lv{padding:.1em .6em;border-radius:99px;background:var(--soft)}.lv.l3{color:var(--amber)}
-.pips{display:inline-flex;gap:.22em}.pips i{width:.5em;height:.5em;border-radius:50%;background:rgba(154,163,184,.28)}.pips i.on{background:var(--good)}
-.gm .stars{margin-inline-start:auto}.gm .stars i{font-size:1em}
+.galin h2{font-size:clamp(1.5em,4.2vw,2.1em);line-height:1.3}
+.galin header p{margin:.25em 0 0;color:var(--pencil);font-size:.94em;max-width:70ch;text-wrap:pretty}
+.galbar{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:.5em;padding:.55em 0;background:linear-gradient(rgba(6,10,22,.985) 78%,transparent)}
+.galbar input{flex:1 1 14em;min-width:0;min-height:46px;padding:0 1em;border-radius:.9em;border:0;background:var(--card);box-shadow:var(--ring);color:var(--ink);font:inherit;font-size:16px}
+.galbar input:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+.galbar .btn{min-height:46px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.galin h3{font-size:1.02em;font-weight:700;margin:0 0 .6em}
+.gc small{font-size:.8em;color:var(--pencil);line-height:1.5}
+.galin section[hidden],.gc[hidden]{display:none}
+.galgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(15em,1fr));gap:.6em}
+.gc{display:flex;flex-direction:column;gap:.35em;align-items:stretch;text-align:start;min-height:6.2em;padding:.75em .85em .7em;border-radius:1em;background:var(--card);box-shadow:var(--ring);transition:transform .2s var(--ease),box-shadow .2s,background-color .2s}
+.gc:hover{background:#17213a;box-shadow:0 0 0 1px rgba(252,217,4,.45)}
+.gc:active{transform:scale(.97)}
+.gc:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+.gc:disabled{opacity:.5;cursor:not-allowed}
+.gc>b{font-size:1em;line-height:1.5}
+.gc code{font:400 .78em var(--f-mono);color:var(--ok);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:start;unicode-bidi:plaintext}
+.gm{display:flex;align-items:center;justify-content:space-between;gap:.55em;margin-top:auto;padding-top:.3em;font-size:.76em;color:var(--pencil)}
+.gm .tg{font-style:normal}
+.gm .tg.b::before{content:"";display:inline-block;width:.5em;height:.5em;margin-inline-end:.45em;border-radius:2px;background:var(--hi);vertical-align:.05em}
+.gm .st{display:inline-flex;align-items:center;gap:.3em;white-space:nowrap}
+.gm .st.ok{color:var(--good)}
+.gm .stars i{font-size:1em}
 .gc.fin{box-shadow:0 0 0 1px rgba(61,220,151,.4)}
+.galno{margin:1em 0;color:var(--pencil)}
+.allx{display:inline-flex;align-items:center;gap:.4em;min-height:44px;padding:0 1em;border:0;border-radius:12px;background:var(--hi);color:#171619;font-weight:700;white-space:nowrap;cursor:pointer;transition:transform .15s var(--ease),filter .2s}
+.allx:hover{filter:brightness(1.07)}
+.allx:active{transform:scale(.96)}
+.allx:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.allx svg{width:1.05em;height:1.05em;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 @media (prefers-reduced-motion:no-preference){.swr.nx,.spt.nx{animation:tup 1.1s ease-in-out infinite alternate}.dk.need{animation:tun 1.1s ease-in-out infinite alternate}}
 @keyframes tup{to{opacity:.45}}@keyframes tun{to{box-shadow:0 0 0 4px rgba(252,217,4,.35)}}
 #nb .tab,#nb .chip,#nb .part,#nb .btn,#nb .var select{min-height:40px}
@@ -361,7 +398,28 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-areas:
 .se span{font:400 11px var(--f-mono);color:var(--ok);letter-spacing:.12em}
 .credit p{margin:0;font-size:13px;color:var(--pencil);max-width:70ch}
 .credit .by{font-family:var(--f-latin);color:var(--ink);font-size:13.5px}
-@media (max-width:980px){main{grid-template-columns:minmax(0,1fr);grid-template-areas:"bench" "notes" "side" "graph"}}
+/* شاشة الصف: الدفتر يتسع مثل المنضدة ويأخذ الجهاز أكثر من 70% من العرض */
+@media (min-width:1500px){#nb{--bw:max(100%,min(calc(100vw - 48px),1640px));width:var(--bw);margin-inline:calc((100% - var(--bw))/2)}#nb main{grid-template-columns:minmax(0,1fr) clamp(340px,26%,420px)}#reads dd{font-size:20px}}
+@media (max-width:560px){.allx{flex:1 1 100%;justify-content:center}.hero .modes{flex:1 1 100%;justify-content:center}.hero .modes button{flex:1}}
+.rpin{display:none}
+.bhead{scroll-margin-top:10px}
+#b3{scroll-margin-top:8px}
+/* الدفتر على الموبايل واللوح: الجهاز وأهم القراءات يبقيان مثبّتين أعلى الشاشة، والتحكّم تحتهما مباشرة */
+@media (max-width:980px){main{display:flex;flex-direction:column;gap:12px}
+ .bench,.side{display:contents}
+ .bhead{order:1;margin:0;padding:14px 16px;border-radius:16px;background:var(--card);box-shadow:var(--ring)}
+ main>*,.bench>*,.side>*{min-width:0;max-width:100%}
+ .stick{order:2;position:sticky;top:0;z-index:20;padding:6px 0 8px;background:linear-gradient(var(--paper) 88%,transparent);overflow:hidden}
+ .stick #stage{display:block;width:100%}
+ .acts{order:3}
+ .side>section{order:4;padding:14px 16px;border-radius:16px;background:var(--card);box-shadow:var(--ring)}
+ .side section+section{border-top:0}
+ .notes{order:5}.graph{order:6}
+ .rpin{display:flex;gap:.4em;overflow-x:auto;padding:.45em 0 0;scrollbar-width:none}
+ .rpin::-webkit-scrollbar{display:none}
+ .rpin span{flex:none;display:grid;gap:.05em;padding:.3em .65em;border-radius:.65em;background:var(--card);box-shadow:var(--ring)}
+ .rpin i{font-style:normal;font-size:11px;color:var(--pencil);white-space:nowrap}
+ .rpin b{font:400 14.5px var(--f-mono);direction:ltr;text-align:right;color:var(--ok);white-space:nowrap;font-variant-numeric:tabular-nums}}
 @media (max-width:860px){.b3app{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "lesson";height:auto;min-height:0}.stagebox{height:clamp(420px,118vw,640px)}.lesson{overflow:visible}.lesson .ltab{overflow:visible;flex:none}.orbits{display:none}}
 @media (prefers-reduced-motion:reduce){.flow{animation:none}*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;transition-delay:0s!important;animation-delay:0s!important}}
 </style>
@@ -382,12 +440,13 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-areas:
       <p class="sub">ركّب التجربة بيدك، صِل أسلاكها، وغيّر متغيراً واحداً لترى القانون يعمل.</p>
     </div>
   </div>
+  <button class="allx" id="allx" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6v6H4zM14 5h6v6h-6zM4 14h6v5H4zM14 14h6v5h-6z"/></svg><span>كل التجارب</span></button>
   <div class="modes" role="group" aria-label="طريقة العرض">
     <button id="m3" aria-pressed="true">المنضدة ثلاثية الأبعاد</button>
     <button id="m2" aria-pressed="false">دفتر التجارب</button>
   </div>
 </header>
-<div class="glmsg" id="glmsg" role="status" hidden><b>تعذّر تشغيل المنضدة ثلاثية الأبعاد.</b><span>تقدر تكمل كل التجارب في دفتر التجارب.</span><button class="btn" id="glretry">أعد المحاولة</button><small id="glwhy"></small></div>
+<div class="glmsg" id="glmsg" role="status" hidden><b>تعذّر تشغيل المنضدة ثلاثية الأبعاد.</b><span>تجارب المنضدة تحتاجها. افتح «كل التجارب»: التجارب التي لها محاكاة تفاعلية (٢٦ تجربة) تعمل الآن.</span><button class="btn" id="glretry">أعد المحاولة</button><small id="glwhy"></small></div>
 
 <section id="b3" class="b3app" aria-label="المنضدة ثلاثية الأبعاد">
   <aside class="lesson sheet">
@@ -425,7 +484,6 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-areas:
       <div class="ctx glass" id="b3ctx" hidden></div></div>
     <div class="dockwrap"><div class="tucap glass" id="tuCap" role="status" hidden></div><div class="dock glass" id="b3dock" aria-label="صندوق القطع"></div></div>
   </div>
-  <div class="tugal" id="tuGal" hidden></div>
 </section>
 <div id="nb" hidden>
 <nav class="nav" aria-label="الفصول والتجارب">
@@ -438,7 +496,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-areas:
       <div><h2 id="ename"></h2><p id="goal"></p></div>
       <div class="law" id="law" dir="ltr"></div>
     </div>
-    <svg id="stage" viewBox="0 0 800 460" role="img" aria-label="منضدة التجربة"></svg>
+    <div class="stick"><svg id="stage" viewBox="0 0 800 460" role="img" aria-label="منضدة التجربة"></svg><div class="rpin" id="rpin" aria-hidden="true"></div></div>
     <div class="acts" id="acts"></div>
   </section>
   <aside class="side sheet">
@@ -457,6 +515,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-areas:
   <p>الثوابت: ثوابت العزل وقوة العزل (Engineering ToolBox)، دوال الشغل (HyperPhysics)، خطوط الطيف وطاقات القشرة K ‏(NIST)، h c = 1239.84 eV·nm، طول موجة كومبتن 2.4263 pm، ثابت ريدبرغ 1.09678×10⁷ m⁻¹.</p>
 </footer>
 </div>
+<div class="tugal" id="tuGal" role="dialog" aria-modal="true" aria-label="كل التجارب" hidden></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="core.js"></script>
@@ -474,6 +533,7 @@ boot();
  const mode=d=>{$('#b3').hidden=!d;$('#nb').hidden=d;m3.setAttribute('aria-pressed',d);m2.setAttribute('aria-pressed',!d);if(up)B3.show(d);if(!d)ui()};
  m2.onclick=()=>{mode(false);go(cur.id)};
  const lib=()=>window.THREE&&THREE.OrbitControls&&typeof B3!=='undefined',start=()=>{if(up)return true;if(lib()){try{B3.init();up=true;if(typeof TU!=='undefined'&&TU)TU.init()}catch(e){console.error(e)}}
+  try{if(typeof TU!=='undefined'&&TU)TU.boot()}catch(e){console.error(e)}
   $('#glmsg').hidden=up;if(!up)$('#glwhy').textContent=lib()?'السبب: المتصفح لم يسمح بالرسم ثلاثي الأبعاد (WebGL). فعّل «تسريع الرسوميات» من إعدادات المتصفح، أو افتح الصفحة في Chrome أو Edge محدّث.':'السبب: لم تُحمَّل مكتبة الرسم. تحقق من الاتصال بالإنترنت ثم أعد المحاولة.';return up};
  m3.onclick=()=>{if(!start())return;try{history.replaceState(null,'','#bench')}catch(_){}mode(true)};
  $('#glretry').onclick=()=>{if(!lib())return location.reload();if(start())m3.onclick()};

@@ -10,7 +10,7 @@ const eng=(v,u,d=2)=>{const a=Math.abs(v);if(!isFinite(v))return '∞';if(a<1e-1
  const P=[[1e9,'G'],[1e6,'M'],[1e3,'k'],[1,''],[1e-3,'m'],[1e-6,'µ'],[1e-9,'n'],[1e-12,'p']];
  for(const [m,s] of P)if(a>=m*.9995)return fx(v/m,d)+' '+s+u;return v.toExponential(1)+' '+u};
 const EX={},ORDER=[];
-const CH=[['c1','١ المتسعات'],['c2','٢ الحث الكهرومغناطيسي'],['c3','٣ التيار المتناوب'],['c4','٤ الموجات الكهرومغناطيسية'],['c5','٥ البصريات الفيزيائية'],['c6','٦ الفيزياء الحديثة'],['c7','٧ إلكترونيات الحالة الصلبة'],['c8','٨ الأطياف الذرية'],['c9','٩ الفيزياء النووية'],['c0','تمهيد']];
+const CH=[['c1','١ المتسعات'],['c2','٢ الحث الكهرومغناطيسي'],['c3','٣ التيار المتناوب'],['c4','٤ الموجات الكهرومغناطيسية'],['c5','٥ البصريات الفيزيائية'],['c6','٦ الفيزياء الحديثة'],['c7','٧ إلكترونيات الحالة الصلبة'],['c8','٨ الأطياف الذرية والليزر'],['c9','٩ الفيزياء النووية'],['c0','تمهيد']];
 function reg(e){EX[e.id]=e;ORDER.push(e);return e}
 /* التفكيك يرفع القطع ويُبقي قيم المتغيرات كما ضبطها المستعمل */
 function strip(e){const k={};for(const v of e.vars||[])k[v.k]=e.s[v.k];e.init(false);Object.assign(e.s,k);if(e.reset)e.reset(false)}
@@ -78,7 +78,8 @@ function drawStage(){const m=missing();
  let o=Ph('M120 400H680','ink')+Tx(400,150,'المنضدة فارغة أو ناقصة','lbl')+Tx(400,180,'أضف من صندوق القطع:','lbl sm pencil');
  cur.parts.forEach((p,i)=>{const x=400+(i-(cur.parts.length-1)/2)*118,ok=cur.s.has[p[0]];o+=`<rect class="${ok?'ink fillc':'ghost'}" x="${x-54}" y="230" width="108" height="46" rx="6"/>`+Tx(x,258,p[1],ok?'lbl sm':'lbl sm pencil')});
  return o}
-function reads(){const m=missing();$('#reads').innerHTML=(m.length?[]:cur.reads()).map(([l,v])=>`<div><dt>${l}</dt><dd>${v}</dd></div>`).join('')||'<div><dt>لا قراءات قبل اكتمال التركيب</dt><dd>—</dd></div>'}
+function reads(){const m=missing(),R=m.length?[]:cur.reads();$('#reads').innerHTML=R.map(([l,v])=>`<div><dt>${l}</dt><dd>${v}</dd></div>`).join('')||'<div><dt>لا قراءات قبل اكتمال التركيب</dt><dd>—</dd></div>';
+ const p=$('#rpin');if(p){const k=cur.pin||[];p.innerHTML=k.map(i=>R[i]).concat(R.filter((_,i)=>!k.includes(i))).filter(Boolean).map(([l,v])=>`<span><i>${l}</i><b>${v}</b></span>`).join('')}}
 function notes(){const m=missing(),L=[...(flash?[{...flash,fl:1}]:[]),...(m.length?[N('info','ينقص التركيب: '+m.join('، ')+'.')]:cur.diag())];
  $('#notes').innerHTML=L.map(n=>`<li class="${n.type}${n.fl?' fl':''}"><b>${MARK[n.type]}</b><span>${n.text}</span></li>`).join('')}
 function plot(){const p=cur.plot();$('#plot').innerHTML=plotSVG(p);$('#cap').textContent=(p.line?'الخط المتقطع: القانون. العلامات الصفراء: قراءاتك. ':'')+p.cap;$('#ptitle').textContent=p.title}
@@ -97,7 +98,9 @@ function ui(){
   :v.type==='select'?`<label class="var" for="v-${v.k}"><span>${v.label}</span><select id="v-${v.k}" data-k="${v.k}">${v.opts.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('')}</select></label>`
   :`<label class="var" for="v-${v.k}"><span>${v.label}</span><output id="o-${v.k}"></output><input type="range" id="v-${v.k}" data-k="${v.k}" min="${v.min}" max="${v.max}" step="${v.step}"></label>`).join('')||'<p class="hint">لا متغيرات في هذه التجربة.</p>';
  acts();refresh()}
-function go(id){const e=EX[id];if(!e)return;cur=e;chap=e.ch;flash=null;try{if(location.hash!=='#'+id)history.replaceState(null,'','#'+id)}catch(_){}ui()}
+function go(id){const e=EX[id];if(!e)return;cur=e;chap=e.ch;flash=null;try{if(location.hash!=='#'+id)history.replaceState(null,'','#'+id)}catch(_){}ui()
+ /* بعد اختيار تجربة: ننزل إليها حتى يظهر اسمها وجهازها وأزرارها في شاشة واحدة */
+ if(go.k){const b=document.querySelector('#nb .bhead'),n=document.getElementById('nb');if(b&&n&&!n.hidden)requestAnimationFrame(()=>b.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'}))}go.k=1}
 const svgPt=e=>{const p=stage.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(stage.getScreenCTM().inverse())};
 function boot(){
  $('#chaps').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;const f=ORDER.find(x=>x.ch===b.dataset.c);if(f)go(f.id)});
