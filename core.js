@@ -91,7 +91,7 @@ function refresh(){stage.innerHTML=drawStage();syncVars();reads();notes();plot()
 function ui(){
  $('#chaps').innerHTML=CH.map(c=>`<button class="tab" data-c="${c[0]}" aria-pressed="${c[0]===chap}">${c[1]}</button>`).join('');
  $('#exps').innerHTML=ORDER.filter(e=>e.ch===chap).map(e=>`<button class="chip" data-e="${e.id}" aria-pressed="${e===cur}">${e.name}</button>`).join('');
- $('#ename').textContent=cur.name;$('#goal').textContent=cur.goal;$('#law').textContent=cur.law;$('#trayhint').textContent=cur.hint;
+ $('#ename').textContent=cur.name;$('#goal').textContent=cur.goal;$('#law').innerHTML=window.FX?FX(cur.law):cur.law;$('#trayhint').textContent=cur.hint;
  stage.style.touchAction=cur.touch;
  $('#tray').innerHTML=cur.parts.map(([id,n])=>`<button class="part${cur.placed(id)?' placed':''}${cur.s.sel===id?' sel':''}" data-p="${id}">${n}</button>`).join('');
  $('#vars').innerHTML=cur.vars.map(v=>v.type==='check'?`<label class="var chk" for="v-${v.k}"><input type="checkbox" id="v-${v.k}" data-k="${v.k}"><span>${v.label}</span></label>`
