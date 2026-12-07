@@ -21,16 +21,16 @@ const MORE=[
  given:['$(X) ⊥ (Y)$','$AB ⊂ (X)$','$BC ⊥ AB$ و $BD ⊥ AB$','$C , D ∈ (Y)$'],want:'$CD ⊥ (X)$',
  par:{a:{v:58,min:35,max:80,step:1,u:'°',lab:'ميل $AB$ في $(X)$'}},cam:[-38,20],
  fig(v){const t=v.a*D2R,u=[Math.cos(t),Math.sin(t),0],w=[-Math.sin(t),Math.cos(t),0],B=[-.6,2.3,0],A=add(B,mul(u,2.3)),l=B[1]/Math.cos(t),
-   C=add(B,mul(add(mul(w,-1),[0,0,.95]),l)),D=add(B,mul(add(mul(w,-1),[0,0,-.8]),l)),L=[-4.6,0,0],R=[5.2,0,0];
-  return {P:{A,B,C,D,L,R},pt:{L:{hide:1},R:{hide:1}},
+   C=add(B,mul(add(mul(w,-1),[0,0,.95]),l)),D=add(B,mul(add(mul(w,-1),[0,0,-.8]),l)),L=[-4.6,0,0],R=[5.2,0,0],F=[C[0],0,0]; /* F أثر CD في (X)، على حرف التقاطع */
+  return {P:{A,B,C,D,L,R,F},pt:{L:{hide:1},R:{hide:1},F:{hide:1}},
    els:[pl('Y',[.3,0,0],[4.9,0,0],[0,0,3.3],0),qd('X',[[-4.6,-.5,0],[5.2,-.5,0],[5.2,4.7,0],[-4.6,4.7,0]],1),sg('L','R',{c:'thin'}),sg('A','B',{w:1.3}),sg('B','C'),sg('B','D'),ra('B','A','C'),ra('B','A','D'),
-    fc(['B','C','D'],2,{at:1}),sg('C','D',{at:3,c:'hi',w:1.3}),ra('C','D','B',{at:4,dir:[0,1,0]})]}},
+    fc(['B','C','D'],2,{at:1}),sg('C','D',{at:3,c:'hi',w:1.3}),ra('F','C','R',{at:4}),ra('F','C',null,{at:4,dir:[0,1,0]})]}},
  steps:[{s:'$AB$ عمودي على المتقاطعين $BC$ و $BD$ ⇒ $AB ⊥ (BCD)$.',why:'perp2',hi:['AB','fBCD']},
   {s:'$AB ⊂ (X)$ و $AB ⊥ (BCD)$ ⇒ $(X) ⊥ (BCD)$.',why:'t8',hi:['X','fBCD']},
   {s:'$C$ و $D$ نقطتان مشتركتان بين $(BCD)$ و $(Y)$ ⇒ $CD$ مستقيم تقاطعهما.',why:'int',hi:['CD']},
   {s:'$(Y) ⊥ (X)$ و $(BCD) ⊥ (X)$، وهما متقاطعان في $CD$ ⇒ $CD ⊥ (X)$.',why:'c9',hi:['CD','X']}],
  meas:P=>[['الزاوية بين $CD$ و $(X)$',angLP(sub(P.D,P.C),[0,0,1]),'°',4],['الزاوية بين $(BCD)$ و $(X)$',angPP(normal(P.B,P.C,P.D),[0,0,1]),'°',2]],
- chk:P=>({'AB⊥BC':isPerp(P.A,P.B,P.B,P.C),'AB⊥BD':isPerp(P.A,P.B,P.B,P.D),'C∈Y':near(P.C[1],0),'D∈Y':near(P.D[1],0),'CD⊥X':near(angLP(sub(P.D,P.C),[0,0,1]),90,1e-4)})},
+ chk:P=>({'AB⊥BC':isPerp(P.A,P.B,P.B,P.C),'AB⊥BD':isPerp(P.A,P.B,P.B,P.D),'C∈Y':near(P.C[1],0),'D∈Y':near(P.D[1],0),'CD⊥X':near(angLP(sub(P.D,P.C),[0,0,1]),90,1e-4),'F∈CD∩X':near(P.F[2],0)&&near(P.F[1],0)&&near(dist(P.C,P.F)+dist(P.F,P.D),dist(P.C,P.D))})},
 
 {id:'e6',sec:'ex',n:'مثال',t:'مسقط مثلث مائل ومساحة المسقط',
  say:v=>`مثلث $ABC$ فيه $AB = AC = 13$ cm و $BC = 10$ cm، والضلع $BC$ محتوى في $(X)$، وقياس الزاوية الزوجية بين مستوي المثلث و $(X)$ يساوي $${v.th}°$. جد مسقط المثلث على $(X)$ ومساحة المسقط.`,
@@ -81,8 +81,8 @@ const MORE=[
  chk:(P,v)=>({'AB∥Z':near(P.A[1],P.B[1]),'AC∥Z':near(P.A[1],P.C[1]),'EF⊥Z':near(angLP(sub(P.E,P.F),Y),90,1e-4),'G∈X':near(dot(sub(P.G,P.B),sub(P.B,P.A)),0,1e-6),'G∈Y':near(dot(sub(P.G,P.C),sub(P.C,P.A)),0,1e-6),'∠BAC':near(ang(P.B,P.A,P.C),v.ph,1e-6)})},
 
 {id:'p2n',sec:'pr',n:'تمرين 2',t:'قاطع مستويين متوازيين يميل عليهما بالزاوية نفسها',
- say:'برهن أنه إذا قطع مستقيمٌ مستويين متوازيين فإن ميله على أحدهما يساوي ميله على الآخر.',
- given:['$(X) ∥ (Y)$','$AB$ يقطع $(X)$ في $B$ و $(Y)$ في $C$'],want:'ميل $AB$ على $(X)$ = ميله على $(Y)$',
+ say:'برهن أنه إذا قطع مستقيمٌ مستويين متوازيين فإن ميله على أحدهما يساوي ميله على الآخر. (إذا كان عمودياً على أحدهما فهو عمودي على الآخر والميلان $90°$. البرهان هنا للقاطع المائل.)',
+ given:['$(X) ∥ (Y)$','$AB$ يقطع $(X)$ في $B$ و $(Y)$ في $C$','$AB$ غير عمودي على $(X)$'],want:'ميل $AB$ على $(X)$ = ميله على $(Y)$',
  par:{th:{v:48,min:25,max:75,step:1,u:'°',lab:'ميل المستقيم'},g:{v:2,min:1,max:2.8,step:.1,lab:'البعد بين المستويين'}},cam:[-26,16],
  fig(v){const t=v.th*D2R,hd=norm([1,0,-.2]),B=[-3,0,.5],d=add(mul(hd,Math.cos(t)),mul(Y,Math.sin(t))),A=add(B,mul(d,4.6/Math.sin(t))),C=add(B,mul(d,v.g/Math.sin(t))),D=[A[0],0,A[2]],E=[A[0],v.g,A[2]],cx=(B[0]+D[0])/2;
   return {P:{A,B,C,D,E},pt:{D:{at:1},E:{at:1}},

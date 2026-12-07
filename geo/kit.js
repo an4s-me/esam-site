@@ -126,7 +126,7 @@ export function makeKit(host){
   dray=()=>{const N=kit._N,o=ray.ray.origin,d=ray.ray.direction;return {o:[o.x/N.S+N.c[0],o.y/N.S+N.y0,o.z/N.S+N.c[2]],d:[d.x,d.y,d.z]}};
  /* السحب اليدوي: إذا بدأ اللمس على نقطة قابلة للسحب تتوقف الكاميرا ويُرسل شعاع الإصبع إلى التطبيق بإحداثيات المسألة */
  el.addEventListener('pointerdown',e=>{if(e.isPrimary)ids.clear();ids.add(e.pointerId);dn=ids.size===1?{x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId}:null;
-  if(dn&&kit.drag){cast(e);const n=nearPt();if(n&&kit.drag.can(n)){drag={n,id:e.pointerId,moved:false};ctl.enabled=false;e.stopImmediatePropagation();try{el.setPointerCapture(e.pointerId)}catch{}}}},true);
+  if(dn&&kit.drag&&!tween){cast(e);const n=nearPt();if(n&&kit.drag.can(n)){drag={n,id:e.pointerId,moved:false};ctl.enabled=false;e.stopImmediatePropagation();try{el.setPointerCapture(e.pointerId)}catch{}}}},true);
  el.addEventListener('pointermove',e=>{if(!drag||!dn||e.pointerId!==drag.id)return;if(!drag.moved&&Math.hypot(e.clientX-dn.x,e.clientY-dn.y)<6)return;drag.moved=true;cast(e);kit.drag.move(drag.n,dray())});
  el.addEventListener('pointercancel',e=>{ids.delete(e.pointerId);dn=null;if(drag){const d=drag;drag=null;ctl.enabled=true;d.moved&&kit.drag.end(d.n)}});
  el.addEventListener('pointerup',e=>{ids.delete(e.pointerId);if(drag&&e.pointerId===drag.id){const d=drag;drag=null;ctl.enabled=true;if(d.moved){dn=null;kit.drag.end(d.n);return}}

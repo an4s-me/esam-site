@@ -57,7 +57,7 @@ export const ITEMS=[
   {s:'ونرسم في الوجه $(Y)$: $DE ⊥ AB$.',why:'con'},
   {s:'$∠CDE$ هي الزاوية العائدة للزوجية $(X)–AB–(Y)$. حرّك $D$ على الحرف: قياسها لا يتغير.',why:'def',hi:['aCDE','DC','DE']},
   {s:'لو مال الضلعان عن العمود على الحرف (مثل $DF$ و $DG$) لتغيّر القياس مع الميل. لهذا يُشترط أن يكون الضلعان عموديين على الحرف.',hi:['DF','DG','aFDG']}],
- meas:P=>[['قياس الزوجية $= m∠CDE$',ang(P.C,P.D,P.E),'°',3],['$m∠FDG$ بضلعين مائلين',ang(P.F,P.D,P.G),'°',4]],
+ meas:(P,v)=>[['قياس الزوجية $= m∠CDE$',ang(P.C,P.D,P.E),'°',3],[v&&v.k>0?'$m∠FDG$ بضلعين مائلين':'$m∠FDG$ والميل صفر: الضلعان عموديان على الحرف',ang(P.F,P.D,P.G),'°',4]],
  chk:(P,v)=>({'DC⊥AB':isPerp(P.D,P.C,P.A,P.B),'DE⊥AB':isPerp(P.D,P.E,P.A,P.B),'∠CDE=θ':near(ang(P.C,P.D,P.E),v.th,1e-6)})},
 
 {id:'d2',sec:'base',n:'تعريف',t:'المستويان المتعامدان',
@@ -228,7 +228,7 @@ export const ITEMS=[
 {id:'e3',sec:'ex',n:'مثال 3',t:'مسقطا ضلعي زاوية قائمة أحدهما يوازي المستوي',
  say:'إذا وازى أحد ضلعي زاوية قائمة مستوياً معلوماً، ولم يكن ضلعها الآخر عمودياً عليه، فإن مسقطي ضلعيها على ذلك المستوي متعامدان.',
  given:['$m∠ABC = 90°$','$AB ∥ (X)$','$BC$ غير عمودي على $(X)$','$A′B′$ و $B′C′$ مسقطا $AB$ و $BC$ على $(X)$'],want:'$A′B′ ⊥ B′C′$',
- par:{b:{v:32,min:-20,max:65,step:1,u:'°',lab:'ميل الضلع $BC$'},h:{v:2.4,min:1.6,max:3.4,step:.1,lab:'ارتفاع $AB$ عن المستوي'}},cam:[-34,22],
+ par:{b:{v:32,min:-20,max:65,step:1,u:'°',lab:'اتجاه $BC$ عن الأفقي (السالب للأسفل)'},h:{v:2.4,min:1.6,max:3.4,step:.1,lab:'ارتفاع $AB$ عن المستوي'}},cam:[-34,22],
  fig(v){const b=v.b*D2R,B=[-1.6,v.h,-1],A=add(B,[4.4,0,0]),C=add(B,[0,3.6*Math.sin(b),3.6*Math.cos(b)]),f=p=>[p[0],0,p[2]];
   return {P:{A,B,C,"A′":f(A),"B′":f(B),"C′":f(C)},pt:{"A′":{at:1},"B′":{at:1},"C′":{at:1}},
    els:[pl('X',[.4,0,.7],[4.3,0,0],[0,0,3.1],0),sg('A','B',{w:1.2}),sg('B','C',{w:1.2}),ra('B','A','C'),
@@ -369,10 +369,10 @@ export const ITEMS=[
   return {P:{A,B,C,D,E},pt:{E:{at:1}},
    els:[fc(['A','B','C'],0),sg('A','B'),sg('B','C',{w:1.3}),sg('C','A'),sg('A','D',{w:1.2}),ra('A','D','B'),sg('D','B',{c:'thin'}),sg('D','C',{c:'thin'}),dm('B','C',a+' cm'),dm('A','D',v.h+' cm'),
     sg('A','E',{at:1,c:'aux'}),ra('E','A','C',{at:1}),sg('D','E',{at:2,c:'hi'}),ra('E','D','B',{at:2}),an('E','A','D','θ',{at:3,c:'hi',r:1.5})]}},
- steps:[{s:(v,P,h)=>`نأخذ $E$ منتصف $BC$ ⇒ $AE ⊥ BC$ و $AE = (√3 / 2) × ${v.a} = ${h.n(dist(P.A,P.E))}$ cm.`,why:'iso',hi:['AE','BC']},
+ steps:[{s:(v,P,h)=>`نأخذ $E$ منتصف $BC$ ⇒ $AE ⊥ BC$ و $AE = (√3 / 2) × ${v.a} = ${v.a/2}√3 ≈ ${h.n(dist(P.A,P.E),3)}$ cm.`,why:'iso',hi:['AE','BC']},
   {s:'$AD ⊥ (ABC)$ و $AE ⊥ BC$ ⇒ $DE ⊥ BC$.',why:'tp',hi:['DE','AE','AD']},
   {s:'$AE ⊥ BC$ و $DE ⊥ BC$ ⇒ $∠DEA$ هي الزاوية العائدة للزوجية $D–BC–A$، قياسها $θ$.',why:'def',hi:['aAED']},
-  {s:(v,P,h)=>`$AD ⊥ AE$. في المثلث القائم $DAE$: $tan θ = AD / AE = ${v.h} / ${h.n(dist(P.A,P.E))} = ${h.n(v.h/dist(P.A,P.E),3)}$ ⇒ $θ = ${h.n(ang(P.A,P.E,P.D),1)}°$.`,why:'trig',hi:['AD','AE','aAED']}],
+  {s:(v,P,h)=>`$AD ⊥ AE$. في المثلث القائم $DAE$: $tan θ = AD / AE = ${v.h} / (${v.a/2}√3) = ${h.n(v.h/dist(P.A,P.E),3)}$ ⇒ $θ = ${h.n(ang(P.A,P.E,P.D),1)}°$.`,why:'trig',hi:['AD','AE','aAED']}],
  ans:{lab:'قياس الزوجية $D–BC–A$',val:P=>ang(P.A,P.E,P.D),u:'°',tol:.6},
  meas:P=>[['$AE$',dist(P.A,P.E),'cm',1],['$θ$',ang(P.A,P.E,P.D),'°',4]],
  chk:(P,v)=>({'equilateral':near(dist(P.A,P.B),v.a)&&near(dist(P.A,P.C),v.a),'DE⊥BC':isPerp(P.D,P.E,P.B,P.C),'default 60°':!(v.a==6&&v.h==9)||near(ang(P.A,P.E,P.D),60,1e-6)})},
@@ -393,10 +393,10 @@ export const ITEMS=[
  chk:P=>({'AB=A′B′':near(dist(P.A,P.B),dist(P["A′"],P["B′"])),'AB∥A′B′':isPar(P.A,P.B,P["A′"],P["B′"])})},
 
 {id:'p2',sec:'pr',n:'تمرين 2',t:'المتوازيان يميلان على المستوي بزاويتين متساويتين',
- say:'برهن أنه إذا قطع مستقيمان متوازيان مستوياً معلوماً فإنهما يميلان عليه بزاويتين متساويتين في القياس.',
- given:['$AB ∥ CD$','$B ∈ (X)$ ، $D ∈ (X)$'],want:'زاوية ميل $AB$ = زاوية ميل $CD$',
+ say:'برهن أنه إذا قطع مستقيمان متوازيان مستوياً معلوماً فإنهما يميلان عليه بزاويتين متساويتين في القياس. (إذا كان أحدهما عمودياً على المستوي فالآخر عمودي عليه أيضاً والميلان $90°$. البرهان هنا للمائلين.)',
+ given:['$AB ∥ CD$','$B ∈ (X)$ ، $D ∈ (X)$','$AB$ غير عمودي على $(X)$'],want:'زاوية ميل $AB$ = زاوية ميل $CD$',
  par:{b:{v:58,min:25,max:80,step:1,u:'°',lab:'ميل المستقيمين'}},cam:[-30,18],
- fig(v){const b=v.b*D2R,d=[Math.cos(b)*.92,Math.sin(b),-Math.cos(b)*.39],B=[-3,0,1.1],D=[.6,0,-.2],A=add(B,mul(d,4)),C=add(D,mul(d,3)),f=p=>[p[0],0,p[2]];
+ fig(v){const b=v.b*D2R,hd=norm([.92,0,-.39]),d=[Math.cos(b)*hd[0],Math.sin(b),Math.cos(b)*hd[2]],B=[-3,0,1.1],D=[.6,0,-.2],A=add(B,mul(d,4)),C=add(D,mul(d,3)),f=p=>[p[0],0,p[2]];
   return {P:{A,B,C,D,"A′":f(A),"C′":f(C)},pt:{"A′":{at:1},"C′":{at:1}},
    els:[pl('X',[0,0,.2],[4.5,0,0],[0,0,2.7],0),sg('A','B',{w:1.2}),sg('C','D',{w:1.2}),pa('A','B',1),pa('C','D',1),
     sg('A',"A′",{at:1,c:'aux'}),sg('C',"C′",{at:1,c:'aux'}),sg('B',"A′",{at:1}),sg('D',"C′",{at:1}),ra("A′",'A','B',{at:1}),ra("C′",'C','D',{at:1}),
@@ -444,7 +444,7 @@ export const ITEMS=[
     dm('A','D',v.d+' cm'),dm('A','B',v.L+' cm'),an('C','A','D','#',{r:2.4}),sg('D','B',{at:1,c:'hi'}),sg('D','C',{at:2,c:'aux'})]}},
  steps:[{s:(v,P,h)=>`$AD ⊥ (X)$ ⇒ $DB$ مسقط $AB$ والمثلث $ADB$ قائم في $D$: $DB = √(${v.L}² − ${v.d}²) = ${h.n(dist(P.D,P.B))}$ cm.`,why:'pyth',hi:['DB','AB','AD']},
   {s:(v,P,h)=>`$DC$ مسقط $AC$ و $m∠ACD = ${v.be}°$. في المثلث القائم $ADC$: $sin ${v.be}° = AD / AC$ ⇒ $AC = ${v.d} / ${h.n(Math.sin(v.be*D2R),3)} = ${h.n(dist(P.A,P.C))}$ cm.`,why:'trig',hi:['AC','AD','aACD']}],
- ans:{lab:'طول المسقط $DB$',val:P=>dist(P.D,P.B),u:'cm',tol:.06},
+ ans:{parts:[{lab:'طول المسقط $DB$',val:P=>dist(P.D,P.B),u:'cm',tol:.06},{lab:'طول المائل $AC$',val:P=>dist(P.A,P.C),u:'cm',tol:.06}]},
  meas:P=>[['$DB$',dist(P.D,P.B),'cm',1],['$AC$',dist(P.A,P.C),'cm',2],['$DC$',dist(P.D,P.C),'cm',2]],
  chk:(P,v)=>({'AB=L':near(dist(P.A,P.B),v.L),'incl':near(ang(P.A,P.C,P.D),v.be,1e-6),'default DB=6':!(v.d==8&&v.L==10)||near(dist(P.D,P.B),6),'default AC=16':!(v.d==8&&v.be==30)||near(dist(P.A,P.C),16)})},
 
