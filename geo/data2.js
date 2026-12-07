@@ -151,7 +151,7 @@ const MORE=[
   {s:'في $△OMB$ القائم في $M$: $r = OB = √(8² + 6²) = 10$ cm. والمولّد $L = √(15² + 10²) = 5√13$ cm.',why:'pyth',hi:['OB','VB']},
   {s:'الحجم $= ⅓ π r² h = 500π$ cm³. الجانبية $= π r L = 50√13 π$ cm². الكلية $= 50π(√13 + 2)$ cm².',why:'form'}],
  meas:P=>[['$VM$',dist(P.V,P.M),'cm',1],['$AB$',dist(P.A,P.B),'cm',3],['$r$',dist(P.O,P.B),'cm',4],['المولّد $L$',dist(P.V,P.B),'cm',4],['الحجم ÷ $π$',500,'cm³',5]],
- ans:{lab:'الحجم cm³ مثل 500π',val:()=>500*Math.PI,u:'cm³',tol:.6,show:'500π ≈ 1570.8'},
+ ans:{lab:'الحجم (cm³)، يُقبل بدلالة π',val:()=>500*Math.PI,u:'cm³',tol:.6,show:'500π ≈ 1570.8'},
  chk:P=>({'area':near(.5*dist(P.A,P.B)*dist(P.V,P.M),102),'r':near(dist(P.O,P.B),10)&&near(dist(P.O,P.A),10),'VM⊥AB':isPerp(P.V,P.M,P.A,P.B),'L':near(dist(P.V,P.B),5*Math.sqrt(13))})},
 
 {id:'q5',sec:'sx',n:'تمرين 5',t:'كرة تمر برؤوس ذي الوجوه الأربعة المنتظم',

@@ -16,7 +16,7 @@ export function makeKit(host){
  renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  const lab=new CSS2DRenderer();lab.domElement.className='gl-labels';
  host.append(renderer.domElement,lab.domElement);
- const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,1,.5,900),ctl=new OrbitControls(cam,renderer.domElement);
+ const scene=new THREE.Scene(),camP=new THREE.PerspectiveCamera(30,1,.5,900),camO=new THREE.OrthographicCamera(-1,1,1,-1,.1,400);let cam=camP;const ctl=new OrbitControls(camP,renderer.domElement);
  ctl.enableDamping=true;ctl.dampingFactor=.09;ctl.enablePan=false;ctl.minDistance=7;ctl.maxDistance=60;ctl.rotateSpeed=.75;ctl.zoomSpeed=.8;
  const pm=new THREE.PMREMGenerator(renderer),env=pm.fromScene(new RoomEnvironment(),.04).texture;
  const hemi=new THREE.HemisphereLight(0xffffff,0x334455,.9),key=new THREE.DirectionalLight(0xffffff,2.2),rim=new THREE.DirectionalLight(0xffffff,.7);
@@ -33,7 +33,7 @@ export function makeKit(host){
   M={ink:mk(t.ink),aux:mk(t.aux),hi:mk(t.hi,t.glow?{emissive:t.hi,emissiveIntensity:.9}:{}),thin:mk(t.ink,{transparent:true,opacity:.55}),
    pt:mk(t.pt,{roughness:.18,metalness:.25}),ptHi:mk(t.hi,{roughness:.18,emissive:t.hi,emissiveIntensity:t.glow?1:.25})};
   scene.environment=t.flat?null:env;renderer.toneMapping=t.flat?THREE.NoToneMapping:THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=t.expo||1.05;
-  hemi.intensity=t.flat?0:(t.hemi??.9);key.intensity=t.flat?.001:(t.key??2.2);rim.intensity=t.flat?0:.7;ground.material.opacity=t.shadow??.28;ground.visible=!t.flat||t.shadow>0;
+  hemi.intensity=t.flat?0:(t.hemi??.9);key.intensity=t.flat?.001:(t.key??2.2);rim.intensity=t.flat?0:.7;ground.material.opacity=t.shadow??.28;ground.visible=cam===camP&&(!t.flat||t.shadow>0);
   if(grid){scene.remove(grid);grid.geometry.dispose();grid=null}
   if(t.grid){grid=new THREE.GridHelper(26,26,t.grid,t.grid);grid.material.transparent=true;grid.material.opacity=t.gridOp??.35;grid.position.y=-.05;scene.add(grid)}
   if(cur)show(cur.fig,cur.o)}
@@ -98,14 +98,18 @@ export function makeKit(host){
   fitR=R*1.1;if(!kit._viewSet){view(o.cam?o.cam[0]:-34,o.cam?o.cam[1]:20,false);kit._viewSet=true}ctl.target.set(0,tH*.42,0);dirty=true}
 
  /* ── الكاميرا ── */
- function dist(){const vf=cam.fov*Math.PI/360,hf=Math.atan(Math.tan(vf)*cam.aspect);return fitR/Math.sin(Math.min(vf,hf))*1.02}
- function view(az,el,tw=true,ortho=false){const a=az*Math.PI/180,e=Math.min(el,89.9)*Math.PI/180,t=V(0,tH*.42,0),f1=ortho?4:30,dir=V(Math.cos(e)*Math.sin(a),Math.sin(e),Math.cos(e)*Math.cos(a));kit._userZoom=false;
-  const fin=()=>{const d=dist();ctl.minDistance=d*.45;ctl.maxDistance=d*2.2};
-  if(!tw){cam.fov=f1;cam.updateProjectionMatrix();cam.position.copy(t).addScaledVector(dir,dist());ctl.target.copy(t);fin();ctl.update();dirty=true;return}
-  const f0=cam.fov,sf=new THREE.Spherical().setFromVector3(cam.position.clone().sub(t)),st=new THREE.Spherical().setFromVector3(dir);let dth=st.theta-sf.theta;while(dth>Math.PI)dth-=2*Math.PI;while(dth<-Math.PI)dth+=2*Math.PI;
-  tween={t0:performance.now(),dur:700,f:k=>{cam.fov=f0+(f1-f0)*k;cam.updateProjectionMatrix();cam.position.setFromSpherical(new THREE.Spherical(dist(),sf.phi+(st.phi-sf.phi)*k,sf.theta+dth*k)).add(t);cam.lookAt(t);if(k>=1)fin()}}}
- function resize(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);lab.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();
-  const d=dist(),t=ctl.target,v=cam.position.clone().sub(t);if(v.lengthSq()>0&&!kit._userZoom)cam.position.copy(t).addScaledVector(v.normalize(),d);ctl.minDistance=d*.45;ctl.maxDistance=d*2.2;dirty=true}
+ function dist(){const vf=camP.fov*Math.PI/360,hf=Math.atan(Math.tan(vf)*camP.aspect);return fitR/Math.sin(Math.min(vf,hf))*1.02}
+ /* المساقط العمودية بكاميرا متعامدة حقيقية؛ الانتقال إليها يمرّ بتضييق المنظور ثم التبديل */
+ function fitO(){const a=camP.aspect||1,h=fitR*1.02*Math.max(1,1/a);camO.left=-h*a;camO.right=h*a;camO.top=h;camO.bottom=-h;camO.updateProjectionMatrix()}
+ function useCam(c,t,dir){if(cam!==c){cam=c;ctl.object=c}if(c===camO){camO.zoom=1;fitO();camO.position.copy(t).addScaledVector(dir,60);ctl.minZoom=.5;ctl.maxZoom=4;ctl.minDistance=0;ctl.maxDistance=Infinity}else{const d=dist();camP.position.copy(t).addScaledVector(dir,d);ctl.minDistance=d*.45;ctl.maxDistance=d*2.2}
+  ground.visible=c===camP&&!!T&&(!T.flat||T.shadow>0);c.up.set(0,1,0);c.lookAt(t);ctl.target.copy(t);ctl.update();dirty=true}
+ function view(az,el,tw=true,ortho=false){const a=az*Math.PI/180,e=Math.min(el,89.999)*Math.PI/180,t=V(0,tH*.42,0),dir=V(Math.cos(e)*Math.sin(a),Math.sin(e),Math.cos(e)*Math.cos(a));kit._userZoom=false;
+  if(!tw){camP.fov=30;camP.updateProjectionMatrix();useCam(ortho?camO:camP,t,dir);return}
+  if(cam===camO){const d0=camO.position.clone().sub(ctl.target).normalize();camP.fov=4;camP.updateProjectionMatrix();useCam(camP,t,d0)}
+  const f0=camP.fov,f1=ortho?4:30,sf=new THREE.Spherical().setFromVector3(camP.position.clone().sub(t)),st=new THREE.Spherical().setFromVector3(dir);let dth=st.theta-sf.theta;while(dth>Math.PI)dth-=2*Math.PI;while(dth<-Math.PI)dth+=2*Math.PI;
+  tween={t0:performance.now(),dur:700,f:k=>{camP.fov=f0+(f1-f0)*k;camP.updateProjectionMatrix();camP.position.setFromSpherical(new THREE.Spherical(dist(),sf.phi+(st.phi-sf.phi)*k,sf.theta+dth*k)).add(t);camP.lookAt(t);if(k>=1)useCam(ortho?camO:camP,t,dir)}}}
+ function resize(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);lab.setSize(w,h);camP.aspect=w/h;camP.updateProjectionMatrix();fitO();
+  if(cam===camP){const d=dist(),t=ctl.target,v=camP.position.clone().sub(t);if(v.lengthSq()>0&&!kit._userZoom)camP.position.copy(t).addScaledVector(v.normalize(),d);ctl.minDistance=d*.45;ctl.maxDistance=d*2.2}dirty=true}
  new ResizeObserver(resize).observe(host);
  ctl.addEventListener('change',()=>{dirty=true});ctl.addEventListener('start',()=>{tween=null});
  renderer.domElement.addEventListener('wheel',()=>{kit._userZoom=true},{passive:true});
@@ -125,5 +129,5 @@ export function makeKit(host){
   if(!tween&&ctl.update())run=true;if(run||dirty){dirty=false;renderer.render(scene,cam);lab.render(scene,cam)}}
  requestAnimationFrame(loop);
 
- return Object.assign(kit,{show,setTheme,view,resize,setRoom(v){room=v;if(cur)show(cur.fig,{...cur.o,anim:false,keepView:true})},setLabels(v){showLab=v;if(cur)show(cur.fig,{...cur.o,anim:false,keepView:true})},
-  resetView(){kit._viewSet=false;kit._userZoom=false},shot(){renderer.render(scene,cam);return renderer.domElement.toDataURL('image/png')},get scale(){return S},canvas:renderer.domElement,cam})}
+ Object.assign(kit,{show,setTheme,view,resize,setRoom(v){room=v;if(cur)show(cur.fig,{...cur.o,anim:false,keepView:true})},setLabels(v){showLab=v;if(cur)show(cur.fig,{...cur.o,anim:false,keepView:true})},
+  resetView(){kit._viewSet=false;kit._userZoom=false},shot(){renderer.render(scene,cam);return renderer.domElement.toDataURL('image/png')},canvas:renderer.domElement});Object.defineProperty(kit,'cam',{get:()=>cam});return kit}

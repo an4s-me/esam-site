@@ -38,21 +38,21 @@ function draw(anim=false){
 const P=()=>st.mode==='build'?(B.res?B.res.P:{}):st.fig.P;
 
 /* رسم مبسّط بـ SVG حين يتعذّر WebGL: إسقاط عمودي للشكل نفسه بلا تدوير باللمس */
-function svgDraw(){const el=$('#fb');if(!el)return;const bm=st.mode==='build',f=bm?B.res:st.fig,step=bm?99:st.step,s0=!bm&&st.it.steps&&st.it.steps[st.step-1],hi=new Set(s0&&s0.hi||[]),c=st.view||(!bm&&st.it.cam)||[-34,20],a=c[0]*D2R,e=Math.min(c[1],89.9)*D2R,T=SKINS[st.skin].t,
+function svgDraw(){const el=$('#fb');if(!el)return;const sel=new Set([...formPts(),...st.mpts]),bm=st.mode==='build',f=bm?B.res:st.fig,step=bm?99:st.step,s0=!bm&&st.it.steps&&st.it.steps[st.step-1],hi=new Set(s0&&s0.hi||[]),c=st.view||(!bm&&st.it.cam)||[-34,20],a=c[0]*D2R,e=Math.min(c[1],89.9)*D2R,T=SKINS[st.skin].t,
   pr=p=>[p[0]*Math.cos(a)-p[2]*Math.sin(a),-(p[1]*Math.cos(e)-(p[0]*Math.sin(a)+p[2]*Math.cos(a))*Math.sin(e))],X=f.P,all=[],o=[],lb=[],at=p=>{const q=pr(p);all.push(q);return q.map(x=>+x.toFixed(3)).join(',')},
   ring=(cn,n,r,k=40)=>{n=norm(n);let u=cross(n,[1,0,0]);if(dot(u,u)<1e-6)u=cross(n,[0,0,1]);u=norm(u);const w=cross(n,u);return [...Array(k)].map((_,i)=>add(cn,add(mul(u,r*Math.cos(i*2*Math.PI/k)),mul(w,r*Math.sin(i*2*Math.PI/k)))))},
   pg=(ps,col,op)=>o.push(`<polygon points="${ps.map(at).join(' ')}" fill="${col}" fill-opacity="${op}" stroke="${col}" stroke-width="1.5"/>`),ln=(p,q,col,w,d)=>o.push(`<line x1="${at(p).replace(',','" y1="')}" x2="${at(q).replace(',','" y2="')}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"${d?' stroke-dasharray="7 6"':''}/>`);
  for(const k in X)all.push(pr(X[k]));const xs0=all.map(q=>q[0]),ys0=all.map(q=>q[1]),sz=Math.max(Math.max(...xs0)-Math.min(...xs0),Math.max(...ys0)-Math.min(...ys0),1e-6);
  for(const x of f.els){if((x.at||0)>step)continue;const h=hi.has(x.id),col=T.planes[(x.c||0)%4];
-  if(x.k==='quad'){pg(x.q,col,h?.4:.18);if(x.lab)lb.push([x.q[2],x.lab,col,0])}else if(x.k==='face')pg(x.pts.map(n=>X[n]),T.planes[x.c%4],h?.5:.26)
+  if(x.k==='quad'){pg(x.q,col,h?.4:.18);if(x.lab&&st.labels)lb.push([x.q[2],x.lab,col,0])}else if(x.k==='face')pg(x.pts.map(n=>X[n]),T.planes[x.c%4],h?.5:.26)
   else if(x.k==='seg')ln(X[x.a],X[x.b],h||x.c==='hi'?T.hi:x.c==='aux'?T.aux:T.ink,h?5:x.c==='thin'?1.5:3,x.c==='aux'&&!h)
   else if(x.k==='ra'){const p=X[x.p],u=norm(sub(X[x.a],p));let v=x.b?sub(X[x.b],p):x.dir||[1,0,0];v=sub(v,mul(u,dot(v,u)));if(dot(v,v)<1e-9)continue;v=norm(v);const s=sz*.035;o.push(`<polyline points="${[add(p,mul(u,s)),add(p,mul(add(u,v),s)),add(p,mul(v,s))].map(at).join(' ')}" fill="none" stroke="${T.ink}" stroke-width="1.5"/>`)}
-  else if(x.k==='ang'){const p=X[x.p],u=norm(sub(X[x.a],p)),v=norm(sub(X[x.b],p)),m=add(u,v);lb.push([add(p,mul(dot(m,m)>1e-9?norm(m):u,sz*.09)),x.lab==='#'?nf(ang(X[x.a],p,X[x.b]),1)+'°':x.lab,T.hi,1])}
-  else if(x.k==='dim')lb.push([mul(add(X[x.a],X[x.b]),.5),x.lab,T.aux,1])
+  else if(x.k==='ang'){const p=X[x.p],u=norm(sub(X[x.a],p)),v=norm(sub(X[x.b],p)),m=add(u,v);if(st.labels)lb.push([add(p,mul(dot(m,m)>1e-9?norm(m):u,sz*.09)),x.lab==='#'?nf(ang(X[x.a],p,X[x.b]),1)+'°':x.lab,T.hi,1])}
+  else if(x.k==='dim'){if(st.labels)lb.push([mul(add(X[x.a],X[x.b]),.5),x.lab,T.aux,1])}
   else if(x.k==='circ')pg(ring(x.o,x.n,x.r),col,x.fill?.16:0)
   else if(x.k==='cyl'||x.k==='cone'){const ax=sub(x.b,x.a),r0=ring(x.a,ax,x.r);pg(r0,col,.16);if(x.k==='cyl'){const r1=ring(x.b,ax,x.r);pg(r1,col,.1);[0,10,20,30].forEach(i=>ln(r0[i],r1[i],col,1.5))}else[0,10,20,30].forEach(i=>ln(r0[i],x.b,col,1.5))}
   else if(x.k==='sph'){[[0,1,0],[1,0,0],[0,0,1]].forEach(n=>pg(ring(x.o,n,x.r),col,.07))}}
- for(const n in X){const m=(f.pt||{})[n]||{};if(m.hide||(m.at||0)>step)continue;const q=pr(X[n]),h=hi.has(n)||m.proj;o.push(`<circle cx="${q[0]}" cy="${q[1]}" r="${sz*.011}" fill="${h?T.hi:T.pt}"/>`);lb.push([X[n],m.lab||n,h?T.hi:'',2])}
+ for(const n in X){const m=(f.pt||{})[n]||{};if(m.hide||(m.at||0)>step)continue;const q=pr(X[n]),h=hi.has(n)||m.proj||sel.has(n);o.push(`<circle cx="${q[0]}" cy="${q[1]}" r="${sz*(sel.has(n)?.017:.011)}" fill="${h?T.hi:T.pt}"/><circle data-n="${esc(n)}" cx="${q[0]}" cy="${q[1]}" r="${sz*.045}" fill="transparent" style="cursor:pointer"/>`);if(st.labels)lb.push([X[n],m.lab||n,h?T.hi:'',2])}
  const xs=all.map(q=>q[0]),ys=all.map(q=>q[1]),x0=Math.min(...xs),y0=Math.min(...ys),w=Math.max(...xs)-x0,hh=Math.max(...ys)-y0,m=sz*.12,fs=sz*.045;
  for(const [p,t,col,k] of lb){const q=pr(p);o.push(`<text x="${q[0]+(k===2?fs*.45:0)}" y="${q[1]-(k===2?fs*.45:0)}" font-size="${k===2?fs*1.15:fs*.85}" ${k===2?'':'font-style="normal" '}${col?`fill="${col}"`:''} text-anchor="${k===2?'start':'middle'}" paint-order="stroke" stroke="var(--bg)" stroke-width="${fs*.22}">${esc(t)}</text>`)}
  el.setAttribute('viewBox',[x0-m,y0-m,w+2*m,hh+2*m].join(' '));el.innerHTML=o.join('')}
@@ -177,7 +177,7 @@ $('#panel').addEventListener('click',e=>{const t=e.target.closest('button,li[dat
  else if(d.del){B.ops.splice(+d.del,1);LS.set('b',B.ops);B.res=evalOps(B.ops);renderBuilder();draw()}});
 $('#stage').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
  if(d.view){const [a,b,o]=d.view.split(',');st.view=[+a,+b];kit?kit.view(+a,+b,true,o==='1'):svgDraw()}else if(d.go)setStep(st.step+ +d.go)
- else if(d.tg==='labels'){st.labels=!st.labels;kit&&kit.setLabels(st.labels);renderStage()}else if(d.tg==='measure'){st.measure=!st.measure;st.mpts=[];renderStage();draw()}});
+ else if(d.tg==='labels'){st.labels=!st.labels;kit?kit.setLabels(st.labels):svgDraw();renderStage()}else if(d.tg==='measure'){st.measure=!st.measure;st.mpts=[];renderStage();draw()}});
 $('#bCat').onclick=openCat;$('#bSkin').onclick=openSkins;$('#bRoom').onclick=()=>setRoom(!st.room);
 $('#bBuild').onclick=()=>st.mode==='build'?openItem(LS.get('last','d1')):openBuild();
 $('#bFull').onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>toast('ملء الشاشة غير متاح هنا'))};
@@ -190,7 +190,7 @@ addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea'))retu
 /* ── الإقلاع ── */
 setSkin(Q.get('skin')||LS.get('skin','layl'),false);
 if(location.hash.startsWith('#b=')){try{const o=dec(location.hash.slice(3));if(Array.isArray(o)&&o.length<400)B.ops=o}catch{}}
-try{kit=makeKit($('#gl'));kit.setTheme(SKINS[st.skin].t);kit.onPick=pick;$('#boot').remove()}catch(err){kit=null;$('#gl').innerHTML='<svg id="fb" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="رسم مبسّط للشكل"></svg><p class="fbn">هذا الجهاز لا يشغّل العرض ثلاثي الأبعاد، فعُرض الشكل برسم مبسّط ثابت. الخطوات والقياسات تعمل كاملة.</p>';console.warn('WebGL unavailable',err)}
+try{kit=makeKit($('#gl'));kit.setTheme(SKINS[st.skin].t);kit.onPick=pick;$('#boot').remove()}catch(err){kit=null;$('#gl').innerHTML='<svg id="fb" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="رسم مبسّط للشكل"></svg><p class="fbn">هذا الجهاز لا يشغّل العرض ثلاثي الأبعاد، فعُرض الشكل برسم مبسّط ثابت. الخطوات والقياسات تعمل كاملة.</p>';$('#gl').addEventListener('click',e=>{const n=e.target.dataset&&e.target.dataset.n;if(n)pick(n)});console.warn('WebGL unavailable',err)}
 if(Q.get('b')==='1'||location.hash.startsWith('#b='))openBuild();else{openItem(Q.get('i')||LS.get('last','d1'),false);
  if(Q.get('v'))try{const o=dec(Q.get('v'));for(const k in st.it.par||{})if(isFinite(o[k]))st.v[k]=Math.max(st.it.par[k].min,Math.min(st.it.par[k].max,+o[k]))}catch{}
  if(Q.get('v')||Q.get('s')){st.step=Math.max(0,Math.min((st.it.steps||[]).length,parseInt(Q.get('s'))||0));draw();renderPanel();renderStage()}}
