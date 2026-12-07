@@ -109,7 +109,7 @@ const MORE=[
   {s:'$y = 132 / 12 = 11$ cm و $z = 120 / 12 = 10$ cm.',why:'alg',hi:['dx2','dy2','dz2']},
   {s:'الحجم $= xyz = 12 · 11 · 10 = 1320$ cm³.',why:'form'}],
  meas:P=>[['$x$',dist(P.A,P.B),'cm',4],['$y$',dist(P.B,P.C),'cm',4],['$z$',dist(P.B,P.F),'cm',4],['الحجم',1320,'cm³',5]],
- ans:{lab:'الحجم (cm³)',val:()=>1320,u:'cm³',tol:.5},
+ ans:{parts:[{lab:'البعد الأكبر للقاعدة',val:()=>12,u:'cm',tol:.05},{lab:'البعد الأصغر للقاعدة',val:()=>11,u:'cm',tol:.05},{lab:'الارتفاع',val:()=>10,u:'cm',tol:.05},{lab:'الحجم',val:()=>1320,u:'cm³',tol:.5}]},
  chk:P=>{const x=dist(P.A,P.B),y=dist(P.B,P.C),z=dist(P.B,P.F);return {'total':near(2*(x*y+y*z+x*z),724),'base':near(x*y,132),'side':near(y*z,110),'V':near(x*y*z,1320)}}},
 
 {id:'q2',sec:'sx',n:'تمرين 2',t:'أسطوانة من مساحتها الجانبية وحجمها',
@@ -121,7 +121,7 @@ const MORE=[
   {s:'الحجم $πr²h = 2000π$ ⇒ $r²h = 2000$.',why:'form'},
   {s:'بالقسمة: $r²h / rh = r = 2000 / 200 = 10$ cm.',why:'alg',hi:['dr2','OM']},
   {s:'$h = 200 / r = 20$ cm.',why:'alg',hi:['dh2','MN']}],
- meas:()=>[['$r$',10,'cm',3],['$h$',20,'cm',4]],ans:{lab:'الارتفاع $h$ (cm)',val:()=>20,u:'cm',tol:.05},
+ meas:()=>[['$r$',10,'cm',3],['$h$',20,'cm',4]],ans:{parts:[{lab:'نصف القطر $r$',val:()=>10,u:'cm',tol:.05},{lab:'الارتفاع $h$',val:()=>20,u:'cm',tol:.05}]},
  chk:P=>{const r=dist(P.O,P.M),h=dist(P.O,P.T);return {'lateral':near(2*r*h,400),'V':near(r*r*h,2000)}}},
 
 {id:'q3',sec:'sx',n:'تمرين 3',t:'حجم ذي الوجوه الأربعة المنتظم',
@@ -151,7 +151,7 @@ const MORE=[
   {s:'في $△OMB$ القائم في $M$: $r = OB = √(8² + 6²) = 10$ cm. والمولّد $L = √(15² + 10²) = 5√13$ cm.',why:'pyth',hi:['OB','VB']},
   {s:'الحجم $= ⅓ π r² h = 500π$ cm³. الجانبية $= π r L = 50√13 π$ cm². الكلية $= 50π(√13 + 2)$ cm².',why:'form'}],
  meas:P=>[['$VM$',dist(P.V,P.M),'cm',1],['$AB$',dist(P.A,P.B),'cm',3],['$r$',dist(P.O,P.B),'cm',4],['المولّد $L$',dist(P.V,P.B),'cm',4],['الحجم ÷ $π$',500,'cm³',5]],
- ans:{lab:'الحجم (cm³)، يُقبل بدلالة π',val:()=>500*Math.PI,u:'cm³',tol:.6,show:'500π ≈ 1570.8'},
+ ans:{parts:[{lab:'الحجم',val:()=>500*Math.PI,u:'cm³',tol:.6,show:'500π'},{lab:'المساحة الجانبية',val:()=>50*Math.sqrt(13)*Math.PI,u:'cm²',tol:.6,show:'50√13 π'},{lab:'المساحة الكلية',val:()=>50*Math.PI*(Math.sqrt(13)+2),u:'cm²',tol:.6,show:'50π(√13 + 2)'}]},
  chk:P=>({'area':near(.5*dist(P.A,P.B)*dist(P.V,P.M),102),'r':near(dist(P.O,P.B),10)&&near(dist(P.O,P.A),10),'VM⊥AB':isPerp(P.V,P.M,P.A,P.B),'L':near(dist(P.V,P.B),5*Math.sqrt(13))})},
 
 {id:'q5',sec:'sx',n:'تمرين 5',t:'كرة تمر برؤوس ذي الوجوه الأربعة المنتظم',
@@ -188,6 +188,11 @@ set('e3',{id:'tq',sec:'thm',n:'مبرهنة الإسقاط'});
 set('e4',{n:'مثال'});set('e5',{n:'مثال'});
 set('x5',{n:'تمرين 6'});set('x6',{n:'تمرين إضافي'});set('x7',{n:'تمرين إضافي'});
 set('p2',{n:'تمرين 3'});set('p3',{n:'تمرين 4'});set('p5',{n:'تمرين 6'});set('p6',{n:'تمرين إضافي'});set('pl',{n:'قانون'});
+set('e4',{ans:{parts:[by('e4').ans,{lab:'قياس زاوية الميل $θ$',val:(P,v)=>Math.asin((v.q-v.p)/v.L)/D2R,u:'°',tol:.6}]}});
+set('s6',{say:'سطح الكرة مجموعة نقاط الفضاء التي تبعد عن المركز $O$ بُعداً ثابتاً $r$، أي $OP = r$. والكرة المصمتة تضم معها ما في داخلها، أي $OP ≤ r$. المساحة تُنسب إلى السطح والحجم إلى الجسم المصمت.'});
+/* مراجع الكتاب المدرسي: أرقام الصفحات من الحقيبة التعليمية للفصل (جامعة ديالى) وتحتاج مطابقة مع الطبعة التي بيد المدرّس */
+for(const [id,pg] of Object.entries({t7:239,c7:240,t8:241,c8:241,t9:242,e1:243,e2:244}))by(id).ref='الكتاب ص '+pg;
+for(const [ids,r] of [[['x1','x2','x3','x5'],'تمارين (6-1) ص 246'],[['p1','p2','p3','p5'],'تمارين (6-2) ص 252']])for(const id of ids)by(id).ref=r;
 const p3=by('p3');
 MORE.push({...p3,par:{b:{...p3.par.b,min:3.2},c:{...p3.par.c,max:3},h:p3.par.h},id:'p4',n:'تمرين 5',t:'المائلان من نقطة: صاحب الميل الأصغر هو الأطول',
  say:'رُسم من نقطة $A$ لا تنتمي إلى $(X)$ مائلان $AB$ و $AC$ عليه. برهن أنه إذا كان $m∠ABD < m∠ACD$ فإن $AB > AC$، حيث $D$ أثر العمود من $A$.',
@@ -196,6 +201,7 @@ MORE.push({...p3,par:{b:{...p3.par.b,min:3.2},c:{...p3.par.c,max:3},h:p3.par.h},
   {s:'$sin(∠ABD) = AD / AB$ و $sin(∠ACD) = AD / AC$.',why:'trig',hi:['aABD','aACD']},
   {s:(v,P,h)=>`الزاويتان حادّتان، والأصغر جيبها أصغر: $AD / AB < AD / AC$ ⇒ $AB > AC$. هنا الميلان $${h.n(ang(P.A,P.B,P.D),1)}°$ و $${h.n(ang(P.A,P.C,P.D),1)}°$ والطولان $${h.n(dist(P.A,P.B))}$ و $${h.n(dist(P.A,P.C))}$.`,why:'trig',hi:['AB','AC']}]});
 
+for(const it of MORE){if(it.sec==='sx')it.ref='تمارين (6-3) ص 258';if(['x4','x5n'].includes(it.id))it.ref='تمارين (6-1) ص 246';if(['p2n','p4'].includes(it.id))it.ref='تمارين (6-2) ص 252';if(it.id==='e3')it.ref='الكتاب ص 245'}
 const ORDER=['d1','d2','d3','r1','t7','c7','t8','c8','t9','pl','tq','e1','e2','e3','e6','e4','e5','x1','x2','x3','x4','x5n','x5','x6','x7','p1','p2n','p2','p3','p4','p5','p6','s1','s1c','s2','s3','s4','s5','s6','q1','q2','q3','q4','q5'];
 const map=new Map();for(const it of ITEMS)map.set(it.id,it);for(const it of MORE)map.set(it.id,it);
 export const ALL=ORDER.map(id=>map.get(id)).filter(Boolean);

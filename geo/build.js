@@ -13,6 +13,7 @@ const basis=(n,pref)=>{let u=pref&&len(sub(pref,mul(n,dot(pref,n))))>1e-6?sub(pr
  if(!u){u=sub([1,0,0],mul(n,n[0]));if(len(u)<1e-3)u=sub([0,0,1],mul(n,n[2]))}u=norm(u);return {u,w:norm(cross(n,u))}};
 const mkPlane=(name,o,n,pref,c)=>{n=norm(n);if(n[1]<-E||(Math.abs(n[1])<E&&(n[2]<-E||(Math.abs(n[2])<E&&n[0]<0))))n=mul(n,-1);return {name,o,n,c,...basis(n,pref)}};
 const dP=(p,pl)=>dot(sub(p,pl.o),pl.n);
+const coplanar=ps=>{let n=null;for(let i=1;i<ps.length-1&&!n;i++){const c=cross(sub(ps[i],ps[0]),sub(ps[i+1],ps[0]));if(len(c)>1e-9)n=norm(c)}return !n||ps.every(p=>Math.abs(dot(sub(p,ps[0]),n))<1e-6)};
 export const polyArea=ps=>{let s=[0,0,0];for(let i=1;i<ps.length-1;i++)s=add(s,cross(sub(ps[i],ps[0]),sub(ps[i+1],ps[0])));return len(s)/2};
 
 export const TOOLS=[
@@ -64,7 +65,7 @@ export function evalOps(ops){
     if(dist(f,P[o.a])<E){err[i]='النقطة على المستقيم';return}if(ex){err[i]='أثر العمود هو النقطة '+ex+' نفسها';seg(o.a,ex,{c:'aux'});return}
     if(setP(i,o.name,f)){seg(o.a,o.name,{c:'aux'});ra(o.name,o.a,dist(f,P[o.c])>1e-6?o.c:o.b);seg(o.b,o.c)}}}
   else if(t==='seg'){if(need(i,o.a,o.b))seg(o.a,o.b,o.st?{c:o.st}:{})}
-  else if(t==='poly'){const ps=o.pts||[];if(ps.length<3){err[i]='اختر ثلاث نقاط على الأقل';return}if(need(i,...ps)){push({k:'face',id:'f'+ps.join(''),pts:ps,c:(ci++)%4});ps.forEach((p,j)=>seg(p,ps[(j+1)%ps.length]))}}
+  else if(t==='poly'){const ps=o.pts||[];if(ps.length<3){err[i]='اختر ثلاث نقاط على الأقل';return}if(need(i,...ps)){if(!coplanar(ps.map(p=>P[p]))){err[i]='الرؤوس ليست في مستوٍ واحد، فلا تكوّن وجهاً مستوياً';return}push({k:'face',id:'f'+ps.join(''),pts:ps,c:(ci++)%4});ps.forEach((p,j)=>seg(p,ps[(j+1)%ps.length]))}}
   else if(t==='tri'){if(needPl(i,o.plane||'X')){const pl=PL[o.plane||'X'],a=+o.ang*D2R,A=add(pl.o,add(mul(pl.u,-(+o.ab)/2),mul(pl.w,1))),B=add(A,mul(pl.u,+o.ab)),C=add(A,add(mul(pl.u,o.ac*Math.cos(a)),mul(pl.w,-o.ac*Math.sin(a))));
     if(!(o.ab>0&&o.ac>0&&o.ang>0&&o.ang<180)){err[i]='قيم المثلث غير صالحة';return}
     if(setP(i,o.a,A)&&setP(i,o.b,B)&&setP(i,o.c,C)){seg(o.a,o.b);seg(o.a,o.c);seg(o.b,o.c)}}}
@@ -73,22 +74,22 @@ export function evalOps(ops){
   else if(t==='circ'){if(need(i,o.o)&&needPl(i,o.plane||'X')){if(!(o.r>0)){err[i]='نصف القطر غير صالح';return}const pl=PL[o.plane||'X'];if(Math.abs(dP(P[o.o],pl))>1e-5){err[i]='المركز '+o.o+' ليس في المستوي ('+(o.plane||'X')+')';return}circ[o.o]={o:P[o.o],r:+o.r,pl};push({k:'circ',id:'ci'+o.o,o:P[o.o],n:pl.n,r:+o.r,c:1,fill:1})}}
   else if(t==='ptc'){const c=circ[o.o];if(!c){err[i]='لا توجد دائرة مركزها '+o.o;return}const a=+o.ang*D2R;setP(i,o.name,add(c.o,add(mul(c.pl.u,c.r*Math.cos(a)),mul(c.pl.w,-c.r*Math.sin(a)))))}
   else if(t==='plane3'){if(need(i,o.a,o.b,o.c))setPl(i,o.name,P[o.a],cross(sub(P[o.b],P[o.a]),sub(P[o.c],P[o.a])),sub(P[o.b],P[o.a]))}
-  else if(t==='planeLP'){if(need(i,o.a,o.b)&&needPl(i,o.plane)){const d=sub(P[o.b],P[o.a]),n=cross(d,PL[o.plane].n);if(len(n)<E){err[i]='المستقيم عمودي على المستوي: المستويات المارة به كلها عمودية';return}setPl(i,o.name,P[o.a],n,d)}}
-  else if(t==='planeAng'){if(need(i,o.a,o.b)&&needPl(i,o.plane)){const d=norm(sub(P[o.b],P[o.a]));if(Math.abs(dot(d,PL[o.plane].n))>1e-5||Math.abs(dP(P[o.a],PL[o.plane]))>1e-5||Math.abs(dP(P[o.b],PL[o.plane]))>1e-5){err[i]='الحرف يجب أن يقع في المستوي ('+o.plane+')';return}setPl(i,o.name,P[o.a],rot(PL[o.plane].n,d,-(+o.ang)),d);PL[o.name].half={d,side:norm(cross(PL[o.name].n,d))};if(PL[o.name].half.side[1]<0)PL[o.name].half.side=mul(PL[o.name].half.side,-1)}}
-  else if(t==='planePar'){if(need(i,o.a)&&needPl(i,o.plane))setPl(i,o.name,P[o.a],PL[o.plane].n,PL[o.plane].u)}
+  else if(t==='planeLP'){if(need(i,o.a,o.b)&&needPl(i,o.plane)){const d=sub(P[o.b],P[o.a]),n=cross(d,PL[o.plane].n);if(len(d)<E){err[i]='النقطتان منطبقتان فلا تعيّنان مستقيماً';return}if(len(n)<E){err[i]='المستقيم عمودي على المستوي: المستويات المارة به كلها عمودية';return}setPl(i,o.name,P[o.a],n,d)}}
+  else if(t==='planeAng'){if(need(i,o.a,o.b)&&needPl(i,o.plane)){if(dist(P[o.a],P[o.b])<E){err[i]='طرفا الحرف منطبقان فلا يعيّنان محوراً';return}const d=norm(sub(P[o.b],P[o.a]));if(Math.abs(dot(d,PL[o.plane].n))>1e-5||Math.abs(dP(P[o.a],PL[o.plane]))>1e-5||Math.abs(dP(P[o.b],PL[o.plane]))>1e-5){err[i]='الحرف يجب أن يقع في المستوي ('+o.plane+')';return}setPl(i,o.name,P[o.a],rot(PL[o.plane].n,d,-(+o.ang)),d);PL[o.name].half={d,side:norm(cross(PL[o.name].n,d))};if(PL[o.name].half.side[1]<0)PL[o.name].half.side=mul(PL[o.name].half.side,-1)}}
+  else if(t==='planePar'){if(need(i,o.a)&&needPl(i,o.plane)){if(Math.abs(dP(P[o.a],PL[o.plane]))<1e-6){err[i]='النقطة '+o.a+' في المستوي ('+o.plane+') نفسه: الموازي المار بها ينطبق عليه';return}setPl(i,o.name,P[o.a],PL[o.plane].n,PL[o.plane].u)}}
   else if(t==='planePerpL'){if(need(i,o.a,o.b,o.p))setPl(i,o.name,P[o.p],sub(P[o.b],P[o.a]))}
   else if(t==='proj'){const ps=o.pts||[];if(!ps.length){err[i]='اختر ما تريد إسقاطه';return}if(need(i,...ps)&&needPl(i,o.plane)){const pl=PL[o.plane],im=ps.map(p=>{if(Math.abs(dP(P[p],pl))<1e-6)return p;const f=footP(P[p],pl.o,pl.n),ex=Object.keys(P).find(k=>dist(P[k],f)<1e-6);if(ex){seg(p,ex,{c:'aux'});return ex}
       let nm=p+'′';while(P[nm])nm+='′';P[nm]=f;pt[nm]={proj:1};seg(p,nm,{c:'aux'});ra(nm,p,null,{dir:pl.u});return nm});
     const u=[...new Set(im)];if(u.length>=3)push({k:'face',id:'f'+u.join(''),pts:u,c:2});
     if(u.length>=2)u.forEach((p,j)=>{if(u.length===2&&j===1)return;seg(p,u[(j+1)%u.length],{c:'hi'})});
-    const L=ps.length>=3?polyArea(ps.map(p=>P[p])):ps.length===2?dist(P[ps[0]],P[ps[1]]):null,flat=ps.length>=3&&polyArea(im.map(p=>P[p]))<1e-9,M=ps.length>=3?polyArea(im.map(p=>P[p])):u.length===2?dist(P[u[0]],P[u[1]]):u.length===1&&ps.length===2?0:null;
+    const L=ps.length>=3?(coplanar(ps.map(p=>P[p]))?polyArea(ps.map(p=>P[p])):null):ps.length===2?dist(P[ps[0]],P[ps[1]]):null,flat=ps.length>=3&&polyArea(im.map(p=>P[p]))<1e-9,M=ps.length>=3?polyArea(im.map(p=>P[p])):u.length===2?dist(P[u[0]],P[u[1]]):u.length===1&&ps.length===2?0:null;
     o._img=u;if(L!=null&&M!=null)meas.push({i,lab:(ps.length>=3?'مساحة مسقط ':'طول مسقط ')+'$'+ps.join('')+'$ على $('+o.plane+')$',val:M,u:ps.length>=3?'²':'',note:flat?'المسقط ينهار إلى قطعة: مستوي الشكل عمودي على $('+o.plane+')$ ، $θ = 90°$':L>E?'الأصل '+nf(L)+' ، النسبة $cos θ = '+nf(M/L,4)+'$ ⇒ $θ = '+nf(Math.acos(Math.min(1,M/L))/D2R,2)+'°$':''})}}
   else if(t==='mD'){if(need(i,o.a,o.b)){const d=dist(P[o.a],P[o.b]);seg(o.a,o.b,{c:'thin'});push({k:'dim',id:'d'+o.a+o.b,a:o.a,b:o.b,lab:nf(d)});meas.push({i,lab:'$'+o.a+o.b+'$',val:d,u:''})}}
   else if(t==='mA'){if(need(i,o.a,o.b,o.c)){if(dist(P[o.a],P[o.b])<E||dist(P[o.c],P[o.b])<E){err[i]='رأس الزاوية منطبق على أحد الطرفين';return}push({k:'ang',id:'a'+o.a+o.b+o.c,p:o.b,a:o.a,b:o.c,lab:'#',c:'hi'});meas.push({i,lab:'$m∠'+o.a+o.b+o.c+'$',val:ang(P[o.a],P[o.b],P[o.c]),u:'°'})}}
-  else if(t==='mLP'){if(need(i,o.a,o.b)&&needPl(i,o.plane)){const v=angLP(sub(P[o.b],P[o.a]),PL[o.plane].n);meas.push({i,lab:'ميل $'+o.a+o.b+'$ على $('+o.plane+')$',val:v,u:'°',note:near(v,90,1e-4)?'$'+o.a+o.b+' ⊥ ('+o.plane+')$':near(v,0,1e-4)?'يوازي المستوي أو يقع فيه':''})}}
-  else if(t==='mPP'){if(needPl(i,o.plane)&&needPl(i,o.plane2)){const v=angPP(PL[o.plane].n,PL[o.plane2].n);meas.push({i,lab:'الزاوية بين $('+o.plane+')$ و $('+o.plane2+')$',val:v,u:'°',note:near(v,90,1e-4)?'متعامدان':near(v,0,1e-4)?'متوازيان أو منطبقان':'والمكمّلة '+nf(180-v)+'°'})}}
+  else if(t==='mLP'){if(need(i,o.a,o.b)&&needPl(i,o.plane)){if(dist(P[o.a],P[o.b])<E){err[i]='النقطتان منطبقتان فلا تعيّنان مستقيماً';return}const v=angLP(sub(P[o.b],P[o.a]),PL[o.plane].n);meas.push({i,lab:'ميل $'+o.a+o.b+'$ على $('+o.plane+')$',val:v,u:'°',note:near(v,90,1e-4)?'$'+o.a+o.b+' ⊥ ('+o.plane+')$':near(v,0,1e-4)?'يوازي المستوي أو يقع فيه':''})}}
+  else if(t==='mPP'){if(needPl(i,o.plane)&&needPl(i,o.plane2)){const v=angPP(PL[o.plane].n,PL[o.plane2].n);meas.push({i,lab:'الزاوية بين $('+o.plane+')$ و $('+o.plane2+')$',val:v,u:'°',note:near(v,90,1e-4)?'متعامدان':near(v,0,1e-4)?(Math.abs(dP(PL[o.plane2].o,PL[o.plane]))<1e-6?'منطبقان':'متوازيان'):'والمكمّلة '+nf(180-v)+'°'})}}
   else if(t==='mDP'){if(need(i,o.a)&&needPl(i,o.plane))meas.push({i,lab:'بُعد $'+o.a+'$ عن $('+o.plane+')$',val:Math.abs(dP(P[o.a],PL[o.plane])),u:''})}
-  else if(t==='mAr'){const ps=o.pts||[];if(ps.length<3){err[i]='اختر ثلاث نقاط على الأقل';return}if(need(i,...ps))meas.push({i,lab:'مساحة $'+ps.join('')+'$',val:polyArea(ps.map(p=>P[p])),u:'²'})}
+  else if(t==='mAr'){const ps=o.pts||[];if(ps.length<3){err[i]='اختر ثلاث نقاط على الأقل';return}if(need(i,...ps)){if(!coplanar(ps.map(p=>P[p]))){err[i]='الرؤوس ليست في مستوٍ واحد، فلا مساحة مستوية لها';return}meas.push({i,lab:'مساحة $'+ps.join('')+'$',val:polyArea(ps.map(p=>P[p])),u:'²'})}}
   else err[i]='عملية غير معروفة'});
  /* رسم المستويات: مستطيل يحيط بنقاطها */
  const names=Object.keys(P);
@@ -104,7 +105,7 @@ export function evalOps(ops){
 /* علاقات يكتشفها البرنامج من الإحداثيات: تعامد وتوازٍ ووقوع */
 function facts(P,els,PL){const out=[],sg=els.filter(e=>e.k==='seg').map(e=>({n:e.a+e.b,a:P[e.a],d:norm(sub(P[e.b],P[e.a]))})),pls=Object.values(PL);
  for(const s of sg)for(const pl of pls){const c=Math.abs(dot(s.d,pl.n));if(Math.abs(c-1)<1e-6)out.push({k:'perp',s:'$'+s.n+' ⊥ ('+pl.name+')$'});else if(c<1e-6){if(Math.abs(dP(s.a,pl))<1e-5)out.push({k:'in',s:'$'+s.n+' ⊂ ('+pl.name+')$'});else out.push({k:'par',s:'$'+s.n+' ∥ ('+pl.name+')$'})}}
- for(let i=0;i<pls.length;i++)for(let j=i+1;j<pls.length;j++){const c=Math.abs(dot(pls[i].n,pls[j].n));if(c<1e-6)out.push({k:'perp',s:'$('+pls[i].name+') ⊥ ('+pls[j].name+')$'});else if(Math.abs(c-1)<1e-6)out.push({k:'par',s:'$('+pls[i].name+') ∥ ('+pls[j].name+')$'})}
+ for(let i=0;i<pls.length;i++)for(let j=i+1;j<pls.length;j++){const c=Math.abs(dot(pls[i].n,pls[j].n));if(c<1e-6)out.push({k:'perp',s:'$('+pls[i].name+') ⊥ ('+pls[j].name+')$'});else if(Math.abs(c-1)<1e-6)out.push(Math.abs(dP(pls[j].o,pls[i]))<1e-6?{k:'in',s:'$('+pls[i].name+')$ و $('+pls[j].name+')$ منطبقان'}:{k:'par',s:'$('+pls[i].name+') ∥ ('+pls[j].name+')$'})}
  for(let i=0;i<sg.length;i++)for(let j=i+1;j<sg.length;j++){const c=Math.abs(dot(sg[i].d,sg[j].d));if(c<1e-6)out.push({k:'perp',s:'$'+sg[i].n+' ⊥ '+sg[j].n+'$'});else if(Math.abs(c-1)<1e-6&&len(cross(sub(sg[j].a,sg[i].a),sg[i].d))>1e-5)out.push({k:'par',s:'$'+sg[i].n+' ∥ '+sg[j].n+'$'})}
  return out}
 

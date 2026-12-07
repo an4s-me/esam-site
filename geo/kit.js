@@ -49,7 +49,7 @@ export function makeKit(host){
  const mathName=n=>'<i>'+String(n).replace(/′/g,'</i>′<i>').replace(/<i><\/i>/g,'')+'</i>';
  function disc(pts,mat){const g=new THREE.BufferGeometry(),v=[];for(let i=1;i<pts.length-1;i++)v.push(...pts[0].toArray(),...pts[i].toArray(),...pts[i+1].toArray());g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.computeVertexNormals();const m=new THREE.Mesh(g,mat);m.renderOrder=2;return m}
  function ring(c,n,r,tube,mat){const m=new THREE.Mesh(new THREE.TorusGeometry(r,tube,8,96),mat);m.position.copy(c);m.quaternion.setFromUnitVectors(V(0,0,1),n.clone().normalize());return m}
- const pop=(o,dur=420)=>{o.scale.setScalar(.001);anims.push({o,t0:performance.now(),dur,f:k=>o.scale.setScalar(Math.max(.001,k))})};
+ const pop=(o,dur=420)=>{const s0=o.scale.clone();o.scale.multiplyScalar(.001);anims.push({o,t0:performance.now(),dur,f:k=>o.scale.copy(s0).multiplyScalar(Math.max(.001,k))})};
  const fade=(mat,dur=520)=>{const to=mat.opacity;mat.opacity=0;anims.push({t0:performance.now(),dur,f:k=>mat.opacity=to*k})};
  const grow=(m,dur=520)=>{const L=m.userData.L;m.scale.y=.001;anims.push({t0:performance.now(),dur,f:k=>m.scale.y=Math.max(.001,L*k)})};
 
@@ -114,6 +114,11 @@ export function makeKit(host){
  ctl.addEventListener('change',()=>{dirty=true});ctl.addEventListener('start',()=>{tween=null});
  renderer.domElement.addEventListener('wheel',()=>{kit._userZoom=true},{passive:true});
 
+ /* نافذة المسقط: المشهد نفسه من الأعلى بإسقاط عمودي، مرسوماً في ركن من اللوحة */
+ const camI=new THREE.OrthographicCamera(-1,1,1,-1,.1,400);let inset=null;
+ function drawInset(){const {x,y,w,h}=inset,a=w/h,hh=fitR*.9*Math.max(1,1/a);camI.left=-hh*a;camI.right=hh*a;camI.top=hh;camI.bottom=-hh;camI.updateProjectionMatrix();camI.position.set(0,90,0);camI.up.set(0,0,-1);camI.lookAt(0,0,0);
+  const gv=ground.visible,gr=grid&&grid.visible;ground.visible=false;if(grid)grid.visible=false;renderer.autoClear=false;renderer.setScissorTest(true);renderer.setViewport(x,y,w,h);renderer.setScissor(x,y,w,h);renderer.clear(true,true,true);renderer.render(scene,camI);
+  renderer.setScissorTest(false);renderer.setViewport(0,0,host.clientWidth,host.clientHeight);renderer.autoClear=true;ground.visible=gv;if(grid)grid.visible=gr}
  /* ── اللمس: نقرة قصيرة = اختيار نقطة ── */
  let dn=null;const ray=new THREE.Raycaster(),el=renderer.domElement;
  const ids=new Set(); /* إصبع ثانٍ يلغي النقرة: نهاية التكبير بإصبعين لا تُحسب اختياراً */
@@ -126,8 +131,8 @@ export function makeKit(host){
  function loop(now){requestAnimationFrame(loop);let run=false;
   if(tween){const k=Math.min(1,(now-tween.t0)/tween.dur);tween.f(ease(k));if(k>=1)tween=null;run=true}
   if(anims.length){anims=anims.filter(a=>{const k=(now-a.t0)/a.dur;if(k<0)return true;a.f(ease(Math.min(1,k)));return k<1});run=true}
-  if(!tween&&ctl.update())run=true;if(run||dirty){dirty=false;renderer.render(scene,cam);lab.render(scene,cam)}}
+  if(!tween&&ctl.update())run=true;if(run||dirty){dirty=false;renderer.render(scene,cam);if(inset)drawInset();lab.render(scene,cam)}}
  requestAnimationFrame(loop);
 
  Object.assign(kit,{show,setTheme,view,resize,setRoom(v){room=v;if(cur)show(cur.fig,{...cur.o,anim:false,keepView:true})},setLabels(v){showLab=v;if(cur)show(cur.fig,{...cur.o,anim:false,keepView:true})},
-  resetView(){kit._viewSet=false;kit._userZoom=false},shot(){renderer.render(scene,cam);return renderer.domElement.toDataURL('image/png')},canvas:renderer.domElement});Object.defineProperty(kit,'cam',{get:()=>cam});return kit}
+  resetView(){kit._viewSet=false;kit._userZoom=false},getView(){const v=cam.position.clone().sub(ctl.target);return [Math.atan2(v.x,v.z)*180/Math.PI,Math.asin(Math.max(-1,Math.min(1,v.y/v.length())))*180/Math.PI,cam===camO?1:0].map(x=>+x.toFixed(1))},setInset(r){inset=r;dirty=true},spin(v){ctl.autoRotate=!!v;ctl.autoRotateSpeed=1.1;dirty=true},shot(){renderer.render(scene,cam);return renderer.domElement.toDataURL('image/png')},canvas:renderer.domElement});Object.defineProperty(kit,'cam',{get:()=>cam});return kit}
