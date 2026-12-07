@@ -1,0 +1,122 @@
+/* المُنشئ الحر: قائمة عمليات إنشاء (ops) تُحسب بالترتيب فتعطي شكلاً {P,pt,els} وقياسات دقيقة.
+   كل عملية تعتمد على أسماء ما قبلها، فتغيير رقم واحد يعيد حساب الشكل كله. رياضيات صِرفة بلا three.js. */
+import {D2R,add,sub,mul,dot,cross,len,norm,dist,mid,ang,foot,footP,rot,angLP,angPP,near,nf} from './m.js';
+
+const UP=[0,1,0],E=1e-6;
+export const surd=x=>{ // صيغة جذرية إن وُجدت: 10.392 → 6√3
+ if(!(x>0)||near(x,Math.round(x),1e-6))return '';
+ for(const d of [1,2,3]){const q=x*x*d*d,n=Math.round(q);if(Math.abs(q-n)>1e-5||n>20000||n<2)continue;
+  let k=1,m=n;for(let i=Math.floor(Math.sqrt(n));i>1;i--)if(n%(i*i)===0){k=i;m=n/(i*i);break}
+  if(m===1)continue;return (k>1?k:'')+'√'+m+(d>1?' / '+d:'')}
+ return ''};
+const basis=(n,pref)=>{let u=pref&&len(sub(pref,mul(n,dot(pref,n))))>1e-6?sub(pref,mul(n,dot(pref,n))):null;
+ if(!u){u=sub([1,0,0],mul(n,n[0]));if(len(u)<1e-3)u=sub([0,0,1],mul(n,n[2]))}u=norm(u);return {u,w:norm(cross(n,u))}};
+const mkPlane=(name,o,n,pref,c)=>{n=norm(n);if(n[1]<-E||(Math.abs(n[1])<E&&(n[2]<-E||(Math.abs(n[2])<E&&n[0]<0))))n=mul(n,-1);return {name,o,n,c,...basis(n,pref)}};
+const dP=(p,pl)=>dot(sub(p,pl.o),pl.n);
+export const polyArea=ps=>{let s=[0,0,0];for(let i=1;i<ps.length-1;i++)s=add(s,cross(sub(ps[i],ps[0]),sub(ps[i+1],ps[0])));return len(s)/2};
+
+export const TOOLS=[
+ {g:'نقاط',t:'pt',n:'نقطة بالإحداثيات',f:[['name','new'],['x','num',0,'يمين/يسار'],['z','num',0,'أمام/خلف'],['y','num',0,'الارتفاع']]},
+ {g:'نقاط',t:'mid',n:'منتصف قطعة',f:[['name','new'],['a','pt','الطرف الأول'],['b','pt','الطرف الثاني']]},
+ {g:'نقاط',t:'ons',n:'نقطة على مستقيم',f:[['name','new'],['a','pt','من'],['b','pt','باتجاه'],['d','num',2,'البعد عن الأولى']]},
+ {g:'نقاط',t:'ptpl',n:'نقطة في مستوٍ ببُعد واتجاه',f:[['name','new'],['a','pt','من النقطة'],['plane','pl','في المستوي'],['d','num',4,'البعد'],['ang','num',90,'الاتجاه °']]},
+ {g:'نقاط',t:'perp',n:'أقم عموداً على مستوٍ',f:[['name','new'],['a','pt','من النقطة'],['plane','pl','على المستوي'],['h','num',3,'طول العمود']]},
+ {g:'نقاط',t:'footP',n:'أنزل عموداً على مستوٍ',f:[['name','new'],['a','pt','من النقطة'],['plane','pl','على المستوي']]},
+ {g:'نقاط',t:'footL',n:'أنزل عموداً على مستقيم',f:[['name','new'],['a','pt','من النقطة'],['b','pt','المستقيم: نقطة'],['c','pt','المستقيم: نقطة']]},
+ {g:'أشكال',t:'seg',n:'قطعة مستقيم',f:[['a','pt','من'],['b','pt','إلى']]},
+ {g:'أشكال',t:'poly',n:'مضلّع (وجه)',f:[['pts','pts','الرؤوس بالترتيب']]},
+ {g:'أشكال',t:'tri',n:'مثلث بضلعين وزاوية',f:[['a','new'],['b','new'],['c','new'],['ab','num',6,'الضلع الأول'],['ac','num',6,'الضلع الثاني'],['ang','num',60,'الزاوية بينهما °'],['plane','pl','في المستوي']]},
+ {g:'أشكال',t:'rect',n:'مستطيل',f:[['a','new'],['b','new'],['c','new'],['d','new'],['w','num',6,'الطول'],['h','num',4,'العرض'],['plane','pl','في المستوي']]},
+ {g:'أشكال',t:'circ',n:'دائرة',f:[['o','pt','المركز'],['r','num',3,'نصف القطر'],['plane','pl','في المستوي']]},
+ {g:'أشكال',t:'ptc',n:'نقطة على الدائرة',f:[['name','new'],['o','pt','مركز الدائرة'],['ang','num',60,'موضعها بالدرجات']]},
+ {g:'مستويات',t:'plane3',n:'مستوٍ بثلاث نقاط',f:[['name','newpl'],['a','pt'],['b','pt'],['c','pt']]},
+ {g:'مستويات',t:'planeLP',n:'مستوٍ يمر بمستقيم ويعامد مستوياً',f:[['name','newpl'],['a','pt','المستقيم: نقطة'],['b','pt','المستقيم: نقطة'],['plane','pl','يعامد']]},
+ {g:'مستويات',t:'planeAng',n:'مستوٍ يميل بزاوية حول حرف',f:[['name','newpl'],['a','pt','الحرف: نقطة'],['b','pt','الحرف: نقطة'],['plane','pl','عن المستوي'],['ang','num',60,'قياس الزوجية °']]},
+ {g:'مستويات',t:'planePar',n:'مستوٍ يوازي مستوياً',f:[['name','newpl'],['plane','pl','يوازي'],['a','pt','ويمر بالنقطة']]},
+ {g:'مستويات',t:'planePerpL',n:'مستوٍ يعامد مستقيماً',f:[['name','newpl'],['a','pt','المستقيم: نقطة'],['b','pt','المستقيم: نقطة'],['p','pt','ويمر بالنقطة']]},
+ {g:'إسقاط',t:'proj',n:'أسقِط على مستوٍ',f:[['pts','pts','ما يُسقَط: نقطة أو قطعة أو مضلّع'],['plane','pl','على المستوي']]},
+ {g:'قياس',t:'mD',n:'طول / مسافة',f:[['a','pt'],['b','pt']]},
+ {g:'قياس',t:'mA',n:'زاوية',f:[['a','pt','ضلع'],['b','pt','الرأس'],['c','pt','ضلع']]},
+ {g:'قياس',t:'mLP',n:'ميل مستقيم على مستوٍ',f:[['a','pt'],['b','pt'],['plane','pl']]},
+ {g:'قياس',t:'mPP',n:'زاوية زوجية بين مستويين',f:[['plane','pl'],['plane2','pl']]},
+ {g:'قياس',t:'mDP',n:'بُعد نقطة عن مستوٍ',f:[['a','pt'],['plane','pl']]},
+ {g:'قياس',t:'mAr',n:'مساحة مضلّع',f:[['pts','pts','الرؤوس بالترتيب']]}];
+
+export function evalOps(ops){
+ const P={},pt={},els=[],PL={},meas=[],err=[],circ={},ids=new Set();let ci=0;
+ const push=e=>{let id=e.id,i=2;while(ids.has(id))id=e.id+'_'+i++;ids.add(id);e.id=id;els.push(e);return e};
+ const seg=(a,b,o={})=>{if(a===b||!P[a]||!P[b]||dist(P[a],P[b])<E)return;const id=a+b;if(ids.has(id)||ids.has(b+a)){const x=els.find(e=>e.id===id||e.id===b+a);if(o.c==='hi'||(!o.c&&x.c==='aux'))Object.assign(x,o,{c:o.c||undefined});return x}return push({k:'seg',id,a,b,...o})};
+ const ra=(p,a,b,o={})=>push({k:'ra',id:'r'+p+a+(b||''),p,a,b,...o});
+ const need=(i,...ns)=>{for(const n of ns)if(!P[n]){err[i]='النقطة '+n+' غير موجودة';return false}return true};
+ const needPl=(i,n)=>{if(!PL[n]){err[i]='المستوي ('+n+') غير موجود';return false}return true};
+ const setP=(i,name,c)=>{if(!name){err[i]='اكتب اسماً للنقطة';return false}if(P[name]){err[i]='الاسم '+name+' مستعمل';return false}if(c.some(x=>!isFinite(x))){err[i]='قيمة غير صالحة';return false}P[name]=c;return true};
+ const setPl=(i,name,o,n,pref)=>{if(!name){err[i]='اكتب اسماً للمستوي';return false}if(PL[name]){err[i]='الاسم ('+name+') مستعمل';return false}if(len(n)<E){err[i]='النقاط لا تعيّن مستوياً';return false}PL[name]=mkPlane(name,o,n,pref,ci++%4);return true};
+ ops.forEach((o,i)=>{const t=o.t;
+  if(t==='plane0')setPl(i,o.name||'X',[0,0,0],UP,[1,0,0]);
+  else if(t==='pt')setP(i,o.name,[+o.x||0,+o.y||0,+o.z||0]);
+  else if(t==='mid'){if(need(i,o.a,o.b))setP(i,o.name,mid(P[o.a],P[o.b]))}
+  else if(t==='ons'){if(need(i,o.a,o.b)){if(dist(P[o.a],P[o.b])<E){err[i]='النقطتان منطبقتان';return}setP(i,o.name,add(P[o.a],mul(norm(sub(P[o.b],P[o.a])),+o.d||0)))}}
+  else if(t==='ptpl'){if(need(i,o.a)&&needPl(i,o.plane)){const pl=PL[o.plane];if(Math.abs(dP(P[o.a],pl))>1e-5){err[i]='النقطة '+o.a+' ليست في المستوي ('+o.plane+')';return}let s=pl.half?pl.half.side:pl.w;if(!pl.half&&(s[1]<-E||(Math.abs(s[1])<E&&s[2]>0)))s=mul(s,-1);const g=+o.ang*D2R;
+    if(setP(i,o.name,add(P[o.a],mul(add(mul(pl.u,Math.cos(g)),mul(s,Math.sin(g))),+o.d||0))))seg(o.a,o.name)}}
+  else if(t==='perp'){if(need(i,o.a)&&needPl(i,o.plane)&&setP(i,o.name,add(P[o.a],mul(PL[o.plane].n,+o.h||0)))){seg(o.a,o.name);if(Math.abs(dP(P[o.a],PL[o.plane]))<1e-5)ra(o.a,o.name,null,{dir:PL[o.plane].u})}}
+  else if(t==='footP'){if(need(i,o.a)&&needPl(i,o.plane)){const pl=PL[o.plane],f=footP(P[o.a],pl.o,pl.n);if(dist(f,P[o.a])<E){err[i]='النقطة '+o.a+' واقعة في المستوي';return}if(setP(i,o.name,f)){seg(o.a,o.name,{c:'aux'});ra(o.name,o.a,null,{dir:pl.u})}}}
+  else if(t==='footL'){if(need(i,o.a,o.b,o.c)){if(dist(P[o.b],P[o.c])<E){err[i]='النقطتان منطبقتان';return}const f=foot(P[o.a],P[o.b],P[o.c]),ex=Object.keys(P).find(k=>dist(P[k],f)<1e-6);
+    if(dist(f,P[o.a])<E){err[i]='النقطة على المستقيم';return}if(ex){err[i]='أثر العمود هو النقطة '+ex+' نفسها';seg(o.a,ex,{c:'aux'});return}
+    if(setP(i,o.name,f)){seg(o.a,o.name,{c:'aux'});ra(o.name,o.a,dist(f,P[o.c])>1e-6?o.c:o.b);seg(o.b,o.c)}}}
+  else if(t==='seg'){if(need(i,o.a,o.b))seg(o.a,o.b,o.st?{c:o.st}:{})}
+  else if(t==='poly'){const ps=o.pts||[];if(ps.length<3){err[i]='اختر ثلاث نقاط على الأقل';return}if(need(i,...ps)){push({k:'face',id:'f'+ps.join(''),pts:ps,c:(ci++)%4});ps.forEach((p,j)=>seg(p,ps[(j+1)%ps.length]))}}
+  else if(t==='tri'){if(needPl(i,o.plane||'X')){const pl=PL[o.plane||'X'],a=+o.ang*D2R,A=add(pl.o,add(mul(pl.u,-(+o.ab)/2),mul(pl.w,1))),B=add(A,mul(pl.u,+o.ab)),C=add(A,add(mul(pl.u,o.ac*Math.cos(a)),mul(pl.w,-o.ac*Math.sin(a))));
+    if(!(o.ab>0&&o.ac>0&&o.ang>0&&o.ang<180)){err[i]='قيم المثلث غير صالحة';return}
+    if(setP(i,o.a,A)&&setP(i,o.b,B)&&setP(i,o.c,C)){seg(o.a,o.b);seg(o.a,o.c);seg(o.b,o.c)}}}
+  else if(t==='rect'){if(needPl(i,o.plane||'X')){const pl=PL[o.plane||'X'],w=+o.w,h=+o.h,A=add(pl.o,add(mul(pl.u,-w/2),mul(pl.w,h/2)));if(!(w>0&&h>0)){err[i]='أبعاد غير صالحة';return}
+    if(setP(i,o.a,A)&&setP(i,o.b,add(A,mul(pl.u,w)))&&setP(i,o.c,add(add(A,mul(pl.u,w)),mul(pl.w,-h)))&&setP(i,o.d,add(A,mul(pl.w,-h)))){[[o.a,o.b],[o.b,o.c],[o.c,o.d],[o.d,o.a]].forEach(([x,y])=>seg(x,y));ra(o.a,o.b,o.d)}}}
+  else if(t==='circ'){if(need(i,o.o)&&needPl(i,o.plane||'X')){if(!(o.r>0)){err[i]='نصف القطر غير صالح';return}const pl=PL[o.plane||'X'];circ[o.o]={o:P[o.o],r:+o.r,pl};push({k:'circ',id:'ci'+o.o,o:P[o.o],n:pl.n,r:+o.r,c:1,fill:1})}}
+  else if(t==='ptc'){const c=circ[o.o];if(!c){err[i]='لا توجد دائرة مركزها '+o.o;return}const a=+o.ang*D2R;setP(i,o.name,add(c.o,add(mul(c.pl.u,c.r*Math.cos(a)),mul(c.pl.w,-c.r*Math.sin(a)))))}
+  else if(t==='plane3'){if(need(i,o.a,o.b,o.c))setPl(i,o.name,P[o.a],cross(sub(P[o.b],P[o.a]),sub(P[o.c],P[o.a])),sub(P[o.b],P[o.a]))}
+  else if(t==='planeLP'){if(need(i,o.a,o.b)&&needPl(i,o.plane)){const d=sub(P[o.b],P[o.a]),n=cross(d,PL[o.plane].n);if(len(n)<E){err[i]='المستقيم عمودي على المستوي: المستويات المارة به كلها عمودية';return}setPl(i,o.name,P[o.a],n,d)}}
+  else if(t==='planeAng'){if(need(i,o.a,o.b)&&needPl(i,o.plane)){const d=norm(sub(P[o.b],P[o.a]));if(Math.abs(dot(d,PL[o.plane].n))>1e-5){err[i]='الحرف يجب أن يقع في المستوي ('+o.plane+')';return}setPl(i,o.name,P[o.a],rot(PL[o.plane].n,d,-(+o.ang)),d);PL[o.name].half={d,side:norm(cross(PL[o.name].n,d))};if(PL[o.name].half.side[1]<0)PL[o.name].half.side=mul(PL[o.name].half.side,-1)}}
+  else if(t==='planePar'){if(need(i,o.a)&&needPl(i,o.plane))setPl(i,o.name,P[o.a],PL[o.plane].n,PL[o.plane].u)}
+  else if(t==='planePerpL'){if(need(i,o.a,o.b,o.p))setPl(i,o.name,P[o.p],sub(P[o.b],P[o.a]))}
+  else if(t==='proj'){const ps=o.pts||[];if(!ps.length){err[i]='اختر ما تريد إسقاطه';return}if(need(i,...ps)&&needPl(i,o.plane)){const pl=PL[o.plane],im=ps.map(p=>{if(Math.abs(dP(P[p],pl))<1e-6)return p;const f=footP(P[p],pl.o,pl.n),ex=Object.keys(P).find(k=>dist(P[k],f)<1e-6);if(ex){seg(p,ex,{c:'aux'});return ex}
+      let nm=p+'′';while(P[nm])nm+='′';P[nm]=f;pt[nm]={proj:1};seg(p,nm,{c:'aux'});ra(nm,p,null,{dir:pl.u});return nm});
+    const u=[...new Set(im)];if(u.length>=3)push({k:'face',id:'f'+u.join(''),pts:u,c:2});
+    if(u.length>=2)u.forEach((p,j)=>{if(u.length===2&&j===1)return;seg(p,u[(j+1)%u.length],{c:'hi'})});
+    const L=ps.length>=3?polyArea(ps.map(p=>P[p])):ps.length===2?dist(P[ps[0]],P[ps[1]]):null,M=u.length>=3?polyArea(u.map(p=>P[p])):u.length===2?dist(P[u[0]],P[u[1]]):u.length===1&&ps.length===2?0:null;
+    o._img=u;if(L!=null&&M!=null)meas.push({i,lab:(ps.length>=3?'مساحة مسقط ':'طول مسقط ')+'$'+ps.join('')+'$ على $('+o.plane+')$',val:M,u:ps.length>=3?'²':'',note:L>E?'الأصل '+nf(L)+' ، النسبة $cos θ = '+nf(M/L,4)+'$ ⇒ $θ = '+nf(Math.acos(Math.min(1,M/L))/D2R,2)+'°$':''})}}
+  else if(t==='mD'){if(need(i,o.a,o.b)){const d=dist(P[o.a],P[o.b]);seg(o.a,o.b,{c:'thin'});push({k:'dim',id:'d'+o.a+o.b,a:o.a,b:o.b,lab:nf(d)});meas.push({i,lab:'$'+o.a+o.b+'$',val:d,u:''})}}
+  else if(t==='mA'){if(need(i,o.a,o.b,o.c)){if(dist(P[o.a],P[o.b])<E||dist(P[o.c],P[o.b])<E){err[i]='رأس الزاوية منطبق على أحد الطرفين';return}push({k:'ang',id:'a'+o.a+o.b+o.c,p:o.b,a:o.a,b:o.c,lab:'#',c:'hi'});meas.push({i,lab:'$m∠'+o.a+o.b+o.c+'$',val:ang(P[o.a],P[o.b],P[o.c]),u:'°'})}}
+  else if(t==='mLP'){if(need(i,o.a,o.b)&&needPl(i,o.plane)){const v=angLP(sub(P[o.b],P[o.a]),PL[o.plane].n);meas.push({i,lab:'ميل $'+o.a+o.b+'$ على $('+o.plane+')$',val:v,u:'°',note:near(v,90,1e-4)?'$'+o.a+o.b+' ⊥ ('+o.plane+')$':near(v,0,1e-4)?'يوازي المستوي أو يقع فيه':''})}}
+  else if(t==='mPP'){if(needPl(i,o.plane)&&needPl(i,o.plane2)){const v=angPP(PL[o.plane].n,PL[o.plane2].n);meas.push({i,lab:'الزاوية بين $('+o.plane+')$ و $('+o.plane2+')$',val:v,u:'°',note:near(v,90,1e-4)?'متعامدان':near(v,0,1e-4)?'متوازيان أو منطبقان':'والمكمّلة '+nf(180-v)+'°'})}}
+  else if(t==='mDP'){if(need(i,o.a)&&needPl(i,o.plane))meas.push({i,lab:'بُعد $'+o.a+'$ عن $('+o.plane+')$',val:Math.abs(dP(P[o.a],PL[o.plane])),u:''})}
+  else if(t==='mAr'){const ps=o.pts||[];if(ps.length<3){err[i]='اختر ثلاث نقاط على الأقل';return}if(need(i,...ps))meas.push({i,lab:'مساحة $'+ps.join('')+'$',val:polyArea(ps.map(p=>P[p])),u:'²'})}
+  else err[i]='عملية غير معروفة'});
+ /* رسم المستويات: مستطيل يحيط بنقاطها */
+ const names=Object.keys(P);
+ for(const pl of Object.values(PL)){const on=names.filter(k=>Math.abs(dP(P[k],pl))<1e-5).map(k=>[dot(sub(P[k],pl.o),pl.u),dot(sub(P[k],pl.o),pl.w)]);
+  for(const c of Object.values(circ))if(c.pl===pl||Math.abs(Math.abs(dot(c.pl.n,pl.n))-1)<1e-6&&Math.abs(dP(c.o,pl))<1e-5){const cu=dot(sub(c.o,pl.o),pl.u),cw=dot(sub(c.o,pl.o),pl.w);on.push([cu-c.r,cw-c.r],[cu+c.r,cw+c.r])}
+  let u0=-3,u1=3,w0=-2.2,w1=2.2;if(on.length){u0=Math.min(...on.map(q=>q[0]));u1=Math.max(...on.map(q=>q[0]));w0=Math.min(...on.map(q=>q[1]));w1=Math.max(...on.map(q=>q[1]));
+   const m=Math.max(1,(u1-u0+w1-w0)*.09);u0-=m;u1+=m;w0-=m;w1+=m;if(u1-u0<4){const c=(u0+u1)/2;u0=c-2;u1=c+2}if(w1-w0<3){const c=(w0+w1)/2;w0=c-1.5;w1=c+1.5}}
+  if(pl.half){const s=dot(pl.half.side,pl.w)>0?1:-1;if(s>0)w0=Math.max(w0,0);else w1=Math.min(w1,0);if(w1-w0<3){if(s>0)w1=w0+3.6;else w0=w1-3.6}}
+  const at=(a,b)=>add(pl.o,add(mul(pl.u,a),mul(pl.w,b)));pl.q=[at(u0,w0),at(u1,w0),at(u1,w1),at(u0,w1)];
+  els.unshift({k:'quad',id:pl.name,q:pl.q,c:pl.c,lab:'('+pl.name+')'})}
+ return {P,pt,els,PL,meas,err,facts:facts(P,els,PL)}}
+
+/* علاقات يكتشفها البرنامج من الإحداثيات: تعامد وتوازٍ ووقوع */
+function facts(P,els,PL){const out=[],sg=els.filter(e=>e.k==='seg').map(e=>({n:e.a+e.b,a:P[e.a],d:norm(sub(P[e.b],P[e.a]))})),pls=Object.values(PL);
+ for(const s of sg)for(const pl of pls){const c=Math.abs(dot(s.d,pl.n));if(Math.abs(c-1)<1e-6)out.push({k:'perp',s:'$'+s.n+' ⊥ ('+pl.name+')$'});else if(c<1e-6){if(Math.abs(dP(s.a,pl))<1e-5)out.push({k:'in',s:'$'+s.n+' ⊂ ('+pl.name+')$'});else out.push({k:'par',s:'$'+s.n+' ∥ ('+pl.name+')$'})}}
+ for(let i=0;i<pls.length;i++)for(let j=i+1;j<pls.length;j++){const c=Math.abs(dot(pls[i].n,pls[j].n));if(c<1e-6)out.push({k:'perp',s:'$('+pls[i].name+') ⊥ ('+pls[j].name+')$'});else if(Math.abs(c-1)<1e-6)out.push({k:'par',s:'$('+pls[i].name+') ∥ ('+pls[j].name+')$'})}
+ for(let i=0;i<sg.length;i++)for(let j=i+1;j<sg.length;j++){const c=Math.abs(dot(sg[i].d,sg[j].d));if(c<1e-6)out.push({k:'perp',s:'$'+sg[i].n+' ⊥ '+sg[j].n+'$'});else if(Math.abs(c-1)<1e-6&&len(cross(sub(sg[j].a,sg[i].a),sg[i].d))>1e-5)out.push({k:'par',s:'$'+sg[i].n+' ∥ '+sg[j].n+'$'})}
+ return out}
+
+export const nextName=(used,pool='ABCDEFGHKLMNOPQRST')=>[...pool].find(c=>!used.includes(c))||'P'+used.length;
+
+/* نماذج جاهزة يبدأ منها المدرّس */
+export const TEMPLATES=[
+ {id:'empty',n:'لوحة فارغة',s:'مستوٍ أفقي واحد وابدأ من الصفر',ops:[{t:'plane0',name:'X'}]},
+ {id:'ex1',n:'مثال 1 من الكتاب',s:'عمود على مستوي مثلث ثم قياس الزوجية',ops:[{t:'plane0',name:'X'},{t:'tri',a:'A',b:'B',c:'C',ab:10,ac:12,ang:30,plane:'X'},{t:'perp',name:'D',a:'B',plane:'X',h:5},
+   {t:'footL',name:'E',a:'B',b:'A',c:'C'},{t:'seg',a:'D',b:'E',st:'hi'},{t:'seg',a:'D',b:'A'},{t:'seg',a:'D',b:'C'},{t:'mA',a:'D',b:'E',c:'B'},{t:'mD',a:'B',b:'E'}]},
+ {id:'proj',n:'إسقاط مثلث مائل',s:'مثلث في مستوٍ يميل 60° ومسقطه ومساحتاه',ops:[{t:'plane0',name:'X'},{t:'pt',name:'B',x:-5,y:0,z:2},{t:'pt',name:'C',x:5,y:0,z:2},{t:'planeAng',name:'Y',a:'B',b:'C',plane:'X',ang:60},
+   {t:'mid',name:'E',a:'B',b:'C'},{t:'ptpl',name:'A',a:'E',plane:'Y',d:12,ang:90},{t:'poly',pts:['A','B','C']},{t:'proj',pts:['A','B','C'],plane:'X'},{t:'mAr',pts:['A','B','C']},{t:'mD',a:'A',b:'B'}]},
+ {id:'dih',n:'زاوية زوجية',s:'مستويان بينهما زاوية تتحكم بقياسها',ops:[{t:'plane0',name:'X'},{t:'pt',name:'A',x:-4,y:0,z:0},{t:'pt',name:'B',x:4,y:0,z:0},{t:'seg',a:'A',b:'B'},{t:'planeAng',name:'Y',a:'A',b:'B',plane:'X',ang:60},{t:'mPP',plane:'X',plane2:'Y'}]},
+ {id:'three',n:'الأعمدة الثلاثة',s:'عمود على مستوٍ ومستقيم فيه وعمود من الأثر',ops:[{t:'plane0',name:'X'},{t:'pt',name:'B',x:-1,y:0,z:-1.5},{t:'perp',name:'A',a:'B',plane:'X',h:4},{t:'pt',name:'C',x:-4,y:0,z:2.5},{t:'pt',name:'D',x:4,y:0,z:1.5},{t:'seg',a:'C',b:'D'},
+   {t:'footL',name:'E',a:'B',b:'C',c:'D'},{t:'seg',a:'A',b:'E',st:'hi'},{t:'mA',a:'A',b:'E',c:'D'}]}];
