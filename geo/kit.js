@@ -63,8 +63,8 @@ export function makeKit(host){
   if(!all.length)all.push([-3,0,-3],[3,0,3]);
   const mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];for(const p of all)for(let i=0;i<3;i++){mn[i]=Math.min(mn[i],p[i]);mx[i]=Math.max(mx[i],p[i])}
   const c=[(mn[0]+mx[0])/2,(mn[1]+mx[1])/2,(mn[2]+mx[2])/2];let rad=0;for(const p of all)rad=Math.max(rad,Math.hypot(p[0]-c[0],p[1]-c[1],p[2]-c[2]));
-  S=o.scale||R/Math.max(rad,1e-6);if(o.keepScale&&kit._S)S=kit._S;kit._S=S;
-  const X=p=>V((p[0]-c[0])*S,(p[1]-mn[1])*S,(p[2]-c[2])*S),Q=n=>X(P[n]);tH=(mx[1]-mn[1])*S;
+  const fz=o.freeze&&kit._N;if(fz){c[0]=kit._N.c[0];c[2]=kit._N.c[2];mn[1]=kit._N.y0;S=kit._N.S}else S=R/Math.max(rad,1e-6);kit._N={c:[c[0],0,c[2]],y0:mn[1],S};
+  const X=p=>V((p[0]-c[0])*S,(p[1]-mn[1])*S,(p[2]-c[2])*S),Q=n=>X(P[n]);if(!fz)tH=(mx[1]-mn[1])*S;
   const cen=V(0,tH/2,0),w=rw(),vis=e=>(e.at||0)<=step,isNew=e=>(e.at||0)===an&&an>0;
   for(const e of els){if(!vis(e))continue;const h=hi.has(e.id),nw=isNew(e);
    if(e.k==='quad'||e.k==='face'){const ps=e.k==='quad'?e.q.map(X):e.pts.map(Q),m=plMat(e.c,h,e.k==='face'?T.planeOp*1.25:undefined),d=disc(ps,m);d.userData.own=true;d.material=m;root.add(d);if(nw)fade(m);
@@ -92,9 +92,9 @@ export function makeKit(host){
     if(e.k==='cyl'){root.add(ring(b,ax,r,.02*w,em));const d2=d.clone();d2.material=d.material;d2.position.copy(b);root.add(d2)}}
    else if(e.k==='sph'){const o=X(e.o),r=e.r*S,m=new THREE.Mesh(new THREE.SphereGeometry(r,56,40),plMat(e.c,h,T.planeOp*.75));m.userData.own=true;m.position.copy(o);m.renderOrder=2;root.add(m);const em=edgeMat(e.c),q=ring(o,UP,r,.018*w,em);q.userData.own=true;root.add(q,ring(o,V(0,0,1),r,.012*w,em));if(nw)fade(m.material)}}
   /* النقاط وتسمياتها */
-  for(const n in P){const m=pt[n]||{};if(m.hide||(m.at||0)>step)continue;const p=Q(n),h=hi.has(n)||sel.has(n),s=new THREE.Mesh(sphG,h?M.ptHi:m.proj?M.hi:M.pt);s.position.copy(p);s.scale.setScalar((h?.125:.09)*w);s.castShadow=true;root.add(s);if((m.at||0)===an&&an>0)pop(s);
+  for(const n in P){const m=pt[n]||{};if(m.hide||(m.at||0)>step)continue;const p=Q(n),h=hi.has(n)||sel.has(n),s=new THREE.Mesh(sphG,h?M.ptHi:m.proj||m.handle?M.hi:M.pt);s.position.copy(p);s.scale.setScalar((m.handle?.16:h?.125:.09)*w);s.castShadow=true;root.add(s);if((m.at||0)===an&&an>0)pop(s);
    const hm=new THREE.Mesh(sphG);hm.position.copy(p);hm.scale.setScalar(.42);hm.updateMatrixWorld(true);hm.userData.name=n;hits.push(hm);
-   if(showLab){const d=p.clone().sub(cen);d.y*=1.25;if(d.lengthSq()<1e-4)d.set(0,1,0);d.normalize();root.add(label(mathName(m.lab||n),p.clone().addScaledVector(d,.36*(room?1.25:1)),'gl-pt'+(h?' hi':'')+(m.proj?' pr':'')))}}
+   if(showLab){const d=p.clone().sub(cen);d.y*=1.25;if(d.lengthSq()<1e-4)d.set(0,1,0);d.normalize();root.add(label(m.handle?m.lab:mathName(m.lab||n),p.clone().addScaledVector(d,.36*(room?1.25:1)),'gl-pt'+(h?' hi':'')+(m.proj?' pr':'')+(m.handle?' hd':'')))}}
   fitR=R*1.1;if(!kit._viewSet){view(o.cam?o.cam[0]:-34,o.cam?o.cam[1]:20,false);kit._viewSet=true}ctl.target.set(0,tH*.42,0);dirty=true}
 
  /* ── الكاميرا ── */
@@ -120,13 +120,17 @@ export function makeKit(host){
   const gv=ground.visible,gr=grid&&grid.visible;ground.visible=false;if(grid)grid.visible=false;renderer.autoClear=false;renderer.setScissorTest(true);renderer.setViewport(x,y,w,h);renderer.setScissor(x,y,w,h);renderer.clear(true,true,true);renderer.render(scene,camI);
   renderer.setScissorTest(false);renderer.setViewport(0,0,host.clientWidth,host.clientHeight);renderer.autoClear=true;ground.visible=gv;if(grid)grid.visible=gr}
  /* ── اللمس: نقرة قصيرة = اختيار نقطة ── */
- let dn=null;const ray=new THREE.Raycaster(),el=renderer.domElement;
- const ids=new Set(); /* إصبع ثانٍ يلغي النقرة: نهاية التكبير بإصبعين لا تُحسب اختياراً */
- el.addEventListener('pointerdown',e=>{if(e.isPrimary)ids.clear();ids.add(e.pointerId);dn=ids.size===1?{x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId}:null});
- el.addEventListener('pointercancel',e=>{ids.delete(e.pointerId);dn=null});
- el.addEventListener('pointerup',e=>{ids.delete(e.pointerId);if(!dn||e.pointerId!==dn.id||ids.size||Math.hypot(e.clientX-dn.x,e.clientY-dn.y)>8||performance.now()-dn.t>600){if(!ids.size)dn=null;return}dn=null;if(!kit.onPick)return;
-  const r=el.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1),cam);
-  let best=null,bd=1e9;for(const h of hits){const d=ray.ray.distanceToPoint(h.position);if(d<.42*(room?1.3:1)&&d<bd){bd=d;best=h.userData.name}}if(best)kit.onPick(best)});
+ let dn=null,drag=null;const ray=new THREE.Raycaster(),el=renderer.domElement,ids=new Set(); /* إصبع ثانٍ يلغي النقرة */
+ const cast=e=>{const r=el.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1),cam);return ray.ray},
+  nearPt=()=>{let best=null,bd=1e9;for(const h of hits){const d=ray.ray.distanceToPoint(h.position);if(d<.42*(room?1.3:1)&&d<bd){bd=d;best=h.userData.name}}return best},
+  dray=()=>{const N=kit._N,o=ray.ray.origin,d=ray.ray.direction;return {o:[o.x/N.S+N.c[0],o.y/N.S+N.y0,o.z/N.S+N.c[2]],d:[d.x,d.y,d.z]}};
+ /* السحب اليدوي: إذا بدأ اللمس على نقطة قابلة للسحب تتوقف الكاميرا ويُرسل شعاع الإصبع إلى التطبيق بإحداثيات المسألة */
+ el.addEventListener('pointerdown',e=>{if(e.isPrimary)ids.clear();ids.add(e.pointerId);dn=ids.size===1?{x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId}:null;
+  if(dn&&kit.drag){cast(e);const n=nearPt();if(n&&kit.drag.can(n)){drag={n,id:e.pointerId,moved:false};ctl.enabled=false;e.stopImmediatePropagation();try{el.setPointerCapture(e.pointerId)}catch{}}}},true);
+ el.addEventListener('pointermove',e=>{if(!drag||!dn||e.pointerId!==drag.id)return;if(!drag.moved&&Math.hypot(e.clientX-dn.x,e.clientY-dn.y)<6)return;drag.moved=true;cast(e);kit.drag.move(drag.n,dray())});
+ el.addEventListener('pointercancel',e=>{ids.delete(e.pointerId);dn=null;if(drag){const d=drag;drag=null;ctl.enabled=true;d.moved&&kit.drag.end(d.n)}});
+ el.addEventListener('pointerup',e=>{ids.delete(e.pointerId);if(drag&&e.pointerId===drag.id){const d=drag;drag=null;ctl.enabled=true;if(d.moved){dn=null;kit.drag.end(d.n);return}}
+  if(!dn||e.pointerId!==dn.id||ids.size||Math.hypot(e.clientX-dn.x,e.clientY-dn.y)>8||performance.now()-dn.t>600){if(!ids.size)dn=null;return}dn=null;cast(e);const best=nearPt();if(best)kit.onPick&&kit.onPick(best);else kit.onTap&&kit.onTap(dray())});
 
  function loop(now){requestAnimationFrame(loop);let run=false;
   if(tween){const k=Math.min(1,(now-tween.t0)/tween.dur);tween.f(ease(k));if(k>=1)tween=null;run=true}

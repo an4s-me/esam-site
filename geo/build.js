@@ -18,6 +18,7 @@ export const polyArea=ps=>{let s=[0,0,0];for(let i=1;i<ps.length-1;i++)s=add(s,c
 
 export const TOOLS=[
  {g:'نقاط',t:'pt',n:'نقطة بالإحداثيات',f:[['name','new'],['x','num',0,'يمين/يسار'],['z','num',0,'أمام/خلف'],['y','num',0,'الارتفاع']]},
+ {g:'نقاط',t:'ptuv',n:'نقطة على مستوٍ (تُسحب باليد)',f:[['name','new'],['plane','pl','على المستوي'],['u','num',0,'يمين/يسار'],['v','num',0,'أمام/خلف']]},
  {g:'نقاط',t:'mid',n:'منتصف قطعة',f:[['name','new'],['a','pt','الطرف الأول'],['b','pt','الطرف الثاني']]},
  {g:'نقاط',t:'ons',n:'نقطة على مستقيم',f:[['name','new'],['a','pt','من'],['b','pt','باتجاه'],['d','num',2,'البعد عن الأولى']]},
  {g:'نقاط',t:'ptpl',n:'نقطة في مستوٍ ببُعد واتجاه',f:[['name','new'],['a','pt','من النقطة'],['plane','pl','في المستوي'],['d','num',4,'البعد'],['ang','num',90,'الاتجاه °']]},
@@ -55,6 +56,7 @@ export function evalOps(ops){
  ops.forEach((o,i)=>{const t=o.t;
   if(t==='plane0')setPl(i,o.name||'X',[0,0,0],UP,[1,0,0]);
   else if(t==='pt')setP(i,o.name,[+o.x||0,+o.y||0,+o.z||0]);
+  else if(t==='ptuv'){if(needPl(i,o.plane||'X')){const pl=PL[o.plane||'X'];setP(i,o.name,add(pl.o,add(mul(pl.u,+o.u||0),mul(pl.w,+o.v||0))))}}
   else if(t==='mid'){if(need(i,o.a,o.b))setP(i,o.name,mid(P[o.a],P[o.b]))}
   else if(t==='ons'){if(need(i,o.a,o.b)){if(dist(P[o.a],P[o.b])<E){err[i]='النقطتان منطبقتان';return}setP(i,o.name,add(P[o.a],mul(norm(sub(P[o.b],P[o.a])),+o.d||0)))}}
   else if(t==='ptpl'){if(need(i,o.a)&&needPl(i,o.plane)){const pl=PL[o.plane];if(Math.abs(dP(P[o.a],pl))>1e-5){err[i]='النقطة '+o.a+' ليست في المستوي ('+o.plane+')';return}let s=pl.half?pl.half.side:pl.w;if(!pl.half&&(s[1]<-E||(Math.abs(s[1])<E&&s[2]>0)))s=mul(s,-1);const g=+o.ang*D2R;
@@ -75,7 +77,7 @@ export function evalOps(ops){
   else if(t==='ptc'){const c=circ[o.o];if(!c){err[i]='لا توجد دائرة مركزها '+o.o;return}const a=+o.ang*D2R;setP(i,o.name,add(c.o,add(mul(c.pl.u,c.r*Math.cos(a)),mul(c.pl.w,-c.r*Math.sin(a)))))}
   else if(t==='plane3'){if(need(i,o.a,o.b,o.c))setPl(i,o.name,P[o.a],cross(sub(P[o.b],P[o.a]),sub(P[o.c],P[o.a])),sub(P[o.b],P[o.a]))}
   else if(t==='planeLP'){if(need(i,o.a,o.b)&&needPl(i,o.plane)){const d=sub(P[o.b],P[o.a]),n=cross(d,PL[o.plane].n);if(len(d)<E){err[i]='النقطتان منطبقتان فلا تعيّنان مستقيماً';return}if(len(n)<E){err[i]='المستقيم عمودي على المستوي: المستويات المارة به كلها عمودية';return}setPl(i,o.name,P[o.a],n,d)}}
-  else if(t==='planeAng'){if(need(i,o.a,o.b)&&needPl(i,o.plane)){if(dist(P[o.a],P[o.b])<E){err[i]='طرفا الحرف منطبقان فلا يعيّنان محوراً';return}const d=norm(sub(P[o.b],P[o.a]));if(Math.abs(dot(d,PL[o.plane].n))>1e-5||Math.abs(dP(P[o.a],PL[o.plane]))>1e-5||Math.abs(dP(P[o.b],PL[o.plane]))>1e-5){err[i]='الحرف يجب أن يقع في المستوي ('+o.plane+')';return}setPl(i,o.name,P[o.a],rot(PL[o.plane].n,d,-(+o.ang)),d);PL[o.name].half={d,side:norm(cross(PL[o.name].n,d))};if(PL[o.name].half.side[1]<0)PL[o.name].half.side=mul(PL[o.name].half.side,-1)}}
+  else if(t==='planeAng'){if(need(i,o.a,o.b)&&needPl(i,o.plane)){if(dist(P[o.a],P[o.b])<E){err[i]='طرفا الحرف منطبقان فلا يعيّنان محوراً';return}const d=norm(sub(P[o.b],P[o.a]));if(Math.abs(dot(d,PL[o.plane].n))>1e-5||Math.abs(dP(P[o.a],PL[o.plane]))>1e-5||Math.abs(dP(P[o.b],PL[o.plane]))>1e-5){err[i]='الحرف يجب أن يقع في المستوي ('+o.plane+')';return}setPl(i,o.name,P[o.a],rot(PL[o.plane].n,d,-(+o.ang)),d);PL[o.name].half={d,side:norm(cross(PL[o.name].n,d)),base:o.plane,ang:+o.ang,a:o.a,b:o.b};if(PL[o.name].half.side[1]<0)PL[o.name].half.side=mul(PL[o.name].half.side,-1)}}
   else if(t==='planePar'){if(need(i,o.a)&&needPl(i,o.plane)){if(Math.abs(dP(P[o.a],PL[o.plane]))<1e-6){err[i]='النقطة '+o.a+' في المستوي ('+o.plane+') نفسه: الموازي المار بها ينطبق عليه';return}setPl(i,o.name,P[o.a],PL[o.plane].n,PL[o.plane].u)}}
   else if(t==='planePerpL'){if(need(i,o.a,o.b,o.p))setPl(i,o.name,P[o.p],sub(P[o.b],P[o.a]))}
   else if(t==='proj'){const ps=o.pts||[];if(!ps.length){err[i]='اختر ما تريد إسقاطه';return}if(need(i,...ps)&&needPl(i,o.plane)){const pl=PL[o.plane],im=ps.map(p=>{if(Math.abs(dP(P[p],pl))<1e-6)return p;const f=footP(P[p],pl.o,pl.n),ex=Object.keys(P).find(k=>dist(P[k],f)<1e-6);if(ex){seg(p,ex,{c:'aux'});return ex}
@@ -121,3 +123,36 @@ export const TEMPLATES=[
  {id:'dih',n:'زاوية زوجية',s:'مستويان بينهما زاوية تتحكم بقياسها',ops:[{t:'plane0',name:'X'},{t:'pt',name:'A',x:-4,y:0,z:0},{t:'pt',name:'B',x:4,y:0,z:0},{t:'seg',a:'A',b:'B'},{t:'planeAng',name:'Y',a:'A',b:'B',plane:'X',ang:60},{t:'mPP',plane:'X',plane2:'Y'}]},
  {id:'three',n:'الأعمدة الثلاثة',s:'عمود على مستوٍ ومستقيم فيه وعمود من الأثر',ops:[{t:'plane0',name:'X'},{t:'pt',name:'B',x:-1,y:0,z:-1.5},{t:'perp',name:'A',a:'B',plane:'X',h:4},{t:'pt',name:'C',x:-4,y:0,z:2.5},{t:'pt',name:'D',x:4,y:0,z:1.5},{t:'seg',a:'C',b:'D'},
    {t:'footL',name:'E',a:'B',b:'C',c:'D'},{t:'seg',a:'A',b:'E',st:'hi'},{t:'mA',a:'A',b:'E',c:'D'}]}];
+
+/* التعرّف التلقائي: يقرأ الشكل ويضيف علامات القوائم، والزاوية العائدة لكل زوجية، وزوايا ميل المائلات،
+   ويذكر المبرهنات المتحققة. يعيد عناصر عرض إضافية (بنقاط خفية) وملاحظات نصية، ولا يغيّر عمليات الإنشاء. */
+export function recognize(r){const {P,els,PL}=r,X={P:{},pt:{},els:[],notes:[]},pls=Object.values(PL),names=Object.keys(P),segs=els.filter(e=>e.k==='seg'),on=(p,pl)=>Math.abs(dP(p,pl))<1e-5;
+ if(!names.length&&pls.length<2)return X;let all=names.map(n=>P[n]);for(const pl of pls)if(pl.q)all=all.concat(pl.q);const cen=mul(all.reduce(add,[0,0,0]),1/all.length),sz=Math.max(2,2*Math.max(...all.map(p=>dist(p,cen))));
+ let g=0;const ghost=p=>{const ex=names.find(k=>dist(P[k],p)<1e-6)||Object.keys(X.P).find(k=>dist(X.P[k],p)<1e-6);if(ex)return ex;const n='·'+(++g);X.P[n]=p;X.pt[n]={hide:1};return n},
+  hasSeg=(a,b)=>segs.some(e=>(e.a===a&&e.b===b)||(e.a===b&&e.b===a))||X.els.some(e=>e.k==='seg'&&((e.a===a&&e.b===b)||(e.a===b&&e.b===a))),
+  hasRa=(p,a)=>els.concat(X.els).some(e=>e.k==='ra'&&e.p===p&&(e.a===a||e.b===a)),G=n=>P[n]||X.P[n],N=n=>n.replace(/^·\d+$/,'');
+ /* 1) قوائم بين قطع مرسومة تلتقي في نقطة */
+ const inc={};for(const s of segs){(inc[s.a]=inc[s.a]||[]).push(s.b);(inc[s.b]=inc[s.b]||[]).push(s.a)}let nra=0;
+ for(const p in inc){const L=inc[p];for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length&&nra<14;j++)if(Math.abs(dot(norm(sub(P[L[i]],P[p])),norm(sub(P[L[j]],P[p]))))<1e-6&&!els.some(e=>e.k==='ra'&&e.p===p&&((e.a===L[i]&&e.b===L[j])||(e.a===L[j]&&e.b===L[i])))){X.els.push({k:'ra',id:'R'+p+L[i]+L[j],p,a:L[i],b:L[j]});nra++}}
+ /* 2) الزاوية العائدة لكل مستويين متقاطعين */
+ const edges=[];for(let i=0;i<pls.length;i++)for(let j=i+1;j<pls.length;j++){const A=pls[i],B=pls[j],d=cross(A.n,B.n);if(len(d)<1e-6)continue;const dn=norm(d),com=names.filter(k=>on(P[k],A)&&on(P[k],B));let M;
+  if(com.length>=2){const ts=com.map(k=>dot(P[k],dn));M=mid(P[com[ts.indexOf(Math.min(...ts))]],P[com[ts.indexOf(Math.max(...ts))]])}else if(com.length===1)M=P[com[0]];else{const h1=dot(A.n,A.o),h2=dot(B.n,B.o),c=dot(A.n,B.n),den=1-c*c;M=add(mul(A.n,(h1-h2*c)/den),mul(B.n,(h2-h1*c)/den))}
+  const side=pl=>{if(pl.half)return pl.half.side;let e=norm(cross(pl.n,dn));const cq=pl.q?mul(pl.q.reduce(add,[0,0,0]),.25):pl.o;if(dot(sub(cq,M),e)<-1e-3)e=mul(e,-1);return e};let e1=side(A),e2=side(B);
+  for(const [H,O] of [[A,B],[B,A]])if(H.half&&H.half.base===O.name){let e=norm(cross(O.n,dn));const a1=ang(add(M,e),M,add(M,H.half.side));if(Math.abs(a1-H.half.ang)>Math.abs(180-a1-H.half.ang))e=mul(e,-1);if(O===A)e1=e;else e2=e}
+  const a=ang(add(M,e1),M,add(M,e2)),rr=sz*.17,m=ghost(M),p1=ghost(add(M,mul(e1,rr))),p2=ghost(add(M,mul(e2,rr)));edges.push({A,B,dn,M});
+  if(!hasSeg(m,p1))X.els.push({k:'seg',id:'G'+A.name+B.name+1,a:m,b:p1,c:'aux'});if(!hasSeg(m,p2))X.els.push({k:'seg',id:'G'+A.name+B.name+2,a:m,b:p2,c:'aux'});X.els.push({k:'ang',id:'D'+A.name+B.name,p:m,a:p1,b:p2,lab:'#',c:'hi',r:rr*.6});
+  X.notes.push(near(a,90,1e-4)?{k:'perp',s:`$(${A.name}) ⊥ (${B.name})$: قياس الزاوية الزوجية بينهما $90°$`}:{k:'dih',s:`الزاوية الزوجية بين $(${A.name})$ و $(${B.name})$: $${nf(a,2)}°$`})}
+ /* 3) كل قطعة أحد طرفيها في مستوٍ: عمودية عليه أو مائلة بزاوية ميل */
+ const perps=[];let ninc=0;for(const s of segs)for(const pl of pls){const fa=on(P[s.a],pl),fb=on(P[s.b],pl);if(fa===fb)continue;const F=fa?s.a:s.b,T=fa?s.b:s.a,c=Math.abs(dot(norm(sub(P[T],P[F])),pl.n));
+  if(c>1-1e-9){perps.push({F,T,pl});if(!hasRa(F,T))X.els.push({k:'ra',id:'R'+F+T+pl.name,p:F,a:T,b:null,dir:pl.u});X.notes.push({k:'perp',s:`$${T+F} ⊥ (${pl.name})$`})}
+  else if(c>1e-6&&ninc<4){ninc++;const hN=ghost(footP(P[T],pl.o,pl.n)),th=angLP(sub(P[T],P[F]),pl.n);if(!hasSeg(T,hN))X.els.push({k:'seg',id:'I'+T+hN,a:T,b:hN,c:'aux'});if(!hasSeg(F,hN))X.els.push({k:'seg',id:'I'+F+hN,a:F,b:hN,c:'aux'});
+   if(!hasRa(hN,T))X.els.push({k:'ra',id:'R'+hN+T+F,p:hN,a:T,b:F});if(!els.some(e=>e.k==='ang'&&e.p===F&&((e.a===T&&e.b===hN)||(e.a===hN&&e.b===T))))X.els.push({k:'ang',id:'I'+T+F+pl.name,p:F,a:T,b:hN,lab:'#',r:Math.min(sz*.13,dist(P[T],P[F])*.4)});
+   X.notes.push({k:'inc',s:`ميل $${F+T}$ على $(${pl.name})$: $${nf(th,2)}°$`+(N(hN)?` ، ومسقطه $${F+hN}$`:'')})}}
+ /* 4) مبرهنات متحققة في الشكل */
+ for(const q of perps){for(const sg of pls)if(sg!==q.pl&&on(P[q.F],sg)&&on(P[q.T],sg))X.notes.push({k:'thm',s:`مبرهنة (8): $(${sg.name})$ يحوي $${q.T+q.F}$ العمودي على $(${q.pl.name})$ ⇒ $(${sg.name}) ⊥ (${q.pl.name})$`});
+  for(const s of segs){if(!on(P[s.a],q.pl)||!on(P[s.b],q.pl)||s.a===q.F||s.b===q.F)continue;const E=names.find(k=>dist(P[k],foot(P[q.F],P[s.a],P[s.b]))<1e-6);if(E&&E!==q.F&&(hasSeg(q.F,E)||hasSeg(q.T,E)))X.notes.push({k:'thm',s:`مبرهنة الأعمدة الثلاثة: $${q.T+q.F} ⊥ (${q.pl.name})$ و $${q.F+E} ⊥ ${s.a+s.b}$ ⇒ $${q.T+E} ⊥ ${s.a+s.b}$`})}}
+ for(const ed of edges)for(const E of names){if(!on(P[E],ed.A)||!on(P[E],ed.B))continue;const arm=(pl,oth)=>(inc[E]||[]).find(x=>on(P[x],pl)&&!on(P[x],oth)&&Math.abs(dot(norm(sub(P[x],P[E])),ed.dn))<1e-6),a=arm(ed.A,ed.B),b=arm(ed.B,ed.A);
+  if(a&&b)X.notes.push({k:'thm',s:`$∠${a+E+b}$ زاوية عائدة للزوجية بين $(${ed.A.name})$ و $(${ed.B.name})$ لأن ضلعيها عموديان على الحرف: $${nf(ang(P[a],P[E],P[b]),2)}°$`})}
+ for(const f of els.filter(e=>e.k==='face'&&e.pts.length===3)){const [a,b,c]=f.pts,L=[dist(P[b],P[c]),dist(P[a],P[c]),dist(P[a],P[b])],rt=[a,b,c].find((v,i)=>near(ang(P[f.pts[(i+1)%3]],P[v],P[f.pts[(i+2)%3]]),90,1e-4)),eq=near(L[0],L[1],1e-6)&&near(L[1],L[2],1e-6),iso=near(L[0],L[1],1e-6)||near(L[1],L[2],1e-6)||near(L[0],L[2],1e-6);
+  if(eq||iso||rt)X.notes.push({k:'tri',s:`المثلث $${a+b+c}$ `+(eq?'متساوي الأضلاع':[iso?'متساوي الساقين':'',rt?'قائم الزاوية في $'+rt+'$':''].filter(Boolean).join(' و'))})}
+ return X}
