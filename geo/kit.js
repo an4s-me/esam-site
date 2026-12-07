@@ -120,7 +120,7 @@ export function makeKit(host){
   const gv=ground.visible,gr=grid&&grid.visible;ground.visible=false;if(grid)grid.visible=false;renderer.autoClear=false;renderer.setScissorTest(true);renderer.setViewport(x,y,w,h);renderer.setScissor(x,y,w,h);renderer.clear(true,true,true);renderer.render(scene,camI);
   renderer.setScissorTest(false);renderer.setViewport(0,0,host.clientWidth,host.clientHeight);renderer.autoClear=true;ground.visible=gv;if(grid)grid.visible=gr}
  /* ── اللمس: نقرة قصيرة = اختيار نقطة ── */
- let dn=null,drag=null;const ray=new THREE.Raycaster(),el=renderer.domElement,ids=new Set(); /* إصبع ثانٍ يلغي النقرة */
+ let dn=null,drag=null,locked=false;const ray=new THREE.Raycaster(),el=renderer.domElement,ids=new Set(); /* إصبع ثانٍ يلغي النقرة */
  const cast=e=>{const r=el.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1),cam);return ray.ray},
   nearPt=()=>{let best=null,bd=1e9;for(const h of hits){const d=ray.ray.distanceToPoint(h.position);if(d<.42*(room?1.3:1)&&d<bd){bd=d;best=h.userData.name}}return best},
   dray=()=>{const N=kit._N,o=ray.ray.origin,d=ray.ray.direction;return {o:[o.x/N.S+N.c[0],o.y/N.S+N.y0,o.z/N.S+N.c[2]],d:[d.x,d.y,d.z]}};
@@ -128,8 +128,8 @@ export function makeKit(host){
  el.addEventListener('pointerdown',e=>{if(e.isPrimary)ids.clear();ids.add(e.pointerId);dn=ids.size===1?{x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId}:null;
   if(dn&&kit.drag&&!tween){cast(e);const n=nearPt();if(n&&kit.drag.can(n)){drag={n,id:e.pointerId,moved:false};ctl.enabled=false;e.stopImmediatePropagation();try{el.setPointerCapture(e.pointerId)}catch{}}}},true);
  el.addEventListener('pointermove',e=>{if(!drag||!dn||e.pointerId!==drag.id)return;if(!drag.moved&&Math.hypot(e.clientX-dn.x,e.clientY-dn.y)<6)return;drag.moved=true;cast(e);kit.drag.move(drag.n,dray())});
- el.addEventListener('pointercancel',e=>{ids.delete(e.pointerId);dn=null;if(drag){const d=drag;drag=null;ctl.enabled=true;d.moved&&kit.drag.end(d.n)}});
- el.addEventListener('pointerup',e=>{ids.delete(e.pointerId);if(drag&&e.pointerId===drag.id){const d=drag;drag=null;ctl.enabled=true;if(d.moved){dn=null;kit.drag.end(d.n);return}}
+ el.addEventListener('pointercancel',e=>{ids.delete(e.pointerId);dn=null;if(drag){const d=drag;drag=null;ctl.enabled=!locked;d.moved&&kit.drag.end(d.n)}});
+ el.addEventListener('pointerup',e=>{ids.delete(e.pointerId);if(drag&&e.pointerId===drag.id){const d=drag;drag=null;ctl.enabled=!locked;if(d.moved){dn=null;kit.drag.end(d.n);return}}
   if(!dn||e.pointerId!==dn.id||ids.size||Math.hypot(e.clientX-dn.x,e.clientY-dn.y)>8||performance.now()-dn.t>600){if(!ids.size)dn=null;return}dn=null;cast(e);const best=nearPt();if(best)kit.onPick&&kit.onPick(best);else kit.onTap&&kit.onTap(dray())});
 
  function loop(now){requestAnimationFrame(loop);let run=false;
@@ -139,4 +139,4 @@ export function makeKit(host){
  requestAnimationFrame(loop);
 
  Object.assign(kit,{show,setTheme,view,resize,setRoom(v){room=v;if(cur)show(cur.fig,{...cur.o,anim:false,keepView:true})},setLabels(v){showLab=v;if(cur)show(cur.fig,{...cur.o,anim:false,keepView:true})},
-  resetView(){kit._viewSet=false;kit._userZoom=false},getView(){const v=cam.position.clone().sub(ctl.target);return [Math.atan2(v.x,v.z)*180/Math.PI,Math.asin(Math.max(-1,Math.min(1,v.y/v.length())))*180/Math.PI,cam===camO?1:0].map(x=>+x.toFixed(1))},setInset(r){inset=r;dirty=true},spin(v){ctl.autoRotate=!!v;ctl.autoRotateSpeed=1.1;dirty=true},shot(){renderer.render(scene,cam);return renderer.domElement.toDataURL('image/png')},canvas:renderer.domElement});Object.defineProperty(kit,'cam',{get:()=>cam});return kit}
+  resetView(){kit._viewSet=false;kit._userZoom=false},lock(v){locked=!!v;ctl.enabled=!locked},getView(){const v=cam.position.clone().sub(ctl.target);return [Math.atan2(v.x,v.z)*180/Math.PI,Math.asin(Math.max(-1,Math.min(1,v.y/v.length())))*180/Math.PI,cam===camO?1:0].map(x=>+x.toFixed(1))},setInset(r){inset=r;dirty=true},spin(v){ctl.autoRotate=!!v;ctl.autoRotateSpeed=1.1;dirty=true},shot(){renderer.render(scene,cam);return renderer.domElement.toDataURL('image/png')},canvas:renderer.domElement});Object.defineProperty(kit,'cam',{get:()=>cam});return kit}

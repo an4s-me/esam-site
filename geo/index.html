@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>مختبر الهندسة الفضائية</title>
 <meta name="description" content="مختبر تفاعلي ثلاثي الأبعاد للهندسة الفضائية: الزاوية الزوجية، المستويات المتعامدة، الإسقاط العمودي والمجسمات، مع مُنشئ حر وقياسات دقيقة.">
+<meta name="qr-src" content="./vendor/qrcode.js">
 <link rel="stylesheet" href="fonts.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}</script>
 <style>
@@ -143,7 +144,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 .ph{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #111;padding-bottom:2mm;font-size:13pt}.ph span{font-size:11pt}.pl{font-size:10.5pt;margin:3mm 0 0}
 .pq{padding:4mm 0;border-bottom:1px solid #bbb;break-inside:avoid;font-size:11pt;line-height:1.75;overflow:hidden}.pq svg{float:left;width:62mm;height:48mm;margin:0 4mm 1mm 0;direction:ltr}.pq svg line,.pq svg polygon,.pq svg polyline{vector-effect:non-scaling-stroke}.pq svg text{font-family:'STIX Two Text',serif;font-style:italic;font-weight:600}
 .pq h3{margin:0 0 1mm;font-size:12pt}.pq h3 small{font-weight:400;color:#555;font-size:9.5pt}.pq p{margin:0 0 1mm}.pq ol{margin:1mm 0;padding-inline-start:6mm}.pq em{color:#444;font-size:9.5pt}.pa{border:1px solid #111;padding:1mm 3mm;display:inline-block}
-.pw{clear:both;padding-top:2mm}.pw span{display:inline-block;margin-inline-end:8mm}.pw i{display:block;border-bottom:1px dotted #777;height:8mm}
+.pw{clear:both;padding-top:2mm}.pw>span{display:inline-block;margin-inline-end:8mm}.pw>i{display:block;border-bottom:1px dotted #777;height:8mm}
 @media print{@page{size:A4;margin:10mm}html,body{height:auto!important;overflow:visible!important;display:block!important;background:#fff!important}body>*:not(#print){display:none!important}#print{position:static;background:#fff;overflow:visible}.pbar{display:none}.page{box-shadow:none;margin:0;padding:0;max-width:none}}
 .hint{color:var(--mut);font-size:.88rem;margin:.6rem 0 0}
 
@@ -211,6 +212,31 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
  .main{display:grid;grid-template-columns:minmax(260px,44%) 1fr;min-height:0}.panel{overflow-y:auto;padding:.7rem .8rem 2rem}.stage{position:relative;top:auto;height:auto;min-height:0}
  .views{flex-wrap:nowrap;overflow-x:auto}.player button{min-height:42px;padding:0 .8rem}.say{display:none!important}
 }
+/* ── ملاحظات «تعرّف» قابلة للمس، عرض الخطوات، QR، صورة الشكل، خيارات ورقة الامتحان ── */
+.say .nt,.nts .nt{display:block;width:100%;text-align:start;font:inherit;color:inherit;border-radius:8px;padding:.16rem .4rem;pointer-events:auto;transition:background-color .2s}
+.nts li{padding:.15rem .3rem}.nts .nt{padding:.32rem .5rem}
+.nt.thm{color:var(--acc)}.nt.on{background:color-mix(in srgb,var(--acc) 16%,transparent);box-shadow:inset 0 0 0 1px var(--acc)}
+.nt:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.nt .pp{display:grid;gap:.12rem;margin-top:.3rem;font-size:.93em;font-weight:400;color:var(--tx)}
+.nt .pp .cnd{display:block;opacity:.55;padding-inline-start:.5rem;border-inline-start:2px solid transparent;transition:opacity .2s}
+.nt .pp .cnd.on{opacity:1;border-color:var(--acc)}.nt .pp .cnd.c{font-weight:600}
+.say .nt.cur{pointer-events:none;font-weight:600;border-radius:0;border-block-end:1px solid var(--line);margin-block-end:.25rem;padding-block-end:.35rem}
+.say .nt.cur small{display:block;color:var(--mut);font-weight:400;font-size:.8em}
+.ops.pk li{display:block;padding:0}.ops.pk button{display:block;width:100%;text-align:start;font:inherit;color:inherit;padding:.5rem .7rem;border-radius:var(--r)}
+.ops.pk li.cur{box-shadow:inset 0 0 0 2px var(--acc)}.ops.pk li.dim{opacity:.45}.stmt .er{color:var(--bad);font-size:.9em}
+.toast{inset-block-end:5.6rem}
+.toast.act{pointer-events:auto;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.45rem;padding:.4rem;padding-inline-start:1rem;border-radius:1.5rem}
+.toast.act button{min-height:40px;padding:0 .95rem;border-radius:999px;background:var(--acc);color:var(--acc-tx);font:inherit;font-weight:600}
+.df{list-style:none;padding:0;margin:1rem 0 1.5rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:.6rem}.df li{padding:.75rem .95rem;border-radius:var(--r);background:var(--card);font-size:.95rem;text-wrap:pretty}.df b{display:block;color:var(--acc);margin-bottom:.15rem}
+.qr{display:block;width:min(100%,420px);margin:.5rem auto;padding:0;background:#fff;border-radius:var(--r);overflow:hidden;cursor:zoom-in}
+.qr svg{display:block;width:100%;height:auto}
+.qr.big{position:fixed;inset:0;z-index:70;width:auto;margin:0;border-radius:0;display:grid;place-items:center;cursor:zoom-out}
+.qr.big svg{width:min(96vw,96vh);height:min(96vw,96vh)}
+.shot{background:#fff;border-radius:var(--r);padding:.5rem;margin:.5rem 0}.shot svg{display:block;width:100%;height:auto;max-height:58vh}
+.wsopt{display:grid;gap:.45rem;margin:.7rem 0}.wsopt label:not(.ck){display:grid;grid-template-columns:7.5rem 1fr;align-items:center;gap:.6rem}
+.wsopt label>span{color:var(--mut);font-size:.92rem}.wsopt input:not([type=checkbox]){min-height:46px;width:100%;padding:0 .7rem;border-radius:var(--r);border:1px solid var(--line);background:var(--card);color:var(--tx);font:inherit}
+#print .page+.page{margin-top:1.4rem}
+@media print{#print .page+.page{break-before:page;margin-top:0}}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation-duration:.01ms!important}}
 </style>
 </head>

@@ -1,5 +1,5 @@
 /* عامل الخدمة: يحفظ ملفات المختبر على الجهاز ليعمل بلا إنترنت. ملفات المختبر تُجلب من الشبكة أولاً، والمحفوظ يُستعمل عند انقطاعها. */
-const V='geo-v2',CORE=['./','index.html','app.js','kit.js','build.js','data.js','data2.js','m.js','fonts.css','../fonts/fonts.css','vendor/three.module.min.js','vendor/addons/controls/OrbitControls.js','vendor/addons/renderers/CSS2DRenderer.js','vendor/addons/environments/RoomEnvironment.js'];
+const V='geo-v2',CORE=['./','index.html','app.js','kit.js','build.js','data.js','data2.js','m.js','fonts.css','../fonts/fonts.css','vendor/three.module.min.js','vendor/addons/controls/OrbitControls.js','vendor/addons/renderers/CSS2DRenderer.js','vendor/addons/environments/RoomEnvironment.js','vendor/qrcode.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('geo-')&&k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==location.origin)return;
