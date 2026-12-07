@@ -9,12 +9,12 @@ const LS={get(k,d){try{const v=localStorage.getItem(NS+k);return v==null?d:JSON.
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const tx=s=>esc(s).replace(/\$([^$]+)\$ (cm[²³]?)(?![A-Za-z])/g,'$$$1 $2$$').split(/(\$[^$]+\$)/).map(p=>p[0]==='$'&&p.length>1?'<span class="mx" dir="ltr">'+p.slice(1,-1).replace(/[A-Za-zθαβφ]+/g,w=>/^(cos|sin|tan|cm|m)$/.test(w)?'<span class="up">'+w+'</span>':'<i>'+w+'</i>')+'</span>':p.replace(/⇒/g,'⇐')).join('');
 const val=(x,u='',d=2)=>'<span class="vv" dir="ltr"><b class="num">'+nf(x,d)+(u==='°'?'°':'')+'</b>'+(u&&u!=='°'?' <small>'+esc(u)+'</small>':'')+(u!=='°'&&surd(x)?' <small class="num">= '+surd(x)+'</small>':'')+'</span>';
-const parseAns=raw=>{let s=String(raw).trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٫,]/g,'.').replace(/\s+/g,'').replace(/°/g,'').replace(/cm[²³23]?$/i,'')
+const parseAns=raw=>{if(/[\d٠-٩.]\s+[\d٠-٩.]/.test(String(raw)))return NaN;let s=String(raw).trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٫,]/g,'.').replace(/\s+/g,'').replace(/°/g,'').replace(/cm[²³23]?$/i,'')
   .replace(/[×·]/g,'*').replace(/÷/g,'/').replace(/[−–]/g,'-').replace(/pi/gi,'π').replace(/²/g,'^2').replace(/³/g,'^3'),i=0;if(!s)return NaN;
  const pk=()=>s[i],num=()=>{const m=/^\d*\.?\d+/.exec(s.slice(i));if(!m)throw 0;i+=m[0].length;return +m[0]},
-  atom=()=>{const c=pk();if(c==='('){i++;const v=expr();if(pk()!==')')throw 0;i++;return v}if(c==='√'){i++;const v=atom();if(v<0)throw 0;return Math.sqrt(v)}if(c==='π'){i++;return Math.PI}if(c==='-'){i++;return -atom()}return num()},
+  atom=()=>{const c=pk();if(c==='('){i++;const v=expr();if(pk()!==')')throw 0;i++;return v}if(c==='√'){i++;const v=atom();if(v<0)throw 0;return Math.sqrt(v)}if(c==='π'){i++;return Math.PI}if(c==='-'){i++;return -pw()}return num()},
   pw=()=>{let v=atom();if(pk()==='^'){i++;v=Math.pow(v,pw())}return v},
-  term=()=>{let v=pw();for(;;){const c=pk();if(c==='*'){i++;v*=pw()}else if(c==='/'){i++;v/=pw()}else if(c!==undefined&&/[\d.(√π]/.test(c))v*=pw();else return v}},
+  term=()=>{let v=pw();for(;;){const c=pk();if(c==='*'){i++;v*=pw()}else if(c==='/'){i++;v/=pw()}else if(c!==undefined&&/[(√π]/.test(c))v*=pw();else return v}},
   expr=()=>{let v=term();for(;;){const c=pk();if(c==='+'){i++;v+=term()}else if(c==='-'){i++;v-=term()}else return v}};
  try{const v=expr();return i===s.length&&isFinite(v)?v:NaN}catch{return NaN}};
 const aParts=it=>it&&it.ans?(it.ans.parts||[it.ans]):[];
@@ -66,7 +66,7 @@ function svgFig(f,step,hi,c,T,O={}){const sel=O.sel||new Set(),LB=O.labels!==fal
  return {vb:[x0-m,y0-m,w+2*m,hh+2*m].join(' '),html:o.join('')}}
 
 /* ── بند من الفهرس ── */
-function openItem(id,push=true){const it=byId(id)||ALL[0];stopPlay();st.li=null;st.mode='item';st.it=it;st.v=defaults(it);st.step=0;st.qa={};st.qr={};st.score=0;st.mpts=[];st.view=null;st.ord=null;inkClear();{const ps=LS.get('pos',{})[it.id],d0=defaults(it);st.resume=ps&&(ps.s>0||Object.keys(d0).some(k=>ps.v&&isFinite(ps.v[k])&&ps.v[k]!==d0[k]))?ps:null}$('#bBuild').setAttribute('aria-pressed',false);
+function openItem(id,push=true){const it=byId(id)||ALL[0];stopPlay();st.li=null;st.mode='item';st.it=it;st.v=defaults(it);st.step=0;st.qa={};st.qr={};st.qm={};st.score=0;st.mpts=[];st.view=null;st.ord=null;inkClear();{const ps=LS.get('pos',{})[it.id],d0=defaults(it);st.resume=ps&&(ps.s>0||Object.keys(d0).some(k=>ps.v&&isFinite(ps.v[k])&&ps.v[k]!==d0[k]))?ps:null}$('#bBuild').setAttribute('aria-pressed',false);
  if(kit)kit.resetView();draw();renderPanel();renderStage();if(push)history.replaceState(null,'',url({i:it.id,b:null,s:null,v:null}));$('#panel').scrollTop=0}
 const url=o=>{const q=new URLSearchParams(location.search);for(const k in o)o[k]==null?q.delete(k):q.set(k,o[k]);const s=q.toString();return location.pathname+(s?'?'+s:'')+location.hash};
 function setStep(n,anim=true){const N=(st.it.steps||[]).length;n=Math.max(0,Math.min(N,n));if(n===st.step)return;
@@ -76,7 +76,7 @@ function setStep(n,anim=true){const N=(st.it.steps||[]).length;n=Math.max(0,Math
 const stepText=(s)=>typeof s.s==='function'?s.s(st.v,st.fig.P,{n:nf}):s.s;
 
 function renderPanel(){if(st.mode==='build')return renderBuilder();const it=st.it,g=typeof it.given==='function'?it.given(st.v):it.given;
- $('#panel').innerHTML=`${st.resume?`<div class="rs"><span>وقفت سابقاً عند ${st.resume.s?'الخطوة '+st.resume.s:'قيم معدّلة'}</span><button class="chip" id="rsGo">استأنف</button></div>`:''}<span class="kind">${esc(it.n)}</span>${it.ref?`<span class="ref">${esc(it.ref)}</span>`:''}<h1>${tx(it.t)}</h1><p class="stmt" id="pSay"></p>
+ $('#panel').innerHTML=`${st.resume?`<div class="rs"><span>وقفت سابقاً عند ${st.resume.s?'الخطوة '+st.resume.s:'قيم معدّلة'}</span><button class="chip" id="rsGo">استأنف</button></div>`:''}<span class="kind">${esc(it.n)}</span>${it.ref?`<span class="ref" title="${/ص \d/.test(it.ref)?'رقم الصفحة حسب الحقيبة التعليمية للفصل (جامعة ديالى). طابقه مع طبعة كتابك.':''}">${esc(it.ref)}</span>`:''}<h1>${tx(it.t)}</h1><p class="stmt" id="pSay"></p>
  ${g||it.want?`<dl class="gw">${g?`<dt>المعطيات</dt><dd id="pGiv"></dd>`:''}${it.want?`<dt>المطلوب</dt><dd>${tx(it.want)}</dd>`:''}</dl>`:''}
  <div id="pPar"></div><button class="chip" id="pReset" hidden>أعد القيم الأصلية</button>
  ${it.steps&&it.steps.length?`<h2>${it.want?'خطوات الحل':'الشرح خطوة خطوة'}<span class="sp"></span>${it.steps.length>=3?`<button class="chip" id="ordB" aria-pressed="${!!st.ord}">رتّب البرهان</button>`:''}${it.steps.some(s=>QUIZ.includes(s.why))?`<button class="chip" id="qz" aria-pressed="${st.quiz}">اختبر نفسك</button>`:''}</h2><ol class="steps" id="pSteps"></ol><div id="qSum"></div>`:''}
@@ -103,7 +103,8 @@ function renderPar(){const el=$('#pPar'),it=st.it;if(!el)return;const ks=Object.
  const rb=$('#pReset'),d0=defaults(it);if(rb)rb.hidden=!Object.keys(d0).some(k=>d0[k]!==st.v[k])}
 function renderMeas(){const el=$('#pMeas'),it=st.it;if(!el)return;const rows=(it.meas?it.meas(st.fig.P,st.v,st.fig):[]).filter(r=>(r[3]||0)<=st.step);
  $('#hMeas').hidden=!rows.length;el.innerHTML=rows.map(r=>`<li><span>${tx(r[0])}</span>${r[1]==null?'':'<span>'+val(r[1],r[2])+'</span>'}</li>`).join('')}
-function setPar(k,x){const p=st.it.par[k];x=Math.max(p.min,Math.min(p.max,Math.round(x/p.step)*p.step));st.v[k]=+x.toFixed(6);savePos();const r=document.querySelector(`input[data-p="${k}"]`);if(r&&+r.value!==st.v[k])r.value=st.v[k];draw();renderSay0();renderSteps();renderPar();renderMeas()}
+function setPar(k,x){const p=st.it.par[k];x=Math.max(p.min,Math.min(p.max,Math.round(x/p.step)*p.step));st.v[k]=+x.toFixed(6);savePos();clearAns();const r=document.querySelector(`input[data-p="${k}"]`);if(r&&+r.value!==st.v[k])r.value=st.v[k];draw();renderSay0();renderSteps();renderPar();renderMeas();renderMtool()}
+function clearAns(){document.querySelectorAll('[data-af],#aFb').forEach(e=>{e.className='fb';e.textContent=''})}
 
 /* ── المسرح: المناظير والمشغّل وأداة القياس ── */
 function renderStage(){const b=st.mode==='build',c=st.mode==='item'&&st.it.cam||[-34,20];
@@ -164,7 +165,8 @@ const sheet=(h)=>{$('#sheetIn').innerHTML=h;$('#sheet').classList.add('on');cons
 function openCat(){const dn=LS.get('done',{});sheet(`<header><h2>الفهرس</h2><span style="margin-inline-start:auto"></span><button class="tb" data-ws-open>ورقة عمل</button><button class="tb" data-close>إغلاق</button></header>
  <input class="q" id="catQ" type="search" placeholder="ابحث: مبرهنة، إسقاط، مخروط…" aria-label="ابحث في الفهرس">
  <button class="it" data-open-build><i>أداة</i><span><b>المُنشئ الحر</b>: ركّب أي وضعية وخذ قياساتها</span></button>
- ${SECS.map(s=>{const its=ALL.filter(x=>x.sec===s.id);return its.length?`<div class="sec"><h3>${esc(s.t)} <small class="num">${its.filter(x=>dn[x.id]).length} / ${its.length}</small></h3><p>${esc(s.s||'')}</p>${its.map(x=>`<button class="it${dn[x.id]?' dn':''}" data-item="${x.id}" data-q="${esc(s.t+' '+x.n+' '+x.t.replace(/\$/g,'')+' '+(x.ref||''))}" aria-current="${st.mode==='item'&&st.it===x}"><i>${esc(x.n)}</i><span>${tx(x.t)}</span></button>`).join('')}</div>`:''}).join('')}`)}
+ ${SECS.map(s=>{const its=ALL.filter(x=>x.sec===s.id);return its.length?`<div class="sec"><h3>${esc(s.t)} <small class="num">${its.filter(x=>dn[x.id]).length} / ${its.length}</small></h3><p>${esc(s.s||'')}</p>${its.map(x=>`<button class="it${dn[x.id]?' dn':''}" data-item="${x.id}" data-q="${esc(s.t+' '+x.n+' '+x.t.replace(/\$/g,'')+' '+(x.ref||''))}" aria-current="${st.mode==='item'&&st.it===x}"><i>${esc(x.n)}</i><span>${tx(x.t)}</span></button>`).join('')}</div>`:''}).join('')}
+ <p class="hint">أرقام الصفحات مأخوذة من الحقيبة التعليمية للفصل (جامعة ديالى)، وقد تختلف عن طبعة كتابك. ما كُتب عليه «إضافي من المختبر» ليس من الكتاب.</p>`)}
 function openSkins(){sheet(`<header><h2>المظهر</h2><span style="margin-inline-start:auto"></span><button class="tb" data-close>إغلاق</button></header>
  <div class="skins">${Object.entries(SKINS).map(([id,s])=>`<button class="sk" data-skin="${id}" aria-pressed="${st.skin===id}"><span class="sw" data-skin="${id}" style="background:var(--bg)">${s.t.planes.slice(0,3).map(c=>`<i style="background:${c}"></i>`).join('')}<i style="background:${s.t.hi}"></i></span><b>${s.n}</b><small>${s.d}</small></button>`).join('')}</div>
  <div class="sec"><h3>رابط نسخة مدرّس</h3><p>اكتب اسم المدرّس، والرابط يفتح المختبر باسمه وبالمظهر المختار الآن.</p>
@@ -179,13 +181,13 @@ function startPlay(){if(st.quiz)return toast('أوقف «اختبر نفسك» �
 const room=()=>st.room;
 let LSN=LS.get('lessons',[]);
 const curPos=()=>({...(st.mode==='build'?{m:'b',ops:JSON.parse(JSON.stringify(B.ops))}:{m:'i',id:st.it.id,s:st.step,v:{...st.v}}),...(kit?{c:kit.getView()}:{})});
-function lsnMerge(o){let n=0,first=-1;if(Array.isArray(o)&&o.length<300)for(const L of o)if(L&&typeof L.n==='string'&&(L.m==='i'||L.m==='b')&&!LSN.some(x=>JSON.stringify(x)===JSON.stringify(L))){LSN.push(L);if(first<0)first=LSN.length-1;n++}if(n)LS.set('lessons',LSN);return {n,first}}
+function lsnMerge(o){let n=0,first=-1;if(Array.isArray(o)&&o.length<300)for(const L of o)if(L&&typeof L.n==='string'&&(L.m==='i'||L.m==='b')){let k=LSN.findIndex(x=>JSON.stringify(x)===JSON.stringify(L));if(k<0){LSN.push(L);k=LSN.length-1;n++}if(first<0)first=k}if(n)LS.set('lessons',LSN);return {n,first}}
 function savePos(){if(st.mode!=='item')return;const p=LS.get('pos',{});p[st.it.id]={s:st.step,v:{...st.v}};LS.set('pos',p);if(st.resume){st.resume=null;const r=document.querySelector('.rs');r&&r.remove()}}
 function bCommit(){const c=JSON.stringify(B.ops);if(c===B.cur)return;B.hist.push(B.cur);if(B.hist.length>120)B.hist.shift();B.redo=[];B.cur=c;LS.set('b',B.ops)}
 function bGo(c){B.ops=JSON.parse(c);B.cur=c;LS.set('b',B.ops);B.tool=null;B.res=evalOps(B.ops);renderBuilder();draw()}
 const lsnDesc=L=>L.m==='b'?'المُنشئ الحر: '+(L.ops.length-1)+' عملية':(byId(L.id)?byId(L.id).n+' · '+byId(L.id).t.replace(/\$/g,'')+(L.s?' · الخطوة '+L.s:''):'بند محذوف');
 function openLesson(i){const L=LSN[i];if(!L)return;if(L.m==='b'){B.ops=JSON.parse(JSON.stringify(L.ops));B.tool=null;bCommit();B.res=null;openBuild()}
- else{openItem(L.id);const it=st.it;for(const k in it.par||{})if(isFinite(L.v&&L.v[k]))st.v[k]=Math.max(it.par[k].min,Math.min(it.par[k].max,+L.v[k]));st.step=Math.max(0,Math.min((it.steps||[]).length,L.s|0));draw();renderPanel();renderStage()}if(L.c&&kit)kit.view(L.c[0],L.c[1],false,!!L.c[2]);st.li=i;renderLsn()}
+ else{openItem(L.id);st.resume=null;const it=st.it;for(const k in it.par||{})if(isFinite(L.v&&L.v[k]))st.v[k]=Math.max(it.par[k].min,Math.min(it.par[k].max,+L.v[k]));st.step=Math.max(0,Math.min((it.steps||[]).length,L.s|0));draw();renderPanel();renderStage()}if(L.c&&kit)kit.view(L.c[0],L.c[1],false,!!L.c[2]);st.li=i;renderLsn()}
 function renderLsn(){const e=$('#lsn');if(!e)return;const L=st.li!=null&&LSN[st.li];e.hidden=!L;$('#stage').classList.toggle('haslsn',!!L);if(L)e.innerHTML=`<button class="chip" data-lgo="-1" ${st.li<=0?'disabled':''} aria-label="الحصة السابقة">‹</button><span><small>حصتي <span class="num">${st.li+1} / ${LSN.length}</span></small><b>${esc(L.n)}</b></span><button class="chip" data-lgo="1" ${st.li>=LSN.length-1?'disabled':''} aria-label="الحصة التالية">›</button><button class="chip" data-lx aria-label="إخفاء شريط الحصة">×</button>`}
 function openLsn(){const def=st.mode==='build'?'شكل من المُنشئ':st.it.n+' · '+st.it.t.replace(/\$/g,'');sheet(`<header><h2>حصصي</h2><span style="margin-inline-start:auto"></span><button class="tb" data-close>إغلاق</button></header>
  <p class="hint" style="margin-top:0">حضّر الموضع (البند والخطوة وقيم المنزلقات، أو شكل المُنشئ) ثم احفظه باسم. في الصف تفتحه بضغطة وتتنقل بين حصصك بالسهمين فوق الشكل.</p>
@@ -196,12 +198,12 @@ function openLsn(){const def=st.mode==='build'?'شكل من المُنشئ':st.i
  ${SWOK?`<div class="sec"><h3>العمل بلا إنترنت</h3><p>يحفظ المختبر وخطوطه على هذا الجهاز، فتفتحه في الصف حتى لو انقطعت الشبكة.</p><div class="rowb"><button class="tb" id="offGo">جهّز هذا الجهاز للعمل بلا إنترنت</button><span class="fb" id="offSt">${LS.get('off',0)?'جاهز دون اتصال':''}</span></div></div>`:''}`)}
 const WS=['ex','xp','pr','sx'],PT={ink:'#111',aux:'#555',hi:'#111',pt:'#111',planes:['#3f6fae','#b88a1c','#4f8f58','#8f559a']};
 function openWs(){const cur=st.mode==='item'?st.it.id:'';sheet(`<header><h2>ورقة عمل</h2><span style="margin-inline-start:auto"></span><button class="tb" data-close>إغلاق</button></header>
- <p class="hint" style="margin-top:0">اختر المسائل، ثم اطبع ورقة الطالب (الشكل والمعطيات والمطلوب وفراغ للحل)، ومفتاح الحل في ورقة مستقلة.</p>
+ <p class="hint" style="margin-top:0">اختر المسائل، ثم اطبع ورقة الطالب (الشكل والمعطيات والمطلوب وفراغ للحل)، ومفتاح الحل في ورقة مستقلة. البند المفتوح الآن يُطبع بقيم منزلقاته الحالية، وبقية البنود بقيمها الأصلية.</p>
  <div class="rowb"><button class="tb pri" data-wsgo="q">ورقة الطالب</button><button class="tb" data-wsgo="key">مفتاح الحل</button></div>
  ${SECS.filter(s=>WS.includes(s.id)).map(s=>`<div class="sec"><h3>${esc(s.t)} <button class="chip" data-wsall="${s.id}">الكل</button></h3>${ALL.filter(x=>x.sec===s.id).map(x=>`<label class="ck"><input type="checkbox" data-ws="${x.id}" data-sec="${s.id}" ${x.id===cur?'checked':''}><i>${esc(x.n)}</i><span>${tx(x.t)}</span></label>`).join('')}</div>`).join('')}`)}
 function showPrint(ids,key){let p=$('#print');if(!p){p=document.createElement('div');p.id='print';document.body.append(p);p.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('pp' in b.dataset)window.print();else p.remove()})}
  p.innerHTML=`<div class="pbar"><button class="tb pri" data-pp>اطبع أو احفظ PDF</button><button class="tb" data-pc>إغلاق</button></div><div class="page"><header class="ph"><b>${key?'مفتاح الحل':'ورقة عمل'} · الهندسة الفضائية · السادس العلمي</b><span>${esc(teacher?'الأستاذ '+teacher:'')}</span></header>${key?'':'<p class="pl">الاسم: .................................... الشعبة: ............ التاريخ: ..................</p>'}
- ${ids.map((id,i)=>{const it=byId(id),v=defaults(it),f=it.fig(v),N=(it.steps||[]).length,r=svgFig(f,key?N:0,new Set(),it.cam||[-34,20],PT,{tc:'#111',halo:'#fff',fs:1.5}),say=typeof it.say==='function'?it.say(v):it.say,ps=aParts(it);
+ ${ids.map((id,i)=>{const it=byId(id),v=st.mode==='item'&&st.it.id===id?{...st.v}:defaults(it),f=it.fig(v),N=(it.steps||[]).length,r=svgFig(f,key?N:0,new Set(),it.cam||[-34,20],PT,{tc:'#111',halo:'#fff',fs:1.5}),say=typeof it.say==='function'?it.say(v):it.say,ps=aParts(it);
   return `<section class="pq"><svg viewBox="${r.vb}" xmlns="http://www.w3.org/2000/svg">${r.html}</svg><h3><span class="num">${i+1}.</span> ${tx(it.t)} <small>${esc(it.n)}</small></h3><p>${tx(say||'')}</p>${it.want?`<p><b>المطلوب:</b> ${tx(it.want)}</p>`:''}
   ${key?`<ol>${(it.steps||[]).map(s=>`<li>${tx(typeof s.s==='function'?s.s(v,f.P,{n:nf}):s.s)}${s.why?` <em>(${esc(REASON[s.why])})</em>`:''}</li>`).join('')}</ol>${ps.length?`<p class="pa"><b>الجواب:</b> ${ps.map(q=>tx(q.lab)+' = <span dir="ltr">'+esc(q.show||nf(q.val(f.P,v),2))+' '+esc(q.u==='°'?'°':q.u||'')+'</span>').join(' ، ')}</p>`:''}`
    :`<div class="pw">${ps.map(q=>`<span>${tx(q.lab)} = ..................</span>`).join('')}${'<i></i>'.repeat(it.want&&!ps.length?6:4)}</div>`}</section>`}).join('')}</div>`;closeSheet();p.scrollTop=0}
@@ -213,9 +215,9 @@ function inkDraw(){const c=$('#ink');if(!c||!c.clientWidth)return;const g=c.getC
 function inkClear(){INK.st=[];inkDraw()}
 function setPen(v){INK.on=v;$('#ink').classList.toggle('on',v);$('#inkbar').hidden=!v;if(v){st.spin=false;kit&&kit.spin(false);inkSize()}renderStage()}
 {const c=$('#ink'),at=e=>{const r=c.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
- c.addEventListener('pointerdown',e=>{if(!INK.on)return;c.setPointerCapture(e.pointerId);INK.cur={c:INK.col,p:[at(e)]};INK.st.push(INK.cur);inkDraw()});
- c.addEventListener('pointermove',e=>{if(!INK.cur)return;INK.cur.p.push(at(e));inkDraw()});
- const end=()=>{INK.cur=null};c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end)}
+ c.addEventListener('pointerdown',e=>{if(!INK.on||INK.cur)return;c.setPointerCapture(e.pointerId);INK.cur={c:INK.col,p:[at(e)],id:e.pointerId};INK.st.push(INK.cur);inkDraw()});
+ c.addEventListener('pointermove',e=>{if(!INK.cur||e.pointerId!==INK.cur.id)return;INK.cur.p.push(at(e));inkDraw()});
+ const end=e=>{if(INK.cur&&e.pointerId===INK.cur.id)INK.cur=null};c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end)}
 function insetSync(){const e=$('#inset');e.hidden=!(st.inset&&kit);if(!kit)return;if(!st.inset)return kit.setInset(null);const r=e.getBoundingClientRect(),s=$('#gl').getBoundingClientRect();kit.setInset({x:r.left-s.left,y:s.bottom-r.bottom,w:r.width,h:r.height})}
 new ResizeObserver(()=>{insetSync();if(INK.on)inkSize()}).observe($('#stage'));
 const SWOK='serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&!/claude/.test(location.hostname);
@@ -226,23 +228,23 @@ async function offline(){const reg=await navigator.serviceWorker.ready,css=await
 
 /* ── الأحداث ── */
 $('#panel').addEventListener('input',e=>{const t=e.target;if(t.dataset.p)setPar(t.dataset.p,+t.value);else if(t.dataset.f){B.form[t.dataset.f]=t.type==='text'?t.value.trim():t.value}
- else if(t.dataset.op){const [i,k]=t.dataset.op.split(',');const x=parseFloat(t.value);if(isFinite(x)){B.ops[i][k]=x;LS.set('b',B.ops);B.res=evalOps(B.ops);draw();clearTimeout(B.tm);B.tm=setTimeout(()=>{bCommit();const a=document.activeElement,key=a&&a.dataset.op;renderBuilder();if(key){const n=document.querySelector(`[data-op="${key}"]`);n&&n.focus()}},350)}}});
+ else if(t.dataset.op){const [i,k]=t.dataset.op.split(',');const x=parseFloat(t.value);if(isFinite(x)){B.ops[i][k]=x;LS.set('b',B.ops);B.res=evalOps(B.ops);draw();clearTimeout(B.tm);B.tm=setTimeout(()=>{bCommit();if(st.mode!=='build')return;const a=document.activeElement,key=a&&a.dataset.op;renderBuilder();if(key){const n=document.querySelector(`[data-op="${key}"]`);n&&n.focus()}},350)}}});
 $('#panel').addEventListener('change',e=>{if(e.target.id==='tpl'&&e.target.value){const t=TEMPLATES.find(x=>x.id===e.target.value);B.ops=JSON.parse(JSON.stringify(t.ops));B.tool=null;bCommit();B.res=evalOps(B.ops);if(kit)kit.resetView();renderBuilder();draw();toast(t.s+' · «تراجع» يعيد شكلك السابق')}
  if(e.target.id==='lImp'&&e.target.files[0])e.target.files[0].text().then(x=>{const r=lsnMerge(JSON.parse(x));openLsn();toast(r.n?'أضيفت '+r.n+' حصة':'لا جديد في الملف')}).catch(()=>toast('الملف غير صالح'))});
 $('#sheet').addEventListener('change',e=>{if(e.target.id==='lImp'&&e.target.files[0])e.target.files[0].text().then(x=>{const r=lsnMerge(JSON.parse(x));openLsn();toast(r.n?'أضيفت '+r.n+' حصة':'لا جديد في الملف')}).catch(()=>toast('الملف غير صالح'))});
 $('#panel').addEventListener('click',e=>{const t=e.target.closest('button,li[data-step]');if(!t)return;const d=t.dataset;
  if(d.pd||d.pi){const k=d.pd||d.pi,p=st.it.par[k];setPar(k,st.v[k]+(d.pi?1:-1)*p.step)}
- else if(d.k){const box=t.closest('.qz'),n=+box.dataset.q,ok=d.k===st.it.steps[n-1].why;if(ok){st.qa[n]=true;st.qr[n]=box.dataset.miss?0:1;if(!box.dataset.miss)st.score++;t.classList.add('yes');toast('صحيح');setTimeout(()=>{renderSteps()},500)}else{box.dataset.miss=1;t.classList.add('no');t.disabled=true}}
- else if(t.id==='pReset'){st.v=defaults(st.it);st.parSig='';savePos();draw();renderSay0();renderSteps();renderPar();renderMeas()}
- else if(t.id==='rsGo'){const p=st.resume,it=st.it;st.resume=null;for(const k in it.par||{})if(p.v&&isFinite(p.v[k]))st.v[k]=Math.max(it.par[k].min,Math.min(it.par[k].max,+p.v[k]));st.step=Math.max(0,Math.min((it.steps||[]).length,p.s|0));draw();renderPanel();renderStage()}
- else if(t.id==='ordB'){stopPlay();if(st.ord)st.ord=null;else{const n=st.it.steps.length,pm=[...Array(n).keys()];for(let i=n-1;i>0;i--){const j=Math.random()*(i+1)|0;[pm[i],pm[j]]=[pm[j],pm[i]]}st.quiz=false;st.ord={perm:pm,done:0,miss:0};st.step=0;draw();renderStage();toast('اختر خطوات البرهان بترتيبها الصحيح')}renderPanel()}
+ else if(d.k){const box=t.closest('.qz'),n=+box.dataset.q,ok=d.k===st.it.steps[n-1].why;if(ok){st.qa[n]=true;st.qr[n]=st.qm[n]?0:1;if(!st.qm[n])st.score++;t.classList.add('yes');toast('صحيح');setTimeout(()=>{renderSteps()},500)}else{st.qm[n]=1;t.classList.add('no');t.disabled=true}}
+ else if(t.id==='pReset'){st.v=defaults(st.it);st.parSig='';savePos();clearAns();draw();renderSay0();renderSteps();renderPar();renderMeas();renderMtool()}
+ else if(t.id==='rsGo'){if(st.quiz||st.ord)return;const p=st.resume,it=st.it;st.resume=null;for(const k in it.par||{})if(p.v&&isFinite(p.v[k]))st.v[k]=Math.max(it.par[k].min,Math.min(it.par[k].max,+p.v[k]));st.step=Math.max(0,Math.min((it.steps||[]).length,p.s|0));draw();renderPanel();renderStage()}
+ else if(t.id==='ordB'){stopPlay();st.resume=null;if(st.ord)st.ord=null;else{const n=st.it.steps.length,pm=[...Array(n).keys()];for(let i=n-1;i>0;i--){const j=Math.random()*(i+1)|0;[pm[i],pm[j]]=[pm[j],pm[i]]}st.quiz=false;st.ord={perm:pm,done:0,miss:0};st.step=0;draw();renderStage();toast('اختر خطوات البرهان بترتيبها الصحيح')}renderPanel()}
  else if(d.ord!=null){const o=st.ord,i=+d.ord;if(i===o.done){o.done++;o.go=1;setStep(o.done);o.go=0;renderSteps()}else{o.miss++;t.classList.add('no');t.disabled=true}}
  else if(t.id==='lnk'){const u=location.origin+location.pathname+'?i='+st.it.id+'&s='+st.step+(Object.keys(st.v).length?'&v='+enc(st.v):'')+'&skin='+st.skin+(teacher?'&n='+encodeURIComponent(teacher):'')+(Q.get('t')?'&t='+encodeURIComponent(Q.get('t')):'')+(st.room?'&room=1':'');(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('نُسخ الرابط: يفتح على هذا البند والخطوة والقيم'),()=>{prompt('انسخ الرابط',u)})}
- else if(t.id==='qz'){st.quiz=!st.quiz;st.qa={};st.qr={};st.score=0;t.setAttribute('aria-pressed',st.quiz);if(st.quiz){setStep(0,false);toast('اختر سبب كل خطوة قبل أن تنتقل')}renderSteps()}
+ else if(t.id==='qz'){st.ord=null;st.resume=null;st.quiz=!st.quiz;st.qa={};st.qr={};st.qm={};st.score=0;t.setAttribute('aria-pressed',st.quiz);if(st.quiz){setStep(0,false);toast('اختر سبب كل خطوة قبل أن تنتقل')}renderPanel()}
  else if(d.step)setStep(+d.step,true)
  else if(t.id==='aGo'){const ps=aParts(st.it);let okN=0,bad=0,inv=0;ps.forEach((p,i)=>{const inp=document.querySelector(`[data-ai="${i}"]`),f=document.querySelector(`[data-af="${i}"]`),x=parseAns(inp.value),a=p.val(st.fig.P,st.v);if(!inp.value.trim()){f.className='fb';f.textContent='';return}
    if(!isFinite(x)){f.className='fb no';f.textContent='؟';inv++}else if(Math.abs(x-a)<=(p.tol||.05)){f.className='fb ok';f.textContent='✓';okN++}else{f.className='fb no';f.textContent='✗';bad++}});
-  const fb=$('#aFb');fb.className='fb '+(okN===ps.length?'ok':'no');fb.textContent=okN===ps.length?(ps.length>1?'كل المطلوب صحيح':'صحيح'):inv?'اكتب عدداً فقط، مثل 10.39 أو 6√3 أو 45/2 أو 500π':bad?'ليس بعد. تابع الخطوات ثم أعد الحساب.':ps.length>1?`أجبت ${okN} من ${ps.length}`:'اكتب جوابك';if(okN===ps.length)markDone()}
+  const fb=$('#aFb');fb.className='fb '+(okN===ps.length?'ok':'no');fb.textContent=okN===ps.length?(ps.length>1?'كل المطلوب صحيح':'صحيح'):inv?'اكتب عدداً فقط، مثل 10.39 أو 6√3 أو 45/2 أو 2π':bad?'ليس بعد. تابع الخطوات ثم أعد الحساب.':ps.length>1?`أجبت ${okN} من ${ps.length}`:'اكتب جوابك';if(okN===ps.length)markDone()}
  else if(d.ins){const i=document.querySelector(`[data-ai="${st.aFi||0}"]`);if(i){i.value+=d.ins;i.focus()}}
  else if(d.grp){B.grp=d.grp;B.tool=null;renderBuilder();draw()}else if(d.tool)selTool(B.tool&&B.tool.t===d.tool?null:d.tool)
  else if(d.slot){B.slot=d.slot;renderBuilder()}else if(d.pt)pick(d.pt)
@@ -291,7 +293,7 @@ if(location.hash.startsWith('#b=')){try{const o=dec(location.hash.slice(3));if(A
 try{kit=makeKit($('#gl'));kit.setTheme(SKINS[st.skin].t);kit.onPick=pick;$('#boot').remove()}catch(err){kit=null;$('#gl').innerHTML='<svg id="fb" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="رسم مبسّط للشكل"></svg><p class="fbn">هذا الجهاز لا يشغّل العرض ثلاثي الأبعاد، فعُرض الشكل برسم مبسّط ثابت. الخطوات والقياسات تعمل كاملة.</p>';$('#gl').addEventListener('click',e=>{const n=e.target.dataset&&e.target.dataset.n;if(n)pick(n)});console.warn('WebGL unavailable',err)}
 if(Q.get('b')==='1'||location.hash.startsWith('#b='))openBuild();else{openItem(Q.get('i')||LS.get('last','d1'),false);
  if(Q.get('v'))try{const o=dec(Q.get('v'));for(const k in st.it.par||{})if(isFinite(o[k]))st.v[k]=Math.max(st.it.par[k].min,Math.min(st.it.par[k].max,+o[k]))}catch{}
- if(Q.get('v')||Q.get('s')){st.step=Math.max(0,Math.min((st.it.steps||[]).length,parseInt(Q.get('s'))||0));draw();renderPanel();renderStage()}}
+ if(Q.get('v')||Q.get('s')){st.resume=null;st.step=Math.max(0,Math.min((st.it.steps||[]).length,parseInt(Q.get('s'))||0));draw();renderPanel();renderStage()}}
 if(Q.get('room')==='1')setRoom(true);
 if(Q.get('demo')==='1')showDemo();
 B.cur=B.start=JSON.stringify(B.ops);if(hw>=0)openLesson(hw);
