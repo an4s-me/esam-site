@@ -181,7 +181,7 @@ export const ITEMS=[
 {id:'pl',sec:'thm',n:'مبرهنة',t:'طول المسقط = طول القطعة × جيب تمام زاوية الميل',
  say:'طول مسقط قطعة مستقيم على مستوٍ يساوي طول القطعة مضروباً في جيب تمام زاوية ميلها على المستوي: $A′B′ = AB · cos θ$.',
  given:['$A′B′$ مسقط $AB$ على $(X)$','$θ$ زاوية ميل $AB$ على $(X)$'],want:'$A′B′ = AB · cos θ$',
- par:{p:{v:1.2,min:.5,max:3,step:.1,lab:'بُعد $A$ عن المستوي'},q:{v:3.6,min:1,max:4.6,step:.1,lab:'بُعد $B$ عن المستوي'}},cam:[-22,18],
+ par:{p:{v:1.2,min:.5,max:3,step:.1,lab:'بُعد $A$ عن المستوي'},q:{v:3.6,min:3.2,max:4.6,step:.1,lab:'بُعد $B$ عن المستوي'}},cam:[-22,18],
  fig(v){const A1=[-2.3,0,.5],B1=[2.4,0,-.6],A=add(A1,[0,v.p,0]),B=add(B1,[0,v.q,0]),C=add(B1,[0,v.p,0]);
   return {P:{A,B,"A′":A1,"B′":B1,C},pt:{"A′":{at:1},"B′":{at:1},C:{at:3}},
    els:[pl('X',[0,0,0],[4.5,0,0],[0,0,2.7],0),sg('A','B',{w:1.3}),sg('A',"A′",{at:1,c:'aux'}),sg('B',"B′",{at:1,c:'aux'}),sg("A′","B′",{at:1,c:'hi'}),ra("A′",'A',"B′",{at:1}),ra("B′",'B',"A′",{at:1}),
@@ -226,8 +226,8 @@ export const ITEMS=[
  chk:P=>({'AF⊥ABC':isPerp(P.A,P.F,P.A,P.B)&&isPerp(P.A,P.F,P.A,P.C),'BE⊥AC':isPerp(P.B,P.E,P.A,P.C),'BD⊥CF':isPerp(P.B,P.D,P.C,P.F),'BE⊥(CAF)':near(angLP(sub(P.E,P.B),normal(P.C,P.A,P.F)),90,1e-4),'ED⊥CF':isPerp(P.E,P.D,P.C,P.F)})},
 
 {id:'e3',sec:'ex',n:'مثال 3',t:'مسقطا ضلعي زاوية قائمة أحدهما يوازي المستوي',
- say:'إذا وازى أحد ضلعي زاوية قائمة مستوياً معلوماً فإن مسقطي ضلعيها على ذلك المستوي متعامدان.',
- given:['$m∠ABC = 90°$','$AB ∥ (X)$','$A′B′$ و $B′C′$ مسقطا $AB$ و $BC$ على $(X)$'],want:'$A′B′ ⊥ B′C′$',
+ say:'إذا وازى أحد ضلعي زاوية قائمة مستوياً معلوماً، ولم يكن ضلعها الآخر عمودياً عليه، فإن مسقطي ضلعيها على ذلك المستوي متعامدان.',
+ given:['$m∠ABC = 90°$','$AB ∥ (X)$','$BC$ غير عمودي على $(X)$','$A′B′$ و $B′C′$ مسقطا $AB$ و $BC$ على $(X)$'],want:'$A′B′ ⊥ B′C′$',
  par:{b:{v:32,min:-20,max:65,step:1,u:'°',lab:'ميل الضلع $BC$'},h:{v:2.4,min:1.6,max:3.4,step:.1,lab:'ارتفاع $AB$ عن المستوي'}},cam:[-34,22],
  fig(v){const b=v.b*D2R,B=[-1.6,v.h,-1],A=add(B,[4.4,0,0]),C=add(B,[0,3.6*Math.sin(b),3.6*Math.cos(b)]),f=p=>[p[0],0,p[2]];
   return {P:{A,B,C,"A′":f(A),"B′":f(B),"C′":f(C)},pt:{"A′":{at:1},"B′":{at:1},"C′":{at:1}},
@@ -245,7 +245,7 @@ export const ITEMS=[
 {id:'e4',sec:'ex',n:'مثال 4',t:'طول المسقط وزاوية الميل من بُعدَي الطرفين',
  say:(v)=>`قطعة مستقيم $AB$ طولها $${v.L}$ cm. يبعد طرفها $A$ عن المستوي $(X)$ بمقدار $${v.p}$ cm ويبعد $B$ عنه $${v.q}$ cm، وهما في جهة واحدة منه. جد طول مسقطها على $(X)$ وقياس زاوية ميلها عليه.`,
  given:(v)=>[`$AB = ${v.L}$ cm`,`$AA′ = ${v.p}$ cm ، $BB′ = ${v.q}$ cm`,'$AA′ ⊥ (X)$ ، $BB′ ⊥ (X)$'],want:'طول $A′B′$ وقياس زاوية الميل $θ$',
- par:{L:{v:12,min:8,max:14,step:1,u:'cm',lab:'$AB$'},p:{v:2,min:1,max:4,step:.5,u:'cm',lab:'$AA′$'},q:{v:8,min:5,max:9,step:.5,u:'cm',lab:'$BB′$'}},cam:[-20,16],
+ par:{L:{v:12,min:9,max:14,step:1,u:'cm',lab:'$AB$'},p:{v:2,min:1,max:4,step:.5,u:'cm',lab:'$AA′$'},q:{v:8,min:5,max:9,step:.5,u:'cm',lab:'$BB′$'}},cam:[-20,16],
  fig(v){const w=Math.sqrt(v.L*v.L-(v.q-v.p)**2),hd=norm([1,0,-.28]),A1=[0,0,0],B1=mul(hd,w),A=[0,v.p,0],B=add(B1,[0,v.q,0]),C=add(B1,[0,v.p,0]);
   return {P:{A,B,"A′":A1,"B′":B1,C},pt:{C:{at:2}},
    els:[pl('X',add(mul(hd,w/2),[0,0,0]),mul(hd,w/2+2.6),[0,0,4.2],0),sg('A','B',{w:1.3}),sg('A',"A′"),sg('B',"B′"),ra("A′",'A',"B′"),ra("B′",'B',"A′"),dm('A','B',v.L+' cm'),dm('A',"A′",v.p+' cm'),dm('B',"B′",v.q+' cm',{side:1}),
@@ -424,7 +424,7 @@ export const ITEMS=[
 {id:'p5',sec:'pr',n:'تمرين 4',t:'زاوية الميل أصغر زاوية بين المائل ومستقيمات المستوي',
  say:'برهن أن قياس زاوية الميل بين المائل ومسقطه أصغر من قياس الزاوية بين المائل وأي مستقيم آخر في المستوي مرسوم من أثره.',
  given:['$AB$ مائل على $(X)$ أثره $B$','$AD ⊥ (X)$ ، $BD$ مسقط $AB$','$BE ⊂ (X)$ مستقيم آخر يمر بـ $B$'],want:'$m∠ABD < m∠ABE$',
- par:{ps:{v:55,min:8,max:150,step:1,u:'°',lab:'دوّر $BE$ حول $B$'},h:{v:3,min:1.5,max:4,step:.1,lab:'$AD$'}},cam:[-14,26],
+ par:{ps:{v:55,min:8,max:88,step:1,u:'°',lab:'دوّر $BE$ حول $B$'},h:{v:3,min:1.5,max:4,step:.1,lab:'$AD$'}},cam:[-14,26],
  fig(v){const B=[-2.4,0,.7],D=[1.3,0,-.2],A=add(D,[0,v.h,0]),E=add(B,rot(sub(D,B),Y,-v.ps));
   return {P:{A,B,D,E},pt:{E:{at:1}},
    els:[pl('X',[0,0,.6],[5,0,0],[0,0,4.3],0),sg('A','B',{w:1.3}),sg('A','D',{c:'aux'}),ra('D','A','B'),sg('B','D'),an('B','A','D','#',{r:1.1,c:'hi'}),

@@ -16,7 +16,7 @@ export function makeKit(host){
  renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  const lab=new CSS2DRenderer();lab.domElement.className='gl-labels';
  host.append(renderer.domElement,lab.domElement);
- const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,1,.1,200),ctl=new OrbitControls(cam,renderer.domElement);
+ const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,1,.5,900),ctl=new OrbitControls(cam,renderer.domElement);
  ctl.enableDamping=true;ctl.dampingFactor=.09;ctl.enablePan=false;ctl.minDistance=7;ctl.maxDistance=60;ctl.rotateSpeed=.75;ctl.zoomSpeed=.8;
  const pm=new THREE.PMREMGenerator(renderer),env=pm.fromScene(new RoomEnvironment(),.04).texture;
  const hemi=new THREE.HemisphereLight(0xffffff,0x334455,.9),key=new THREE.DirectionalLight(0xffffff,2.2),rim=new THREE.DirectionalLight(0xffffff,.7);
@@ -99,10 +99,11 @@ export function makeKit(host){
 
  /* ── الكاميرا ── */
  function dist(){const vf=cam.fov*Math.PI/360,hf=Math.atan(Math.tan(vf)*cam.aspect);return fitR/Math.sin(Math.min(vf,hf))*1.02}
- function view(az,el,tw=true){const a=az*Math.PI/180,e=el*Math.PI/180,d=dist(),t=V(0,tH*.42,0),to=V(t.x+d*Math.cos(e)*Math.sin(a),t.y+d*Math.sin(e),t.z+d*Math.cos(e)*Math.cos(a));
-  if(!tw){cam.position.copy(to);ctl.target.copy(t);ctl.update();dirty=true;return}
-  const from=cam.position.clone().sub(t),sf=new THREE.Spherical().setFromVector3(from),st=new THREE.Spherical().setFromVector3(to.clone().sub(t));let dth=st.theta-sf.theta;while(dth>Math.PI)dth-=2*Math.PI;while(dth<-Math.PI)dth+=2*Math.PI;
-  tween={t0:performance.now(),dur:650,f:k=>{const s=new THREE.Spherical(sf.radius+(st.radius-sf.radius)*k,sf.phi+(st.phi-sf.phi)*k,sf.theta+dth*k);cam.position.setFromSpherical(s).add(t);cam.lookAt(t)}}}
+ function view(az,el,tw=true,ortho=false){const a=az*Math.PI/180,e=Math.min(el,89.9)*Math.PI/180,t=V(0,tH*.42,0),f1=ortho?4:30,dir=V(Math.cos(e)*Math.sin(a),Math.sin(e),Math.cos(e)*Math.cos(a));kit._userZoom=false;
+  const fin=()=>{const d=dist();ctl.minDistance=d*.45;ctl.maxDistance=d*2.2};
+  if(!tw){cam.fov=f1;cam.updateProjectionMatrix();cam.position.copy(t).addScaledVector(dir,dist());ctl.target.copy(t);fin();ctl.update();dirty=true;return}
+  const f0=cam.fov,sf=new THREE.Spherical().setFromVector3(cam.position.clone().sub(t)),st=new THREE.Spherical().setFromVector3(dir);let dth=st.theta-sf.theta;while(dth>Math.PI)dth-=2*Math.PI;while(dth<-Math.PI)dth+=2*Math.PI;
+  tween={t0:performance.now(),dur:700,f:k=>{cam.fov=f0+(f1-f0)*k;cam.updateProjectionMatrix();cam.position.setFromSpherical(new THREE.Spherical(dist(),sf.phi+(st.phi-sf.phi)*k,sf.theta+dth*k)).add(t);cam.lookAt(t);if(k>=1)fin()}}}
  function resize(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);lab.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();
   const d=dist(),t=ctl.target,v=cam.position.clone().sub(t);if(v.lengthSq()>0&&!kit._userZoom)cam.position.copy(t).addScaledVector(v.normalize(),d);ctl.minDistance=d*.45;ctl.maxDistance=d*2.2;dirty=true}
  new ResizeObserver(resize).observe(host);
@@ -111,8 +112,10 @@ export function makeKit(host){
 
  /* ── اللمس: نقرة قصيرة = اختيار نقطة ── */
  let dn=null;const ray=new THREE.Raycaster(),el=renderer.domElement;
- el.addEventListener('pointerdown',e=>{dn={x:e.clientX,y:e.clientY,t:performance.now()}});
- el.addEventListener('pointerup',e=>{if(!dn||Math.hypot(e.clientX-dn.x,e.clientY-dn.y)>8||performance.now()-dn.t>600){dn=null;return}dn=null;if(!kit.onPick)return;
+ const ids=new Set(); /* إصبع ثانٍ يلغي النقرة: نهاية التكبير بإصبعين لا تُحسب اختياراً */
+ el.addEventListener('pointerdown',e=>{if(e.isPrimary)ids.clear();ids.add(e.pointerId);dn=ids.size===1?{x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId}:null});
+ el.addEventListener('pointercancel',e=>{ids.delete(e.pointerId);dn=null});
+ el.addEventListener('pointerup',e=>{ids.delete(e.pointerId);if(!dn||e.pointerId!==dn.id||ids.size||Math.hypot(e.clientX-dn.x,e.clientY-dn.y)>8||performance.now()-dn.t>600){if(!ids.size)dn=null;return}dn=null;if(!kit.onPick)return;
   const r=el.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1),cam);
   let best=null,bd=1e9;for(const h of hits){const d=ray.ray.distanceToPoint(h.position);if(d<.42*(room?1.3:1)&&d<bd){bd=d;best=h.userData.name}}if(best)kit.onPick(best)});
 
@@ -123,4 +126,4 @@ export function makeKit(host){
  requestAnimationFrame(loop);
 
  return Object.assign(kit,{show,setTheme,view,resize,setRoom(v){room=v;if(cur)show(cur.fig,{...cur.o,anim:false,keepView:true})},setLabels(v){showLab=v;if(cur)show(cur.fig,{...cur.o,anim:false,keepView:true})},
-  resetView(){kit._viewSet=false;kit._userZoom=false},shot(){renderer.render(scene,cam);return renderer.domElement.toDataURL('image/png')},get scale(){return S},canvas:renderer.domElement})}
+  resetView(){kit._viewSet=false;kit._userZoom=false},shot(){renderer.render(scene,cam);return renderer.domElement.toDataURL('image/png')},get scale(){return S},canvas:renderer.domElement,cam})}
