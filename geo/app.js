@@ -41,6 +41,8 @@ let kit=null;
 function setSkin(id,save=true){if(!SKINS[id])id='layl';st.skin=id;document.documentElement.dataset.skin=id;if(kit)kit.setTheme(SKINS[id].t);if(save)LS.set('skin',id)}
 function setRoom(v){setTimeout(()=>{insetSync();if(INK.on)inkSize()},80);st.room=v;document.documentElement.classList.toggle('room',v);$('#bRoom').setAttribute('aria-pressed',v);if(kit){kit.setRoom(v);setTimeout(()=>kit.resize(),30)}renderSay()}
 const teacher=(Q.get('n')||'').slice(0,40);
+/* وضع برنامج ويندوز: الصفحة تُحمَّل من ملفات البرنامج (app://)، والروابط ورموز QR التي تُشارَك تشير إلى الموقع العام */
+const APP=window.labApp||null,PUB=(document.querySelector('meta[name="pub-url"]')||{}).content||'',LOCK=Q.get('lock')==='1';
 if(teacher){$('#bSub').textContent='الأستاذ '+teacher;document.title='مختبر الهندسة الفضائية · '+teacher}
 
 /* ── الرسم ── */
@@ -173,7 +175,7 @@ const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g
 
 /* ── النوافذ: الفهرس، المظاهر، العرض التسويقي ── */
 const sheet=(h)=>{$('#sheetIn').innerHTML=h;$('#sheet').classList.add('on');const b=$('#sheetIn button');b&&b.focus()},closeSheet=()=>$('#sheet').classList.remove('on');
-const tq=()=>(teacher?'&n='+encodeURIComponent(teacher):'')+(Q.get('t')?'&t='+encodeURIComponent(Q.get('t')):''),base=()=>location.origin+location.pathname,
+const tq=()=>(teacher?'&n='+encodeURIComponent(teacher):'')+(Q.get('t')?'&t='+encodeURIComponent(Q.get('t')):''),base=()=>APP&&PUB?PUB:location.origin+location.pathname,
  posUrl=()=>base()+'?i='+st.it.id+'&s='+st.step+(Object.keys(st.v).length?'&v='+enc(st.v):'')+'&skin='+st.skin+tq()+(st.room?'&room=1':''),
  shapeUrl=()=>base()+'?b=1'+(B.upto!=null?'&p='+B.upto:'')+'&skin='+st.skin+tq()+'#b='+enc(B.ops),
  lsnUrl=list=>base()+'?skin='+st.skin+tq()+'#L='+enc(list),
@@ -208,12 +210,15 @@ function openCat(){const dn=LS.get('done',{});sheet(`<header><h2>الفهرس</h
  ${SECS.map(s=>{const its=ALL.filter(x=>x.sec===s.id);return its.length?`<div class="sec"><h3>${esc(s.t)} <small class="num">${its.filter(x=>dn[x.id]).length} / ${its.length}</small></h3><p>${esc(s.s||'')}</p>${its.map(x=>`<button class="it${dn[x.id]?' dn':''}" data-item="${x.id}" data-q="${esc(s.t+' '+x.n+' '+x.t.replace(/\$/g,'')+' '+(x.ref||''))}" aria-current="${st.mode==='item'&&st.it===x}"><i>${esc(x.n)}</i><span>${tx(x.t)}</span></button>`).join('')}</div>`:''}).join('')}
  <p class="hint">أرقام الصفحات مأخوذة من الحقيبة التعليمية للفصل (جامعة ديالى)، وقد تختلف عن طبعة كتابك. ما كُتب عليه «إضافي من المختبر» ليس من الكتاب.</p>`)}
 function openSkins(){sheet(`<header><h2>المظهر</h2><span style="margin-inline-start:auto"></span><button class="tb" data-close>إغلاق</button></header>
- <div class="skins">${Object.entries(SKINS).map(([id,s])=>`<button class="sk" data-skin="${id}" aria-pressed="${st.skin===id}"><span class="sw" data-skin="${id}" style="background:var(--bg)">${s.t.planes.slice(0,3).map(c=>`<i style="background:${c}"></i>`).join('')}<i style="background:${s.t.hi}"></i></span><b>${s.n}</b><small>${s.d}</small></button>`).join('')}</div>
- <div class="sec"><h3>رابط نسخة مدرّس</h3><p>اكتب اسم المدرّس، والرابط يفتح المختبر باسمه وبالمظهر المختار الآن.</p>
- <div class="ans"><input id="tName" placeholder="اسم المدرّس" style="direction:rtl" value="${esc(teacher)}"><button class="tb pri" id="tCopy">انسخ الرابط</button></div><p class="hint" id="tUrl" dir="ltr" style="word-break:break-all"></p></div>`)}
+ ${LOCK?`<p class="hint" style="margin-top:0">هذه النسخة بمظهر «${esc(SKINS[st.skin].n)}».</p>`:`<div class="skins">${Object.entries(SKINS).map(([id,s])=>`<button class="sk" data-skin="${id}" aria-pressed="${st.skin===id}"><span class="sw" data-skin="${id}" style="background:var(--bg)">${s.t.planes.slice(0,3).map(c=>`<i style="background:${c}"></i>`).join('')}<i style="background:${s.t.hi}"></i></span><b>${s.n}</b><small>${s.d}</small></button>`).join('')}</div>`}
+ ${APP?`${APP.info.lockName?'':`<div class="sec"><h3>اسم المدرّس على هذا البرنامج</h3><p>يظهر الاسم في رأس المختبر وعلى أوراق العمل والامتحان.</p>
+ <div class="ans"><input id="tName" placeholder="اسم المدرّس" style="direction:rtl" maxlength="40" value="${esc(teacher)}"><button class="tb pri" id="tSave">احفظ الاسم</button></div></div>`}
+ <p class="hint">برنامج ويندوز، الإصدار <span class="num">${esc(APP.info.version)}</span>. يعمل بلا إنترنت. الروابط ورموز QR التي ينتجها تفتح الموقع: <span dir="ltr">${esc(PUB)}</span></p>`
+ :`<div class="sec"><h3>رابط نسخة مدرّس</h3><p>اكتب اسم المدرّس، والرابط يفتح المختبر باسمه وبالمظهر المختار الآن.</p>
+ <div class="ans"><input id="tName" placeholder="اسم المدرّس" style="direction:rtl" value="${esc(teacher)}"><button class="tb pri" id="tCopy">انسخ الرابط</button></div><p class="hint" id="tUrl" dir="ltr" style="word-break:break-all"></p></div>`}`)}
 function showDemo(){const d=document.createElement('div');d.className='demo';d.innerHTML=`<h1>مختبر الهندسة الفضائية</h1><p>مختبر واحد بستة مظاهر. كل مدرّس يأخذ رابطاً باسمه وبالمظهر الذي يختاره، والمحتوى نفسه: ${ALL.length} بنداً من الفصل السادس ومُنشئ حر بقياسات دقيقة.</p>
  <ul class="df"><li><b>يشرح</b>${ALL.length} بنداً بخطواتها وأسبابها، تُكشف واحدة واحدة على السبورة.</li><li><b>يركّب</b>يبني أي وضعية بإصبعه، والبرنامج يتعرّف على الزوايا والمبرهنات، ثم يعرض الإنشاء خطوة خطوة.</li><li><b>يمتحن</b>ورقة امتحان بنموذجين A و B بأعداد مختلفة، مع الدرجات ومفتاح الحل.</li><li><b>يوزّع الواجب</b>رمز QR يمسحه الطلاب فيفتح المسألة بالقيم التي حدّدها.</li><li><b>يجهّز ملزمته</b>صورة أي شكل بزاوية النظر التي يريدها، PNG أو SVG.</li><li><b>بلا إنترنت</b>يعمل في الصف بعد أول فتح حتى لو انقطعت الشبكة.</li></ul>
- <div class="dgrid">${Object.entries(SKINS).map(([id,s])=>`<article class="dc"><img src="img/sk-${id}.webp" alt="مظهر ${s.n}" loading="lazy"><div><b>${s.n}</b><p>${s.d}</p><a href="?skin=${id}&n=${encodeURIComponent('اسم المدرّس')}">افتح هذا المظهر</a></div></article>`).join('')}</div>${/\/geo\//.test(location.pathname)&&!/claude/.test(location.hostname)?'<p style="margin-top:1.5rem"><a href="../?demo=1" style="color:var(--acc)">مختبر الفيزياء: واجهاته الثماني</a></p>':''}`;document.body.append(d)}
+ <div class="dgrid">${Object.entries(SKINS).map(([id,s])=>`<article class="dc"><img src="img/sk-${id}.webp" alt="مظهر ${s.n}" loading="lazy"><div><b>${s.n}</b><p>${s.d}</p><a href="?skin=${id}&n=${encodeURIComponent('اسم المدرّس')}">افتح هذا المظهر</a></div></article>`).join('')}</div>${/^https?:/.test(location.protocol)&&/\/geo\//.test(location.pathname)&&!/claude/.test(location.hostname)?'<p style="margin-top:1.5rem"><a href="../?demo=1" style="color:var(--acc)">مختبر الفيزياء: واجهاته الثماني</a></p>':''}`;document.body.append(d)}
 
 /* ── الإنجاز، التشغيل التلقائي، الحصص المحفوظة، ورقة العمل ── */
 function markDone(){if(st.mode!=='item')return;const d=LS.get('done',{});if(!d[st.it.id]){d[st.it.id]=1;LS.set('done',d)}}
@@ -251,9 +256,10 @@ function variant(it){const d=defaults(it),ks=Object.keys(it.par||{}).filter(k=>i
  for(let tr=0;tr<16;tr++){const v={...d};for(const k of ks){const q=it.par[k],n=Math.round((q.max-q.min)/q.step),c=[];for(let j=0;j<=n;j++){const x=+(q.min+j*q.step).toFixed(6);if(Math.abs(x-q.v)>1e-9)c.push(x)}if(c.length)v[k]=c[Math.floor(rnd()*c.length)]}
   try{const f=it.fig(v);if(Object.values(f.P).every(q=>q.every(isFinite))&&(!it.chk||Object.values(it.chk(f.P,v,f)).every(Boolean)))return v}catch{}}
  return d}
-function showPrint(ids,key,O={}){let p=$('#print');if(!p){p=document.createElement('div');p.id='print';document.body.append(p);p.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('pp' in b.dataset)window.print();else p.remove()})}
+function showPrint(ids,key,O={}){let p=$('#print');if(!p){p=document.createElement('div');p.id='print';document.body.append(p);p.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('pp' in b.dataset)window.print();else if('pdf' in b.dataset)APP.savePdf(p.dataset.name||'waraqa').then(f=>f&&toast('حُفظ الملف: '+f),()=>toast('تعذّر حفظ الملف'));else p.remove()})}
  const title=O.title||'ورقة عمل',tot=O.marks||0,n=ids.length,per=Math.floor(tot/n),ext=tot-per*n,models=O.ab?['A','B']:[''];
- p.innerHTML=`<div class="pbar"><button class="tb pri" data-pp>اطبع أو احفظ PDF</button><button class="tb" data-pc>إغلاق</button></div>`+models.map(M=>{const list=M==='B'&&n>1?[...ids.slice(1),ids[0]]:ids;
+ p.dataset.name=(key?'مفتاح الحل - ':'')+title;
+ p.innerHTML=`<div class="pbar">${APP?'<button class="tb pri" data-pdf>احفظ PDF</button><button class="tb" data-pp>اطبع</button>':'<button class="tb pri" data-pp>اطبع أو احفظ PDF</button>'}<button class="tb" data-pc>إغلاق</button></div>`+models.map(M=>{const list=M==='B'&&n>1?[...ids.slice(1),ids[0]]:ids;
   return `<div class="page"><header class="ph"><b>${key?'مفتاح الحل · ':''}${esc(title)}${M?' · نموذج '+M:''} · الهندسة الفضائية · السادس العلمي</b><span>${esc(teacher?'الأستاذ '+teacher:'')}</span></header>${key?'':`<p class="pl">الاسم: .................................... الشعبة: ............ التاريخ: ..................${tot?` الدرجة: ........ / <span class="num">${tot}</span>`:''}</p>`}
  ${list.map((id,i)=>{const it=byId(id),v=M==='B'?variant(it):st.mode==='item'&&st.it.id===id?{...st.v}:defaults(it),f=it.fig(v),N=(it.steps||[]).length,r=svgFig(f,key?N:0,new Set(),it.cam||[-34,20],PT,{tc:'#111',halo:'#fff',fs:1.5}),say=typeof it.say==='function'?it.say(v):it.say,ps=aParts(it),mk=tot?per+(i<ext?1:0):0;
   return `<section class="pq"><svg viewBox="${r.vb}" xmlns="http://www.w3.org/2000/svg">${r.html}</svg><h3><span class="num">${i+1}.</span> ${tx(it.t)} <small>${esc(it.n)}${mk?` · (${mk} ${mk>10||mk<3?'درجة':'درجات'})`:''}</small></h3><p>${tx(say||'')}</p>${it.want?`<p><b>المطلوب:</b> ${tx(it.want)}</p>`:''}
@@ -425,12 +431,13 @@ $('#sheet').addEventListener('click',e=>{const t=e.target.closest('button');if(e
  else if(t.id==='shSvg'){dl(new Blob([st.shot],{type:'image/svg+xml'}),shotName()+'.svg');toast('نُزّل الرسم المتجهي')}
  else if(t.id==='shCopy')svgPng(st.shot,1600).then(b=>navigator.clipboard.write([new ClipboardItem({'image/png':b})])).then(()=>toast('نُسخت الصورة: الصقها في ملفك'),()=>toast('النسخ غير متاح هنا: نزّل PNG'))
  else if(d.skin){setSkin(d.skin);document.querySelectorAll('.sk').forEach(b=>b.setAttribute('aria-pressed',b.dataset.skin===d.skin))}
- else if(t.id==='tCopy'){const n=$('#tName').value.trim(),u=location.origin+location.pathname+'?skin='+st.skin+(n?'&n='+encodeURIComponent(n)+'&t='+encodeURIComponent(n.replace(/\s+/g,'-')):'');$('#tUrl').textContent=u;navigator.clipboard&&navigator.clipboard.writeText(u).then(()=>toast('نُسخ الرابط'),()=>{})}});
+ else if(t.id==='tSave'){APP&&APP.setTeacher($('#tName').value.trim().slice(0,40))}
+ else if(t.id==='tCopy'){const n=$('#tName').value.trim(),u=base()+'?skin='+st.skin+(n?'&n='+encodeURIComponent(n)+'&t='+encodeURIComponent(n.replace(/\s+/g,'-')):'');$('#tUrl').textContent=u;navigator.clipboard&&navigator.clipboard.writeText(u).then(()=>toast('نُسخ الرابط'),()=>{})}});
 addEventListener('keydown',e=>{if(e.target.matches('input,select,textarea'))return;if(e.key==='Escape')closeSheet();if(st.mode==='build'&&B.upto!=null){if(['ArrowLeft','PageDown',' '].includes(e.key)){e.preventDefault();if(B.upto<pN())present(B.upto+1,true)}else if(['ArrowRight','PageUp'].includes(e.key)){e.preventDefault();if(B.upto>1)present(B.upto-1)}return}if(st.mode!=='item')return;
  if(['ArrowLeft','PageDown',' '].includes(e.key)){e.preventDefault();setStep(st.step+1)}else if(['ArrowRight','PageUp'].includes(e.key)){e.preventDefault();setStep(st.step-1)}});
 
 /* ── الإقلاع ── */
-setSkin(Q.get('skin')||LS.get('skin','layl'),false);
+setSkin(Q.get('skin')||LS.get('skin',Q.get('dskin')||'layl'),false);
 let hw=-1;if(location.hash.startsWith('#L=')){try{const r=lsnMerge(dec(location.hash.slice(3)));hw=r.first;history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>toast(r.n?'أضيفت '+r.n+' حصة إلى «حصصي»':'الحصص موجودة مسبقاً'),700)}catch{}}
 if(location.hash.startsWith('#b=')){try{const o=dec(location.hash.slice(3));if(Array.isArray(o)&&o.length<400)B.ops=o}catch{}}
 try{kit=makeKit($('#gl'));kit.setTheme(SKINS[st.skin].t);kit.onPick=pick;kit.onTap=handTap;kit.drag={can:n=>st.mode==='build'&&B.hand==='move'&&B.upto==null&&canDrag(n),move:(n,r)=>{B.pend=[n,r];if(!B.raf)B.raf=requestAnimationFrame(()=>{B.raf=0;dragTo(...B.pend)})},end:()=>{if(B.raf){cancelAnimationFrame(B.raf);B.raf=0;if(B.pend)dragTo(...B.pend)}B.pend=null;B.drag=0;bCommit();renderBuilder();draw();$('#toast').classList.remove('on')}};$('#boot').remove()}catch(err){kit=null;$('#gl').innerHTML='<svg id="fb" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="رسم مبسّط للشكل"></svg><p class="fbn">هذا الجهاز لا يشغّل العرض ثلاثي الأبعاد، فعُرض الشكل برسم مبسّط ثابت. الخطوات والقياسات تعمل كاملة.</p>';$('#gl').addEventListener('click',e=>{const n=e.target.dataset&&e.target.dataset.n;if(n)pick(n)});console.warn('WebGL unavailable',err)}
