@@ -1,0 +1,12 @@
+#!/usr/bin/env node
+'use strict';
+/* بديل wine لبناء ملف التنصيب على لينكس و macOS.
+   electron-builder يبني «قالب» NSIS صامتاً ثم يشغّله (بـ wine) ليكتب ملف إزالة التثبيت فقط.
+   هنا نستخرج ملف الإزالة من القالب مباشرة بقارئ electron-builder نفسه (UninstallerReader)، فلا حاجة إلى wine.
+   يُستدعى هكذا: wine <مسار القالب.exe> */
+const path = require('path');
+const stub = process.argv[2];
+if (!stub || !/\.exe$/i.test(stub)) { console.error('wine shim: unexpected arguments ' + process.argv.slice(2).join(' ')); process.exit(2); }
+const { UninstallerReader } = require(path.join(__dirname, '..', 'node_modules', 'app-builder-lib', 'out', 'targets', 'nsis', 'nsisUtil.js'));
+const out = path.join(path.dirname(stub), path.basename(stub, 'exe') + '__uninstaller.exe');
+UninstallerReader.exec(stub, out).then(() => process.exit(0), (e) => { console.error('wine shim: ' + e.message); process.exit(1); });

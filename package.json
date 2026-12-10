@@ -1,0 +1,76 @@
+{
+  "name": "geolab",
+  "version": "1.0.0",
+  "description": "مختبر الهندسة الفضائية: برنامج ويندوز يعمل بلا إنترنت",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "node build.js",
+    "pack": "node build.js --dir"
+  },
+  "author": "GeoLab",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "resedit": "^3.1.1"
+  },
+  "private": true,
+  "build": {
+    "appId": "app.geolab.desktop",
+    "productName": "GeoLab",
+    "copyright": "",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "config.json",
+      "icon.png",
+      "www/**/*"
+    ],
+    "asar": true,
+    "compression": "maximum",
+    "afterPack": "./afterPack.js",
+    "electronLanguages": [
+      "ar",
+      "en-US"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "مختبر الهندسة الفضائية",
+      "uninstallDisplayName": "مختبر الهندسة الفضائية",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerLanguages": [
+        "ar_SA",
+        "en_US"
+      ],
+      "language": "1025",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "GeoLab-Setup-${version}.${ext}",
+      "differentialPackage": false
+    },
+    "publish": null
+  }
+}
