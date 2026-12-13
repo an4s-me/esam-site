@@ -219,7 +219,7 @@ function symTick(){if(!ST.sym)return;const ink=inkCol(),hi=LC(hx(S[ST.id].c.hi))
 /* ═════ القراءات المثبّتة فوق المشهد ═════ */
 let rdKey='',rdEls=[],rkN=0;const FS=[.002,.005,.01,.02,.05,.1,.2,.5,1,2,5,10,20,50,100,500];
 const meters=()=>A.parts.filter(p=>p.t==='am'||p.t==='vm'||p.t==='gal').slice(0,3);
-const mval=p=>p.t==='gal'?p.avg:p.show,munit=p=>p.t==='vm'?'V':'A';
+const mval=p=>A.guess?0:p.t==='gal'?p.avg:p.show,munit=p=>p.t==='vm'?'V':'A';
 const fmtD=(p,d)=>p.t==='gal'?(d>=0?'+':'−')+ab(d*1e3).toFixed(1)+' mA':(d>=0?'+':'−')+A.fmt(ab(d),munit(p));
 function readBuild(M){const box=$('skRead'),st=S[ST.id].read==='board'?'plain':S[ST.id].read;rdEls=[];
  box.innerHTML=M.map((p,i)=>`<button type="button" class="rc ${p.t} ${st}" data-rc="${i}" aria-label="كبّر القراءة أو صغّرها"><span class="rh"><span class="rn">${A.TY[p.t].n}${A.nth(p)}</span><span class="rm"></span></span>${st==='analog'?'<span class="ra"><svg class="rg" viewBox="0 0 120 66" aria-hidden="true"><path d="M12 58A48 48 0 0 1 108 58"/>'+[-60,-30,0,30,60].map(a=>`<line x1="60" y1="${a?13:9}" x2="60" y2="18" transform="rotate(${a} 60 58)"/>`).join('')+'<line class="nd" x1="60" y1="58" x2="60" y2="17"/><circle cx="60" cy="58" r="4"/></svg><span class="rv"><b>—</b><i></i></span></span>':'<span class="rv"><b>—</b><i></i></span><span class="rb"><u></u><s></s></span>'}<span class="rx" hidden></span></button>`).join('')
@@ -229,15 +229,15 @@ function readCmp(){const b=$('skRead').querySelector('[data-r="cmp"]');if(b){b.s
 function readMode(){const box=$('skRead');if(!box)return;const s=S[ST.id],off=s.read==='board'&&!ST.room;box.classList.toggle('off',off);const vis=!off&&getComputedStyle(box).display!=='none';const v=vis?'stage':off?'board':'side';if(doc.dataset.rd!==v)doc.dataset.rd=v}
 function readTick(){if(!HAS)return;readMode();if(doc.dataset.rd!=='stage')return;const M=meters(),key=M.map(p=>p.t+(p.rk=p.rk||++rkN)).join(',')+'|'+S[ST.id].read+'|'+A.parts.length;if(key!==rdKey){rdKey=key;readBuild(M)}
  for(const e of rdEls){const p=e.p,s=A.TY[p.t].val(p),v=mval(p)||0,m=/^(-?[\d.]+)\s*(\S+)/.exec(s),wait=p.rm&&p.rms==null&&p.t!=='gal';
-  e.c.classList.toggle('bad',!!p.bad||!m);e.c.classList.toggle('wait',!!wait);e.m.textContent=p.bad?'':p.t==='gal'?'تيار لحظي':p.rm?'قيمة فعّالة':'مستمر، بإشارته';
-  if(wait){e.nt=null;e.b.textContent='جارٍ القياس';e.u.textContent=''}else if(p.bad||!m){e.nt=null;e.b.textContent=s;e.u.textContent=''}else{const nt=m[1].replace('-','−');if(e.nt!==nt){e.nt=nt;e.b.innerHTML=nt.replace(/\d/g,d=>'<span class="dg">'+d+'</span>').replace('.','<span class="dp">.</span>')}e.u.textContent=m[2]}
+  const gs=A.guess&&!p.bad;e.c.classList.toggle('gs',gs);e.c.classList.toggle('bad',!gs&&(!!p.bad||!m));e.c.classList.toggle('wait',!gs&&!!wait);e.m.textContent=p.bad?'':p.t==='gal'?'تيار لحظي':p.rm?'قيمة فعّالة':'مستمر، بإشارته';
+  if(gs){e.nt=null;e.b.textContent='؟';e.u.textContent=''}else if(wait){e.nt=null;e.b.textContent='جارٍ القياس';e.u.textContent=''}else if(p.bad||!m){e.nt=null;e.b.textContent=s;e.u.textContent=''}else{const nt=m[1].replace('-','−');if(e.nt!==nt){e.nt=nt;e.b.innerHTML=nt.replace(/\d/g,d=>'<span class="dg">'+d+'</span>').replace('.','<span class="dp">.</span>')}e.u.textContent=m[2]}
   const a=ab(v);let fs=FS.find(f=>f>=a*1.02)||1000;if(e.fs&&e.fs>=a*1.02&&e.fs<=fs*10)fs=e.fs;e.fs=fs;const r=cl(v/fs,-1,1),uni=p.rm&&p.t!=='gal';
   if(e.bar){if(uni){e.bar.style.left='0';e.bar.style.width=(ab(r)*100).toFixed(1)+'%';e.zero.style.display='none'}else{e.zero.style.display='';e.bar.style.left=(r<0?50+r*50:50).toFixed(1)+'%';e.bar.style.width=(ab(r)*50).toFixed(1)+'%'}}
   if(e.nd)e.nd.style.transform=`rotate(${(uni?-60+ab(r)*120:r*60).toFixed(1)}deg)`;
   if(p.t==='gal'&&ab(v)>ab(e.pk))e.pk=v;let x='';
   if(ST.cmp&&ST.cmp.has(p)){const o=ST.cmp.get(p);x=`<bdi>قبل</bdi> <em>${esc(o.s.replace(/^-/,'−'))}</em> · Δ <em>${fmtD(p,v-o.v)}</em>`}
   else if(p.t==='gal'&&ab(e.pk)>2e-5)x=`<bdi>أعلى انحراف</bdi> <em>${(e.pk<0?'−':'+')+ab(e.pk*1e3).toFixed(2)} mA</em>`;
-  if(e.xs!==x){e.xs=x;e.x.innerHTML=x;e.x.hidden=!x}}}
+  if(gs)x='';if(e.xs!==x){e.xs=x;e.x.innerHTML=x;e.x.hidden=!x}}}
 function readInit(){const box=$('skRead');if(!box)return;box.addEventListener('click',e=>{const r=e.target.closest('[data-r]');if(r){if(r.dataset.r==='cmp'){if(ST.cmp)ST.cmp=null;else{ST.cmp=new Map();for(const p of meters())ST.cmp.set(p,{s:A.TY[p.t].val(p),v:mval(p)||0})}readCmp();rdEls.forEach(q=>q.xs=null)}else rdEls.forEach(q=>q.pk=0);return}
   if(e.target.closest('.rc')){ST.big=!ST.big;box.classList.toggle('big',ST.big)}})}
 
@@ -273,7 +273,7 @@ function valInit(){if(!HAS)return;A.HK.vrow=vrow;A.HK.vset=vset;const root=$('b3
  const cx=$('b3ctx'),wrap=$('b3wrap');wrap.appendChild(cx);cx.classList.add('float');new MutationObserver(()=>ctxPos()).observe(cx,{attributes:true,attributeFilter:['hidden'],childList:true})}
 let tapXY=null;
 function ctxPos(){const cx=$('b3ctx'),wrap=$('b3wrap');if(!cx||cx.hidden)return;
- if(!cx.querySelector('.cxx')){const x=document.createElement('button');x.type='button';x.className='cxx';x.setAttribute('aria-label','أغلق لوحة القطعة');x.textContent='×';x.addEventListener('click',()=>A.setSel(null));cx.insertBefore(x,cx.firstChild)}
+ if(!cx.querySelector('.cxx')){const x=document.createElement('button');x.type='button';x.className='cxx';x.setAttribute('aria-label','أغلق لوحة القطعة');x.textContent='×';x.addEventListener('click',()=>A.cmd('dismiss'));cx.insertBefore(x,cx.firstChild)}
  if(ST.room&&innerWidth>860){if(cx.parentNode!==$('b3'))$('b3').appendChild(cx);cx.style.left=cx.style.top='';return}if(cx.parentNode!==wrap)wrap.appendChild(cx);const R=wrap.getBoundingClientRect(),w=cx.offsetWidth,h=cx.offsetHeight,sel=A.sel;let px,py;
  if(sel&&!sel.w){const i=A.parts.indexOf(sel);if(i<0)return;const s=B3.scr(i);px=s[0]-R.left;py=s[1]-R.top}else if(tapXY){px=tapXY[0]-R.left;py=tapXY[1]-R.top}else{px=R.width/2;py=R.height/2}
  const gap=Math.max(70,R.width*.07),m=10;let x=px>R.width/2?px-gap-w:px+gap;if(x<m||x+w>R.width-m)x=cl(px-w/2,m,R.width-w-m);let y=cl(py-h/2,m+56,R.height-h-m-(doc.dataset.pick==='wall'?0:96));if(y<m)y=m;
@@ -296,7 +296,7 @@ function setSide(s){ST.side=s;try{localStorage.setItem('lab:side',s)}catch(_){}d
 /* ═════ اكشف الخلل: عطل واحد مقصود، والطالب يجده بالقراءات ويصلحه ═════ */
 function card(html,won){const c=$('skCard');if(!c)return;if(!html){c.hidden=true;c.innerHTML='';return}c.hidden=false;c.classList.toggle('won',!!won);c.innerHTML=html}
 function faultStart(){if(!HAS||typeof TU==='undefined')return;const m=B3.ms;if(!m||!m.sol.length){card('<b>اكشف الخلل</b><p>اختر تجربة من «كل التجارب» أولاً، ثم اضغط هذا الزر.</p><div class="acts"><button class="btn" data-fc="x">حسناً</button></div>');return}
- TU.open(m.id,4);setTimeout(()=>{const P=A.parts,W=A.wires,opts=[];if(W.length)opts.push('wire','wire');const pol=P.filter(p=>p.t==='dio'||p.t==='led'||p.t==='am'||p.t==='vm'||p.t==='bat'&&P.filter(q=>q.t==='am'||q.t==='dio'||q.t==='led').length);if(pol.length)opts.push('flip');const brn=P.filter(p=>p.t==='lamp'||p.t==='fuse');if(brn.length)opts.push('burn');if(!opts.length)return;
+ TU.open(m.id,4);const first=A.parts[0],stamp=JSON.stringify(A.snap());setTimeout(()=>{if(B3.ms!==m||TU.T.st!==4||A.parts[0]!==first||TU.T.gal||JSON.stringify(A.snap())!==stamp)return;const P=A.parts,W=A.wires,opts=[];if(W.length)opts.push('wire','wire');const pol=P.filter(p=>p.t==='dio'||p.t==='led'||p.t==='am'||p.t==='vm'||p.t==='bat'&&P.filter(q=>q.t==='am'||q.t==='dio'||q.t==='led').length);if(pol.length)opts.push('flip');const brn=P.filter(p=>p.t==='lamp'||p.t==='fuse');if(brn.length)opts.push('burn');if(!opts.length)return;
   const k=opts[Math.floor(Math.random()*opts.length)];let what='',hint='';TU.T.busy++;
   if(k==='wire'){const w=W[Math.floor(Math.random()*W.length)],a=A.TY[w.a.p.t].n+A.nth(w.a.p),b=A.TY[w.b2.p.t].n+A.nth(w.b2.p);what=`سلك مفصول بين ${a} و${b}`;hint='تتبّع مسار التيار من قطب المصدر الموجب إلى السالب: أين ينقطع؟';A.delWire(w)}
   else if(k==='flip'){const p=pol[Math.floor(Math.random()*pol.length)];what=`قطبية ${A.TY[p.t].n}${A.nth(p)} معكوسة`;hint='راقب إشارة القراءات واتجاه القطع ذات القطبين (الأحمر موجب).';A.setSel(p);A.cmd('flip');A.setSel(null)}

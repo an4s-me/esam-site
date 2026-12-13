@@ -1,6 +1,6 @@
 /* تكملة المحتوى على ترتيب الكتاب: مثال 3، تمارين (6-1) و(6-2) و(6-3)، ومثال الإسقاط. */
 import {D2R,add,sub,mul,dot,cross,len,norm,dist,mid,lerp,ang,angLP,angPP,normal,isPerp,isPar,near,nf} from './m.js';
-import {ITEMS,SECS,REASON,QUIZ,H} from './data.js';
+import {ITEMS,SECS,REASON,QUIZ,COND,H} from './data.js';
 const {qd,pl,sg,ra,an,fc,tk,pa,dm}=H,Y=[0,1,0],PI=Math.PI;
 
 Object.assign(REASON,{int:'المستويان المتقاطعان يشتركان بمستقيم واحد',
@@ -11,7 +11,7 @@ Object.assign(REASON,{int:'المستويان المتقاطعان يشتركا�
  sas:'تطابق مثلثين بضلعين وزاوية محصورة',alg:'حل جبري',
  cen:'مركز المثلث المتساوي الأضلاع يقسم المتوسط بنسبة 2 : 1 من جهة الرأس',
  axis:'النقاط المتساوية البعد عن رؤوس مثلث تقع على العمود المقام على مستويه من مركز دائرته المحيطة'});
-QUIZ.push('par2','cutpar','isoh');
+QUIZ.push('par2','cutpar','isoh');Object.assign(COND,{cutpar:'مستويان متوازيان يقطعهما مستوٍ ثالث',isoh:'مثلث متساوي الساقين، وعمود نازل من رأسه على القاعدة'});
 SECS.find(s=>s.id==='xp').t='تمارين (6-1)';SECS.find(s=>s.id==='pr').t='تمارين (6-2)';
 SECS.push({id:'sx',t:'تمارين (6-3)',s:'مسائل المساحات والحجوم'});
 
@@ -207,6 +207,6 @@ const ORDER=['d1','d2','d3','r1','t7','c7','t8','c8','t9','pl','tq','e1','e2','e
 const map=new Map();for(const it of ITEMS)map.set(it.id,it);for(const it of MORE)map.set(it.id,it);
 export const ALL=ORDER.map(id=>map.get(id)).filter(Boolean);
 for(const it of map.values())if(!ORDER.includes(it.id))ALL.push(it);
-export {SECS,REASON,QUIZ};
+export {SECS,REASON,QUIZ,COND};
 export const defaults=it=>{const v={};for(const k in it.par||{})v[k]=it.par[k].v;return v};
 export const byId=id=>ALL.find(x=>x.id===id);

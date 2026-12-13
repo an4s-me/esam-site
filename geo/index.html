@@ -114,7 +114,8 @@ ol.steps li.fut{opacity:.42}
 ol.steps .why{display:block;color:var(--mut);font-size:.88rem;margin-top:.1rem}ol.steps li.cur .why{color:var(--acc)}
 .qz{display:grid;gap:.4rem;margin-top:.55rem}
 .qz button{min-height:48px;text-align:start;padding:.45rem .8rem;border-radius:var(--r);border:1px solid var(--line);background:var(--panel);transition:transform .15s var(--ease),background-color .2s,border-color .2s}
-.qz button:active{transform:scale(.98)}.qz button.no{border-color:var(--bad);color:var(--bad)}.qz button.yes{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,var(--panel))}
+.qz button:active{transform:scale(.98)}.steps li.vl{list-style:none;counter-increment:none;cursor:default;color:var(--mut);font-size:.92rem;padding:.5rem .8rem;border:1px dashed var(--line);border-radius:var(--r)}.steps li.vl::before{display:none}
+.qz .cndb{justify-self:start;min-height:44px;padding:.3rem .95rem;border-radius:999px;border-style:dashed;border-color:var(--acc);color:var(--acc);background:transparent;font-weight:600}.qz .cndb[hidden]{display:none}.qz .cnd{margin:.15rem 0 0;padding:.55rem .8rem;border-radius:var(--r);border-inline-start:3px solid var(--acc);background:var(--card);line-height:1.75}.qz .cnd b{font-weight:600;color:var(--acc)}#qSum .rv{min-height:40px;margin:.3rem .15rem 0;padding:.2rem .75rem;border-radius:999px;border:1px solid var(--bad);background:transparent;color:inherit;font:inherit;cursor:pointer}#qSum .rv:hover{background:color-mix(in srgb,var(--bad) 14%,transparent)}.qz button.no{border-color:var(--bad);color:var(--bad)}.qz button.yes{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,var(--panel))}
 .par{padding:.6rem .8rem;border-radius:var(--r);background:var(--card);margin-bottom:.5rem}
 .par label{display:flex;justify-content:space-between;gap:.6rem;font-size:.95rem}.par output{font-weight:600;direction:ltr}
 .par .row{display:flex;align-items:center;gap:.5rem;margin-top:.2rem}
@@ -243,6 +244,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 /* ── الجولة 8: وضوح للمدرّس ── */
 .chip.mn::after{content:"▾";margin-inline-start:.35em;opacity:.7;font-size:.8em}.chip small{display:block;font-size:.72em;opacity:.7;font-weight:400}
 .pop{position:absolute;z-index:7;display:flex;flex-direction:column;gap:.35rem;padding:.5rem;border-radius:var(--r);background:var(--panel);border:1px solid var(--line);box-shadow:0 14px 34px rgba(0,0,0,.38);min-width:11.5rem}.pop[hidden]{display:none}
+.cxm{position:absolute;z-index:8;display:flex;flex-wrap:wrap;align-items:center;gap:.3rem;padding:.35rem;border-radius:999px;background:var(--panel);border:1px solid var(--line);box-shadow:0 12px 30px rgba(0,0,0,.4);max-width:calc(100% - 16px)}.cxm[hidden]{display:none}.cxm b{font-size:.86rem;color:var(--mut);font-weight:600;padding:0 .7rem 0 .3rem;white-space:nowrap}.cxm button{min-height:44px;padding:.2rem .95rem;border-radius:999px;border:1px solid var(--line);background:var(--bg2);color:inherit;font:inherit;font-weight:600;white-space:nowrap;cursor:pointer}.cxm button:hover{border-color:var(--acc)}.cxm button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}.cxm button.dg{color:var(--bad)}html.room .cxm button{min-height:52px;font-size:1.1rem}@media(max-width:640px){.cxm{border-radius:var(--r);max-width:calc(100% - 16px)}.cxm b{flex-basis:100%;padding:.2rem .5rem 0}}
 .pop .chip{border-radius:calc(var(--r) - 2px);text-align:start;padding:.4rem .8rem;min-height:46px;line-height:1.25}
 .tpop{position:fixed;z-index:40;display:flex;flex-direction:column;gap:.35rem;padding:.5rem;border-radius:var(--r);background:var(--panel);border:1px solid var(--line);box-shadow:0 14px 34px rgba(0,0,0,.38)}.tpop[hidden]{display:none}.tpop .tb{display:flex;align-items:center;gap:.6rem;justify-content:flex-start;inline-size:100%}.tpop .tb .lb{display:inline!important}
 .tips{margin:.2rem 0 .7rem;padding-inline-start:1.3rem;color:var(--mut);font-size:.92rem;line-height:1.7}
@@ -251,9 +253,537 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 .help{padding-inline-start:1.2rem;line-height:1.75;display:grid;gap:.55rem}.help b{display:block;color:var(--acc)}
 .demo .cta{display:inline-flex;align-items:center;justify-content:center;min-height:56px;min-width:200px;padding:0 1.4rem;border-radius:999px;background:var(--acc);color:#1a1205;font-weight:700;text-decoration:none;margin:.3rem 0 .6rem}.demo .cta.alt{background:transparent;color:var(--acc);border:1px solid var(--acc);margin-inline-start:.6rem}
 html.room{--pw:0px}html.room.rp{--pw:min(30vw,520px)}html.room:not(.rp) .panel{display:none}html.room:not(.rp) .main{grid-template-columns:1fr}
-.room .tb:not(#bCat):not(#bRoom){display:none}
+.room .top .tb:not(#bCat):not(#bRoom){display:none}
 .room .say,.room .say.on{font-size:1.5rem;line-height:1.7;inset-block-end:6.3rem;width:min(94%,1100px);padding:.8rem 1.3rem}
 .room .player button{min-height:56px;padding:0 1.3rem;font-size:1.02rem}.room .player .ex{opacity:.85}.player .pv[aria-pressed="true"]{background:var(--acc);color:#1a1205}
+
+/* ═══ الجولة 9: واجهة الصف (من مراجعة GPT-6.3 Astra، بعد التحقق) ═══ */
+/* =========================================
+Solid Geometry — Classroom UI
+========================================= */
+
+@media screen {
+
+/* حدّ أدنى 44px بأولوية صفرية (:where): يرفع ما لا حجم له، ولا يصغّر زراً أكبر منه (مشغّل الصف 56px، خيارات الاختبار 48px) */
+:where(body button,body select,body summary,.panel input:not([type=checkbox]),.panel li[data-step],.inkbar [data-ic]) {
+min-width:44px;
+min-height:44px;
+}
+
+.tplr .chip,
+.toast.act button,
+.lsn .chip,
+.panel .chip,
+.views .chip,
+.pop .chip {
+min-height:44px;
+}
+
+/* ملاحظات التعرّف فوق الشكل تبقى بارتفاع نصها: تكبيرها إلى 44px كان يغطي نقاط الشكل */
+#stage #say .nt {
+min-height:0;
+min-width:0;
+}
+
+button,summary {
+touch-action:manipulation;
+}
+
+body :is(button,input,select,summary,[tabindex]):focus-visible {
+outline:3px solid var(--acc);
+outline-offset:-3px;
+box-shadow:0 0 0 2px var(--bg);
+}
+
+#gl {
+isolation:isolate;
+}
+
+/* Hierarchy */
+
+.top,.panel,.sheet header {
+border-color:var(--line);
+}
+
+.brand small,
+.ref,
+.sec p,
+.hint {
+font-size:.9rem;
+}
+
+.panel h2,
+.meas li {
+flex-wrap:wrap;
+}
+
+.panel h1 {
+font-size:1.52rem;
+line-height:1.42;
+}
+
+.stmt {
+line-height:1.8;
+}
+
+.gw,
+.par,
+.meas li,
+.nts li,
+.it,
+.tools button {
+border:1px solid var(--line);
+}
+
+.gw {
+grid-template-columns:auto minmax(0,1fr);
+border-inline-start:4px solid var(--acc);
+}
+
+.par output,
+.meas .num {
+color:var(--acc);
+font-size:1.12rem;
+}
+
+/* Proof steps */
+
+ol.steps {
+display:grid;
+gap:.35rem;
+}
+
+ol.steps li.fut {
+opacity:.76;
+}
+
+ol.steps li.cur {
+box-shadow:inset -4px 0 var(--acc);
+}
+
+.steps .why,
+.it i,
+.chip {
+font-size:.93rem;
+}
+
+#panel h2:has(#veil) .sp {
+display:none;
+}
+
+#panel h2:has(#veil) {
+gap:6px;
+}
+
+#panel #veil {
+margin-inline-start:auto;
+}
+
+/* Catalog */
+
+.it {
+margin-block:.4rem;
+grid-template-columns:auto minmax(0,1fr);
+}
+
+.it i {
+min-width:4.5rem;
+}
+
+/* Maths and input fields */
+
+.panel .mx,
+.sheet .mx,
+.say:not(.on) .mx {
+display:inline-block;
+max-width:100%;
+white-space:normal;
+overflow-wrap:anywhere;
+}
+
+.panel .rowb,
+.par .row,
+.ansr,
+.ansr>* {
+min-width:0;
+}
+
+.ansr {
+grid-template-columns:
+minmax(0,1fr)
+minmax(6rem,9rem)
+2.5rem;
+}
+
+/* Scene labels */
+
+.gl-pl span,
+.gl-dim span {
+box-shadow:0 0 0 1px var(--line);
+}
+
+/* Menus and overlays */
+
+.pop,
+.tpop,
+.mtool,
+.say,
+.hand,
+.player,
+.inkbar,
+.views .chip,
+.lsn {
+background:var(--panel);
+border:1px solid var(--line);
+backdrop-filter:none;
+}
+
+#pop,
+#tPop,
+.mtool {
+max-width:calc(100% - 16px);
+overflow:auto;
+overscroll-behavior:contain;
+}
+
+#pop {
+max-height:calc(100% - 74px);
+}
+
+#tPop {
+max-height:calc(100vh - 112px);
+}
+
+.mtool {
+max-height:55%;
+}
+
+.pop .chip,
+.tpop .tb {
+background:var(--card);
+line-height:1.45;
+}
+
+.views .chip[aria-pressed=true],
+.pop .chip[aria-pressed=true],
+.room .player .pv[aria-pressed=true],
+.demo .cta:not(.alt) {
+background:var(--acc);
+color:var(--acc-tx);
+}
+
+#say {
+border-inline-start:4px solid var(--acc);
+}
+
+#say.on {
+max-height:52%;
+overflow:auto;
+border-inline-start-width:1px; /* صندوق ملاحظات المُنشئ يبقى بعرضه الأصلي حتى لا تنكسر سطوره */
+}
+
+.hand,.views,.inkbar {
+overflow-x:auto;
+scrollbar-width:thin;
+}
+
+#inkbar button,
+.hand button {
+flex:none;
+white-space:nowrap;
+}
+
+#inkbar {
+max-width:96%;
+}
+
+.player .ct {
+font-variant-numeric:tabular-nums;
+}
+
+.pbar {
+flex-wrap:wrap;
+}
+}
+
+/* Projector */
+
+@media screen and (min-width:1500px) {
+
+html:not(.room) {
+--fs:19px;
+--pw:clamp(460px,27vw,560px);
+}
+
+.room #say:not(.on) {
+font-size:1.55rem;
+line-height:1.6;
+width:min(94%,1280px);
+}
+
+.room #player button {
+min-height:60px;
+font-size:1.12rem;
+}
+
+.room .gl-dim span,
+.room .gl-ang span {
+font-size:1.4rem;
+}
+
+.room .views button {
+font-size:1rem;
+}
+}
+
+/* Reserve space for classroom explanation */
+
+@media screen and (min-width:901px) and (min-height:521px) {
+
+.room .stage.lessonMode {
+--foot:230px; /* القيمة الفعلية يضبطها footSync() في app.js على قدر نص الشرح */
+}
+
+.room .stage.lessonMode :is(#ink,#gl) {
+height:calc(100% - var(--foot));
+bottom:auto;
+}
+
+.room .stage.lessonMode .inset {
+bottom:calc(var(--foot) + 8px);
+}
+
+.room .stage.lessonMode #say {
+max-height:calc(var(--foot) - 124px);
+bottom:108px;
+overflow:auto;
+pointer-events:auto;
+}
+}
+
+/* Phone */
+
+@media screen and (max-width:900px) {
+
+html.room {
+--fs:16px;
+}
+
+.tbs {
+gap:4px;
+}
+
+.top .tb {
+padding:0 9px;
+}
+
+#views {
+inset-inline:6px;
+max-width:none;
+gap:4px;
+}
+
+.haslsn #views {
+max-width:calc(100% - 12px);
+}
+
+#views .chip {
+padding:0 8px;
+font-size:14px;
+}
+
+.player,.hand,.inkbar {
+border-radius:var(--r);
+gap:4px;
+padding:5px;
+}
+
+#player {
+max-width:calc(100% - 12px);
+bottom:6px;
+}
+
+#player button {
+padding:0 10px;
+font-size:15px;
+min-height:46px;
+}
+
+.player .ct {
+padding:0 3px;
+min-width:0;
+font-size:14px;
+}
+
+.room #player {
+display:grid;
+grid-template-columns:repeat(4,minmax(0,1fr));
+width:100%;
+}
+
+.room #player [data-go]+.ct {
+grid-column:span 2;
+}
+
+.room #player button {
+font-size:14px;
+white-space:normal;
+line-height:1.3;
+padding:2px;
+}
+
+.room #say:not(.on) {
+bottom:120px;
+font-size:17px;
+line-height:1.55;
+width:96%;
+padding:8px 12px;
+max-height:23%;
+overflow:auto;
+pointer-events:auto;
+}
+
+.room #say.on {
+font-size:16px;
+bottom:auto;
+width:min(68%,380px);
+}
+
+#inkbar {
+top:62px;
+}
+
+#inkbar .chip {
+padding:0 5px;
+font-size:14px;
+}
+
+.sheet>div,
+.panel {
+padding-inline:12px;
+}
+
+.sheet .it {
+gap:8px;
+}
+
+#panel h2 {
+font-size:17px;
+}
+
+.panel .chip {
+padding:0 9px;
+font-size:14px;
+}
+}
+
+/* Portrait layout */
+
+@media screen and (max-width:900px) and (min-height:521px),
+screen and (max-width:900px) and (orientation:portrait) {
+
+.top {
+height:96px;
+padding:4px 8px;
+gap:4px;
+align-content:center;
+}
+
+.brand {
+line-height:1.16;
+}
+
+.brand small {
+font-size:13px;
+}
+
+.top .tbs {
+padding:0;
+}
+
+.top .tb {
+flex:1 0 auto;
+padding:0 6px;
+}
+
+#bMore .lb,
+#bLsn .lb,
+html:not(.room) #bRoom .lb {
+display:none;
+}
+
+.stage {
+top:96px;
+height:50vh;
+height:50svh;
+min-height:310px;
+}
+
+.room .stage {
+height:calc(100vh - 96px);
+height:calc(100dvh - 96px);
+position:relative;
+top:auto;
+}
+
+.room .stage.lessonMode :is(#gl,#ink) {
+height:calc(100% - 245px);
+bottom:auto;
+}
+
+.room .stage.lessonMode .inset {
+bottom:248px;
+}
+
+.room .stage.lessonMode .fbn {
+bottom:4px;
+}
+
+.room .toast {
+bottom:125px;
+}
+}
+
+/* Landscape phones */
+
+@media screen and (max-width:1000px)
+and (max-height:520px)
+and (orientation:landscape) {
+
+.room #player {
+display:flex;
+overflow-x:auto;
+width:max-content;
+}
+
+.room #player>* {
+flex:none;
+}
+
+.room #player button {
+padding:0 8px;
+}
+
+.room #say:not(.on):not(:empty) {
+display:block!important;
+bottom:68px;
+max-height:28%;
+overflow:auto;
+pointer-events:auto;
+font-size:16px;
+line-height:1.35;
+padding:5px 10px;
+}
+
+.room .stage.lessonMode :is(#ink,#gl) {
+bottom:auto;
+height:calc(100% - 112px);
+}
+
+.room .stage.lessonMode .inset {
+bottom:114px;
+}
+}
 </style>
 </head>
 <body>
@@ -281,6 +811,7 @@ html.room{--pw:0px}html.room.rp{--pw:min(30vw,520px)}html.room:not(.rp) .panel{d
   <canvas id="ink"></canvas>
   <div class="views" id="views"></div>
   <div class="pop" id="pop" role="menu" hidden></div>
+  <div class="cxm" id="cx" role="menu" aria-label="أدوات النقطة" hidden></div>
   <div class="inkbar" id="inkbar" hidden><button data-ic="#ffd400" aria-pressed="true" style="--c:#ffd400" aria-label="أصفر"></button><button data-ic="#ff4d6d" aria-pressed="false" style="--c:#ff4d6d" aria-label="أحمر"></button><button data-ic="#35c8ff" aria-pressed="false" style="--c:#35c8ff" aria-label="أزرق"></button><button data-ic="#ffffff" aria-pressed="false" style="--c:#ffffff" aria-label="أبيض"></button><button class="chip" data-iu>تراجع</button><button class="chip" data-ix>امسح</button><button class="chip" data-ioff>أنهِ القلم</button></div>
   <div class="lsn" id="lsn" hidden></div>
   <div class="mtool" id="mtool" hidden></div>

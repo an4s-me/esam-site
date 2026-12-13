@@ -188,7 +188,7 @@ function foot(){const m=B3.ms,N=NS(m);
 function render(){const m=B3.ms;if(!m)return;const on=!!T.st,q=PR[m.id]||{},dn=[0,q.w,q.g,q.s,q.l],app=$('b3'),ls=app.querySelector('.lesson');
  app.dataset.tu=T.st;app.dataset.lab=T.st===4&&m.lab?1:0;ls.classList.toggle('tu',on);$('tuStep').hidden=!on;$('tuBody').hidden=!on;
  if(on){$('tuStep').innerHTML=[1,2,3,4].map(s=>`<button role="tab" data-s="${s}" aria-selected="${T.st===s}" class="${dn[s]?'dn':''}" title="${STG[s][1]}"><i>${dn[s]&&T.st!==s?'✓':ar(s)}</i><span>${STG[s][0]}</span></button>`).join('');
-  $('tuBody').innerHTML=body();$('b3acts').innerHTML=foot()}
+  $('tuBody').innerHTML=body();$('b3acts').innerHTML=foot();if(T.st===4&&m.lab&&(T.rows.length||(T.old||[]).some(r=>r.length)))$('tuBody').insertAdjacentHTML('beforeend','<button class="btn csvb" data-t="csv" title="ملف يفتحه Excel: كل القراءات المسجّلة">نزّل القراءات (CSV)</button>')}
  const cap=$('tuCap');if(T.st===1){const si=T.k?stepInfo(m,T.k-1):null;cap.hidden=false;cap.innerHTML=T.k>=NS(m)?'<b>اكتمل التركيب</b>':si?`<b>${si.title}</b><span>${si.why}</span>`:'<b>اضغط «شغّل العرض»</b><span>سأركّب التجربة أمامك خطوة بخطوة.</span>'}
  else if(T.st===2&&!T.done){const si=stepInfo(m,T.k);cap.hidden=false;cap.innerHTML=`<b>${si.title}</b>`+(T.fb?`<span class="bad">${T.fb}</span>`:'')}
  /* على الموبايل: القراءة وزر التسجيل يبقيان فوق المنضدة، فلا يغيب الجهاز عن العين عند القياس */
@@ -250,7 +250,10 @@ function init(){const b=$('tuBody');if(!b)return;T.up=1;boot();A.bindVars(b);
 
  setInterval(tick,250);
  if(FIRST)gallery(true)}
+function exportRows(){const m=B3.ms,L=m&&m.lab;if(!L)return;const series=[...(T.old||[]),T.rows],head=a=>a.n+(a.u?' ('+a.u+')':''),rows=[['السلسلة',head(L.x),head(L.y)]];series.forEach((set,i)=>set.forEach(([x,y])=>rows.push([i+1,x,y])));if(rows.length===1)return;const q=v=>'"'+String(v).replace(/"/g,'""')+'"',csv=rows.map(r=>r.map(q).join(',')).join('\r\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));a.download=m.id+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+HK.restored=()=>{if(T.st===4){T.selr=-1;render()}else if(T.st===3)T.dirty=1};
 function act(x){const t=x.dataset.t;T.fb=t==='rec'||t==='ser'||t==='hint'?T.fb:null;
+ if(t==='csv')return exportRows();
  if(t==='play'){T.play=!T.play;if(T.play){T.nt=0;if(T.k>=NS(B3.ms)){setTo(B3.ms,0);T.k=0}}render()}
  else if(t==='next'){T.play=0;wNext()}else if(t==='prev')wPrev();else if(t==='again')enter(1);
  else if(t==='go')enter(+x.dataset.s,!!x.dataset.k);else if(t==='auto')gAuto();else if(t==='hint')sHint();else if(t==='sch'){T.sch=!T.sch;render()}

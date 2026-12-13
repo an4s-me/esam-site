@@ -122,15 +122,16 @@ export function makeKit(host){
  /* ── اللمس: نقرة قصيرة = اختيار نقطة ── */
  let dn=null,drag=null,locked=false;const ray=new THREE.Raycaster(),el=renderer.domElement,ids=new Set(); /* إصبع ثانٍ يلغي النقرة */
  const cast=e=>{const r=el.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1),cam);return ray.ray},
-  nearPt=()=>{let best=null,bd=1e9;for(const h of hits){const d=ray.ray.distanceToPoint(h.position);if(d<.42*(room?1.3:1)&&d<bd){bd=d;best=h.userData.name}}return best},
+  nearPt=e=>{if(e&&(e.pointerType==='touch'||e.pointerType==='pen')){const r=el.getBoundingClientRect(),R=room?32:24;let hit=null,mn=R*R;for(const h of hits){const p=h.position.clone().project(cam);if(p.z<-1||p.z>1)continue;const x=r.left+(1+p.x)*r.width/2,y=r.top+(1-p.y)*r.height/2,d=(x-e.clientX)**2+(y-e.clientY)**2;if(d<=mn){mn=d;hit=h.userData.name}}if(hit)return hit}
+   let best=null,bd=1e9;for(const h of hits){const d=ray.ray.distanceToPoint(h.position);if(d<.42*(room?1.3:1)&&d<bd){bd=d;best=h.userData.name}}return best},
   dray=()=>{const N=kit._N,o=ray.ray.origin,d=ray.ray.direction;return {o:[o.x/N.S+N.c[0],o.y/N.S+N.y0,o.z/N.S+N.c[2]],d:[d.x,d.y,d.z]}};
  /* السحب اليدوي: إذا بدأ اللمس على نقطة قابلة للسحب تتوقف الكاميرا ويُرسل شعاع الإصبع إلى التطبيق بإحداثيات المسألة */
  el.addEventListener('pointerdown',e=>{if(e.isPrimary)ids.clear();ids.add(e.pointerId);dn=ids.size===1?{x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId}:null;
-  if(dn&&kit.drag&&!tween){cast(e);const n=nearPt();if(n&&kit.drag.can(n)){drag={n,id:e.pointerId,moved:false};ctl.enabled=false;e.stopImmediatePropagation();try{el.setPointerCapture(e.pointerId)}catch{}}}},true);
+  if(dn&&kit.drag&&!tween){cast(e);const n=nearPt(e);if(n&&kit.drag.can(n)){drag={n,id:e.pointerId,moved:false};ctl.enabled=false;e.stopImmediatePropagation();try{el.setPointerCapture(e.pointerId)}catch{}}}},true);
  el.addEventListener('pointermove',e=>{if(!drag||!dn||e.pointerId!==drag.id)return;if(!drag.moved&&Math.hypot(e.clientX-dn.x,e.clientY-dn.y)<6)return;drag.moved=true;cast(e);kit.drag.move(drag.n,dray())});
  el.addEventListener('pointercancel',e=>{ids.delete(e.pointerId);dn=null;if(drag){const d=drag;drag=null;ctl.enabled=!locked;d.moved&&kit.drag.end(d.n)}});
  el.addEventListener('pointerup',e=>{ids.delete(e.pointerId);if(drag&&e.pointerId===drag.id){const d=drag;drag=null;ctl.enabled=!locked;if(d.moved){dn=null;kit.drag.end(d.n);return}}
-  if(!dn||e.pointerId!==dn.id||ids.size||Math.hypot(e.clientX-dn.x,e.clientY-dn.y)>8||performance.now()-dn.t>600){if(!ids.size)dn=null;return}dn=null;cast(e);const best=nearPt();if(best)kit.onPick&&kit.onPick(best);else kit.onTap&&kit.onTap(dray())});
+  if(!dn||e.pointerId!==dn.id||ids.size||Math.hypot(e.clientX-dn.x,e.clientY-dn.y)>8||performance.now()-dn.t>600){if(!ids.size)dn=null;return}dn=null;cast(e);const best=nearPt(e);if(best)kit.onPick&&kit.onPick(best);else kit.onTap&&kit.onTap(dray())});
 
  function loop(now){requestAnimationFrame(loop);let run=false;
   if(tween){const k=Math.min(1,(now-tween.t0)/tween.dur);tween.f(ease(k));if(k>=1)tween=null;run=true}

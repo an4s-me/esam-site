@@ -100,6 +100,8 @@ h3::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--hi
 .tools{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:.12em;padding:.28em;border-radius:1.03em;max-width:100%}
 .tl{display:inline-flex;align-items:center;justify-content:center;gap:.42em;min-height:var(--tap);min-width:var(--tap);padding:0 .75em;border-radius:.75em;font-size:.84em;font-weight:600;color:var(--ink);white-space:nowrap}
 .tl.ico{padding:0}
+/* على شاشات العرض (1700px فأكثر) يكبر الخط ويثبت عرض المنضدة، فكان زر «أدوات أكثر» ينزل وحده إلى سطر ثانٍ */
+@media (min-width:1700px){html:not(.room) .tl:not(.ico){padding:0 .6em;gap:.34em;font-size:.81em}}
 .tl svg{width:1.35em;height:1.35em;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;transition:transform .3s var(--ease)}
 .tl:hover{background:rgba(var(--ink-rgb),.1)}
 .tl[aria-pressed="true"]{background:rgba(var(--hi-rgb),.15);color:var(--hi-ink)}
@@ -172,6 +174,9 @@ html.room .wc{inline-size:2.7em;block-size:2.7em}html.room .ttip{font-size:1.05e
 .rd.bad b{color:var(--red);font:600 .95em/1.5 var(--f-body);white-space:normal;padding:.4em 0 .3em}
 .scp{display:flex;flex-direction:column;gap:.35em}
 #b3scope{display:block;width:100%;height:auto;border-radius:.9em;background:var(--paper);box-shadow:var(--ring)}
+.pinrow{display:grid;grid-template-columns:1fr 1fr;gap:.4em;margin-top:.6em}.pinrow .btn{min-height:var(--tap);white-space:nowrap}.pinrow .btn:disabled{opacity:.45}.csvb{margin-top:.6em;width:100%}
+html.guess #b3leg,html.guess #b3scope{visibility:hidden}html.guess .scp{position:relative}html.guess .scp::after{content:'الإشارة مخفية حتى تكشف القراءات';position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:1em;color:var(--pencil);font-size:.92em;border-radius:.9em;box-shadow:var(--ring)}
+html.guess #b3notes li:not(.err):not(.warn){display:none}html.guess #b3notes::before{content:'القراءات مخفية. اسأل الطلاب عمّا سيقرؤه كل مقياس، ثم اضغط «اكشف».';display:block;padding:.7em .9em;border-radius:.8em;box-shadow:var(--ring);color:var(--pencil)}html.guess .rtools{visibility:hidden}.rc.gs .rv b{color:var(--hi-ink,inherit)}
 #b3leg{margin:0;min-height:1.5em;font-size:.78em;color:var(--pencil);display:flex;flex-wrap:wrap;gap:.2em 1em}
 .ltabs{--i:0;position:relative;display:grid;grid-template-columns:1fr 1fr;padding:.22em;border-radius:.95em;background:var(--soft)}
 .ltabs::before{content:"";position:absolute;inset-block:.22em;inset-inline-start:.22em;width:calc(50% - .22em);border-radius:.73em;background:rgba(var(--ink-rgb),.13);box-shadow:inset 0 1px 0 rgba(var(--ink-rgb),.08);translate:calc(var(--i)*100%*var(--dir,1));transition:translate .45s var(--ease)}
@@ -588,6 +593,7 @@ html.room .lesson{font-size:1.02em}
 html[data-rd="stage"] .lesson .board{display:none}
 @media (min-width:861px){html[data-rd="stage"]:not(.room) .hud{inset-inline-start:calc(min(44%,15.5em) + 1.3em)}}
 @container (max-width:1240px){.tl[data-x="more"]{display:inline-flex}
+ .tools:not(.open) [data-x="guess"][aria-pressed="false"]{display:none}.tools:not(.open):has([data-x="guess"][aria-pressed="true"]) [data-x="cam"]{display:none}
  .tools:not(.open) :is([data-x="speed"],[data-x="flow"],[data-x="pen"],[data-x="wipe"],[data-x="lock"],[data-x="full"],[data-x="help"]){display:none}
  .tools:not(.open) .tsep{display:none}.tl[data-x="more"][aria-expanded="true"]{background:rgba(var(--hi-rgb),.15);color:var(--hi-ink)}}
 
@@ -607,6 +613,425 @@ html[data-skin="sabbura"] :is(h1,h2){font-weight:700;letter-spacing:0}html[data-
 html[data-skin="wizari"] .b3app{font-size:clamp(16px,1.14vw,19px)}
 @container (max-width:540px){.tools:not(.open) .xt:is([data-s="room"],[data-s="fault"],[data-s="side"]){display:none}}
 /*SKIN-END*/
+
+html.room .hud{inset-block-end:calc(var(--dockh,9.2em) + 22px)}
+/* صف «ثبّت قبل» كان يحجب اللمس بعرضه كله فوق المنضدة: الفراغ يمرّر اللمس والزر وحده يلتقطه */
+#skRead .rtools{pointer-events:none}#skRead .rtools button{pointer-events:auto}
+/* عرض الصف: صار في الشبكة 13 أداة (أضيف «تنبّأ»)، فتُقصّر الخانة قليلاً لتبقى سبعة صفوف فوق شريط القطع */
+@media (min-width:861px){html.room #b3 .tools .tl{min-height:calc(var(--tap) - 12.5px);font-size:.68em;padding:.2em .1em;gap:.1em}}
+/* ═══ الجولة 9: واجهة الصف والهاتف (من مراجعة GPT-6.3 Astra، بعد التحقق) ═══ */
+/* =========================================
+Physics Lab — Classroom UI
+========================================= */
+
+@media screen {
+
+/* Touch targets */
+
+/* حدّ أدنى 44px بأولوية صفرية: لا يصغّر أزرار عرض الصف الكبيرة ولا يغيّر الأزرار المضبوطة */
+:where(.wrap button,.wrap select,.wrap input[type=range],.wrap .chk,#nb button,#nb select,#tuGal button,#tuGal input,#skShow button,.kpb button) {
+min-width:44px;
+min-height:44px;
+}
+
+button,summary {
+touch-action:manipulation;
+}
+
+body :is(button,input,select,[tabindex]):focus-visible {
+outline:3px solid var(--ok);
+outline-offset:-3px;
+box-shadow:0 0 0 2px var(--paper);
+}
+
+.b3app {
+--tap:max(44px,2.5em);
+}
+
+#b3 :is(.tl,.btn,.pickbtn,.ltabs button,.tustep button) {
+min-height:var(--tap);
+}
+
+/* Lesson panel */
+
+.lesson,.sheet,.gc {
+border:1px solid var(--line);
+}
+
+.lesson {
+gap:.65em;
+padding:.85em .85em 0;
+}
+
+.lhead {
+align-items:center;
+}
+
+.lhead h2 {
+padding:0;
+font-size:1.35em;
+line-height:1.4;
+}
+
+#tuStep {
+grid-template-columns:repeat(4,minmax(0,1fr));
+}
+
+#tuStep button {
+font-size:max(13px,.8em);
+line-height:1.35;
+white-space:normal;
+}
+
+#tuStep button[aria-selected=true],
+#b3tabs [aria-selected=true] {
+box-shadow:inset 0 -3px var(--hi);
+color:var(--ink);
+}
+
+.lesson .ltab {
+padding-inline:4px;
+overscroll-behavior:contain;
+}
+
+.lesson .nl li,
+.tugoal,
+.tutbl,
+.tutip {
+font-size:max(15px,.94em);
+line-height:1.65;
+}
+
+/* Readings */
+
+.tulive b,
+.rd b,
+#reads dd {
+font-weight:600;
+font-variant-numeric:tabular-nums;
+}
+
+#b3 .tulive b {
+font-size:clamp(18px,1.35vw,28px);
+white-space:normal;
+overflow-wrap:anywhere;
+}
+
+.tutbl tr.sel {
+box-shadow:inset -4px 0 var(--hi);
+}
+
+.dk span,
+.lcats button,
+.rc .rh {
+font-size:max(13px,.8em);
+}
+
+/* Floating controls */
+
+#b3 .glass,
+#b3 .rc {
+background:rgba(var(--paper-rgb),.94);
+border:1px solid var(--line);
+}
+
+#b3ctx.float,
+#b3help {
+background:var(--card);
+color:var(--ink);
+font-size:max(16px,.94em);
+line-height:1.55;
+overscroll-behavior:contain;
+overflow:auto;
+}
+
+#b3help {
+max-height:42vh;
+}
+
+#b3ctx .cxn,
+#b3ctx .cxw,
+#b3ctx .btn {
+font-size:max(15px,.94em);
+opacity:1;
+}
+
+#b3ctx .cxh {
+min-height:44px;
+align-items:center;
+}
+
+#b3ctx [data-x=del] {
+box-shadow:inset 0 0 0 1px var(--red);
+}
+
+#b3 .ttip {
+background:var(--card);
+color:var(--ink);
+border-color:var(--ok);
+max-width:calc(100% - 16px);
+white-space:normal;
+font-size:max(14px,.88em);
+line-height:1.45;
+}
+
+#b3 .ttip[data-k=arm] {
+border-color:var(--hi);
+color:var(--hi-ink);
+}
+
+#b3 .ttip[data-k=to] {
+border-color:var(--good);
+}
+
+/* Experiment gallery */
+
+.galgrid {
+gap:.8em;
+}
+
+.galin h3,
+.gc>b {
+font-size:1.1em;
+}
+
+.gc code {
+font-size:1.1em;
+}
+
+.gc .gm {
+margin-top:auto;
+}
+
+.gc .tg,
+#nb .hint,
+#reads dt,
+#cap {
+font-size:max(14px,.86em);
+}
+
+/* 2D notebook */
+
+#reads>div {
+padding:.5em;
+background:var(--paper);
+border-radius:12px;
+min-width:0;
+}
+
+#nb .var,
+#nb output,
+#nb .part,
+#nb .chip,
+#nb .tab {
+font-size:1em;
+}
+
+#nb .var select {
+width:100%;
+min-width:0;
+}
+
+}
+
+/* Projectors */
+
+@media screen and (min-width:1500px) {
+
+#tuGal,#nb {
+font-size:19px;
+}
+
+#reads dd {
+font-size:24px;
+}
+
+.galin {
+max-width:84em;
+}
+
+#b3 .lesson .btn,
+.lesson .ltabs button {
+font-size:.95em;
+}
+
+html.room #b3 .lesson {
+gap:.55em;
+}
+
+html.room #b3 .tl {
+font-size:.76em;
+}
+}
+
+/* Phones and small tablets */
+
+@media screen and (max-width:860px) {
+
+body {
+padding:12px 10px 24px;
+}
+
+.wrap,.hero {
+gap:10px;
+}
+
+.brand {
+gap:12px;
+}
+
+.brand svg,
+.brand .mono {
+width:48px;
+height:48px;
+}
+
+.brand p.sub {
+display:none;
+}
+
+.brand h1 {
+font-size:clamp(21px,6vw,28px);
+}
+
+.eyebrow {
+font-size:13px;
+}
+
+.modes button {
+font-size:14px;
+padding:0 6px;
+}
+
+.galin {
+padding:14px 12px 36px;
+gap:14px;
+}
+
+.galgrid {
+grid-template-columns:1fr;
+}
+
+.galbar input {
+min-width:0;
+flex:1 1 100%;
+}
+
+.b3app,
+html.room .b3app {
+font-size:16px;
+--tap:44px;
+}
+
+html.room .b3app {
+padding:10px;
+}
+
+#b3 .stagebox {
+height:550px;
+height:clamp(520px,66svh,640px);
+order:-1;
+}
+
+#b3 .lesson {
+flex:none;
+overflow:visible;
+}
+
+#b3 .ltab {
+overscroll-behavior:auto;
+}
+
+#b3 .hud,
+#b3 .dockwrap {
+inset-inline:6px;
+}
+
+#b3 .hud {
+top:6px;
+bottom:auto;
+}
+
+#b3 .tools {
+display:flex;
+max-width:100%;
+gap:3px;
+justify-content:flex-start;
+}
+
+#b3 .tl {
+flex:none;
+width:44px;
+min-height:44px;
+padding:0;
+}
+
+#b3 .tl .lb,
+#b3 .tsep {
+display:none;
+}
+
+html.room #b3 .tl[data-s=room] {
+display:inline-flex;
+order:-1;
+}
+
+#b3 .dockwrap {
+bottom:6px;
+gap:4px;
+}
+
+#tuCap {
+padding:.3em .5em;
+}
+
+#tuCap .pr {
+gap:6px;
+font-size:14px;
+}
+
+#tuCap .pr button {
+padding:0 10px;
+font-size:14px;
+}
+
+#b3 .dk img {
+width:46px;
+height:34px;
+}
+
+#b3 .dock {
+gap:2px;
+padding:3px;
+}
+
+#b3 .ctx.float {
+width:min(340px,calc(100% - 20px));
+max-height:48%;
+bottom:auto;
+padding:10px;
+gap:7px;
+font-size:16px;
+}
+
+#b3 .ctx.float .cxx {
+width:44px;
+height:44px;
+}
+
+#nb .rpin i {
+font-size:13px;
+}
+
+#nb .rpin b {
+font-size:17px;
+}
+
+#nb .stick {
+max-height:55vh;
+overflow:auto;
+}
+}
 </style>
 </head>
 <body>
@@ -674,6 +1099,7 @@ window.FX=(function(){var SUB='₀₁₂₃₄₅₆₇₈₉',E={'&':'&amp;','<
         <li>للتوصيل: اسحب من طرف إلى طرف، أو انقر طرفاً ثم الطرف الثاني.</li>
         <li>انقر أي قطعة لتغيير قيمها أو تدويرها أو رفعها، وانقر المفتاح لفتحه وغلقه.</li>
         <li>على شاشة اللمس: إصبع واحد للقطع والأسلاك، وإصبعان لتدوير المشهد وتقريبه.</li>
+        <li>«تنبّأ» (تحت «أدوات أكثر») يخفي قراءات المقاييس ليتوقعها الطلاب، و«اكشف» يظهرها.</li>
         <li>إذا ابتعد المنظر: انقر الفراغ نقرتين ليرجع. و«تثبيت القطع» يمنع تحريكها أثناء الشرح.</li>
         <li>«تراجع» يرجّع آخر حركة، وآخر منضدة تُحفظ تلقائياً. لوحة المفاتيح: الأسهم تحرّك القطعة المختارة، R تدوّرها، Delete ترفعها.</li>
       </ul></div>
