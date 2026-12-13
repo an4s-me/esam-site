@@ -101,7 +101,7 @@ function gChange(){const m=B3.ms,N=NS(m),K=m.kit.length;if(T.done)return;const n
   else{T.err++;const sameParts=(ia===s[0]&&ib===s[2])||(ia===s[2]&&ib===s[0]);
    T.fb=ia===ib?`وصّلتَ طرفَي ${kn(m,ia)} أحدهما بالآخر: هكذا يتجاوزها التيار كله (قصر على القطعة). صِل الطرفين المضيئين.`
     :sameParts?`القطعتان صحيحتان لكن أحد الطرفين معكوس. ${TY[m.kit[s[0]][0]].pol||TY[m.kit[s[2]][0]].pol?'لهذه القطعة قطبية: الأحمر موجب والأسود سالب. ':''}استعمل الطرفين المضيئين.`
-    :`هذا السلك يربط بين ${kn(m,ia)} و${kn(m,ib)}، وليس هذا المطلوب الآن. صِل الطرفين المضيئين.`;A.delWire(w);A.setSel(null);A.commit()}
+    :`هذا السلك يربط بين ${kn(m,ia)} و${kn(m,ib)}، وليس هذا المطلوب الآن. صِل الطرفين المضيئين.`;if(A.ghostWire)A.ghostWire(w);A.delWire(w);A.setSel(null);A.commit()}
   T.busy--}
  else if(P.length!==np||W.length!==nw){setTo(m,T.k);T.fb='أرجعتُ المنضدة إلى آخر خطوة صحيحة لنكمل منها.'}
  gDone();aim();render();A.notes3()}

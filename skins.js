@@ -277,7 +277,11 @@ function ctxPos(){const cx=$('b3ctx'),wrap=$('b3wrap');if(!cx||cx.hidden)return;
  if(ST.room&&innerWidth>860){if(cx.parentNode!==$('b3'))$('b3').appendChild(cx);cx.style.left=cx.style.top='';return}if(cx.parentNode!==wrap)wrap.appendChild(cx);const R=wrap.getBoundingClientRect(),w=cx.offsetWidth,h=cx.offsetHeight,sel=A.sel;let px,py;
  if(sel&&!sel.w){const i=A.parts.indexOf(sel);if(i<0)return;const s=B3.scr(i);px=s[0]-R.left;py=s[1]-R.top}else if(tapXY){px=tapXY[0]-R.left;py=tapXY[1]-R.top}else{px=R.width/2;py=R.height/2}
  const gap=Math.max(70,R.width*.07),m=10;let x=px>R.width/2?px-gap-w:px+gap;if(x<m||x+w>R.width-m)x=cl(px-w/2,m,R.width-w-m);let y=cl(py-h/2,m+56,R.height-h-m-(doc.dataset.pick==='wall'?0:96));if(y<m)y=m;
- if(x<=px+60&&x+w>=px-60&&y<=py+50&&y+h>=py-50){const up=py-h-70;y=up>m?up:Math.min(R.height-h-m,py+80)}cx.style.left=x+'px';cx.style.top=y+'px'}
+ if(x<=px+60&&x+w>=px-60&&y<=py+50&&y+h>=py-50){const up=py-h-70;y=up>m?up:Math.min(R.height-h-m,py+80)}
+ /* سلك مختار: اللوحة لا تغطّي طرفيه، فهما مقبضا نقله */
+ if(sel&&sel.w){const E=[sel.w.a,sel.w.b2].map(t=>{const q=B3.scr(A.parts.indexOf(t.p),t.i);return [q[0]-R.left,q[1]-R.top]}),bad=(X,Y)=>X<m||Y<m+50||X+w>R.width-m||Y+h>R.height-m||E.some(q=>q[0]>X-40&&q[0]<X+w+40&&q[1]>Y-40&&q[1]<Y+h+40);
+  if(bad(x,y)){const yc=cl(py-h/2,m+56,R.height-h-m-96),xc=cl(px-w/2,m,R.width-w-m),C=[[px+gap,yc],[px-gap-w,yc],[xc,py-h-70],[xc,py+70],[R.width-w-m,m+56],[m,m+56],[m,R.height-h-m-96],[R.width-w-m,R.height-h-m-96]],k=C.find(c=>!bad(c[0],c[1]));if(k){x=k[0];y=k[1]}}}
+ cx.style.left=x+'px';cx.style.top=y+'px'}
 
 /* ═════ أدوات إضافية في الشريط: رمز الدائرة، عرض الصف، اكشف الخلل ═════ */
 const XI={sym:'<circle cx="12" cy="12" r="5.2"/><path d="M2.5 12h4.3M17.2 12h4.3M9.4 9.4l5.2 5.2M14.6 9.4l-5.2 5.2"/>',room:'<rect x="3" y="4.5" width="18" height="12" rx="1.8"/><path d="M8 20h8M12 16.5V20"/>',fault:'<path d="M12 3.5 21 19.5H3z"/><path d="M12 10v4.5M12 17.2h.01"/>',side:'<path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/>',skin:'<rect x="3.5" y="4.5" width="7.5" height="7.5" rx="1.6"/><rect x="13" y="4.5" width="7.5" height="7.5" rx="1.6"/><rect x="3.5" y="14" width="7.5" height="6" rx="1.6"/><rect x="13" y="14" width="7.5" height="6" rx="1.6"/>'};

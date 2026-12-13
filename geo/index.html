@@ -239,20 +239,40 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 #print .page+.page{margin-top:1.4rem}
 @media print{#print .page+.page{break-before:page;margin-top:0}}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
+/* ── الجولة 8: وضوح للمدرّس ── */
+.chip.mn::after{content:"▾";margin-inline-start:.35em;opacity:.7;font-size:.8em}.chip small{display:block;font-size:.72em;opacity:.7;font-weight:400}
+.pop{position:absolute;z-index:7;display:flex;flex-direction:column;gap:.35rem;padding:.5rem;border-radius:var(--r);background:var(--panel);border:1px solid var(--line);box-shadow:0 14px 34px rgba(0,0,0,.38);min-width:11.5rem}.pop[hidden]{display:none}
+.pop .chip{border-radius:calc(var(--r) - 2px);text-align:start;padding:.4rem .8rem;min-height:46px;line-height:1.25}
+.tpop{position:fixed;z-index:40;display:flex;flex-direction:column;gap:.35rem;padding:.5rem;border-radius:var(--r);background:var(--panel);border:1px solid var(--line);box-shadow:0 14px 34px rgba(0,0,0,.38)}.tpop[hidden]{display:none}.tpop .tb{display:flex;align-items:center;gap:.6rem;justify-content:flex-start;inline-size:100%}.tpop .tb .lb{display:inline!important}
+.tips{margin:.2rem 0 .7rem;padding-inline-start:1.3rem;color:var(--mut);font-size:.92rem;line-height:1.7}
+.tplr{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;margin-bottom:.6rem}.tplr>span{color:var(--mut);font-size:.85rem;margin-inline-end:.2rem}.tplr .chip{min-height:38px;font-size:.84rem;padding:0 .7rem}
+.shr{margin:.5rem 0 .2rem;border:1px solid var(--line);border-radius:var(--r);padding:.1rem .6rem}.shr summary{cursor:pointer;padding:.55rem .1rem;font-weight:600;font-size:.92rem}.shr[open]{padding-bottom:.6rem}
+.help{padding-inline-start:1.2rem;line-height:1.75;display:grid;gap:.55rem}.help b{display:block;color:var(--acc)}
+.demo .cta{display:inline-flex;align-items:center;justify-content:center;min-height:56px;min-width:200px;padding:0 1.4rem;border-radius:999px;background:var(--acc);color:#1a1205;font-weight:700;text-decoration:none;margin:.3rem 0 .6rem}.demo .cta.alt{background:transparent;color:var(--acc);border:1px solid var(--acc);margin-inline-start:.6rem}
+html.room{--pw:0px}html.room.rp{--pw:min(30vw,520px)}html.room:not(.rp) .panel{display:none}html.room:not(.rp) .main{grid-template-columns:1fr}
+.room .tb:not(#bCat):not(#bRoom){display:none}
+.room .say,.room .say.on{font-size:1.5rem;line-height:1.7;inset-block-end:6.3rem;width:min(94%,1100px);padding:.8rem 1.3rem}
+.room .player button{min-height:56px;padding:0 1.3rem;font-size:1.02rem}.room .player .ex{opacity:.85}.player .pv[aria-pressed="true"]{background:var(--acc);color:#1a1205}
 </style>
 </head>
 <body>
 <header class="top">
  <div class="brand"><b id="bName">مختبر الهندسة الفضائية</b><small id="bSub">الصف السادس العلمي · الفصل السادس</small></div>
  <nav class="tbs" aria-label="أدوات المختبر">
- <button class="tb" id="bCat" aria-label="الفهرس" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg> <span class="lb">الفهرس</span></button>
+ <button class="tb" id="bCat" aria-label="اختر درساً" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg> <span class="lb">اختر درساً</span></button>
  <button class="tb" id="bLsn" aria-label="حصصي المحفوظة" aria-haspopup="dialog" title="حصصي المحفوظة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg> <span class="lb">حصصي</span></button>
- <button class="tb" id="bBuild" aria-label="المُنشئ الحر" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20 12 4l9 16zM12 4v16"/></svg> <span class="lb">المُنشئ الحر</span></button>
- <button class="tb" id="bRoom" aria-label="عرض الصف" aria-pressed="false" title="عرض الصف: خط أكبر وخطوط أسمك"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="1"/><path d="M8 20h8M12 16v4"/></svg> <span class="lb">عرض الصف</span></button>
- <button class="tb" id="bSkin" aria-label="المظهر" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg> <span class="lb">المظهر</span></button>
- <button class="tb ghost" id="bFull" title="ملء الشاشة" aria-label="ملء الشاشة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+ <button class="tb" id="bBuild" aria-label="ارسم شكلاً" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20 12 4l9 16zM12 4v16"/></svg> <span class="lb">ارسم شكلاً</span></button>
+ <button class="tb" id="bRoom" aria-label="عرض الصف" aria-pressed="false" title="عرض الصف: خط أكبر وخطوط أسمك"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="1"/><path d="M8 20h8M12 16v4"/></svg> <span class="lb">اعرض للصف</span></button>
+ <button class="tb" id="bMore" aria-haspopup="menu" aria-expanded="false" aria-label="المزيد"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg> <span class="lb">المزيد</span></button>
  </nav>
 </header>
+<div class="tpop" id="tPop" role="menu" hidden>
+ <button class="tb" id="bWs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/></svg> <span class="lb">ورقة عمل أو امتحان</span></button>
+ <button class="tb" id="bSkin" aria-label="المظهر" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg> <span class="lb">المظهر واسم المدرّس</span></button>
+ <button class="tb" id="bFull" aria-label="ملء الشاشة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg> <span class="lb">ملء الشاشة</span></button>
+ <button class="tb" id="bHelp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.6 2.2c-.8.5-1.2 1-1.2 1.9M12 17h.01"/></svg> <span class="lb">طريقة الاستعمال</span></button>
+</div>
 <div class="main">
  <aside class="panel" id="panel"></aside>
  <section class="stage" id="stage" aria-label="الشكل ثلاثي الأبعاد">
@@ -260,6 +280,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
   <div id="gl"><div class="boot" id="boot">جارٍ تحميل الشكل ثلاثي الأبعاد…</div></div>
   <canvas id="ink"></canvas>
   <div class="views" id="views"></div>
+  <div class="pop" id="pop" role="menu" hidden></div>
   <div class="inkbar" id="inkbar" hidden><button data-ic="#ffd400" aria-pressed="true" style="--c:#ffd400" aria-label="أصفر"></button><button data-ic="#ff4d6d" aria-pressed="false" style="--c:#ff4d6d" aria-label="أحمر"></button><button data-ic="#35c8ff" aria-pressed="false" style="--c:#35c8ff" aria-label="أزرق"></button><button data-ic="#ffffff" aria-pressed="false" style="--c:#ffffff" aria-label="أبيض"></button><button class="chip" data-iu>تراجع</button><button class="chip" data-ix>امسح</button><button class="chip" data-ioff>أنهِ القلم</button></div>
   <div class="lsn" id="lsn" hidden></div>
   <div class="mtool" id="mtool" hidden></div>
