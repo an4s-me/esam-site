@@ -67,12 +67,9 @@ async function migrate() {
 
 /* ---------- helpers ---------- */
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
-const CODE_ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const SLUG_ABC = 'abcdefghjkmnpqrstuvwxyz23456789';
 const pick = (abc, n) => Array.from(crypto.randomBytes(n), b => abc[b % abc.length]).join('');
-const newCode = () => pick(CODE_ABC, 6);
-const normCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/[IL]/g, '1').replace(/O/g, '0');
-const codeHash = (courseId, code) => sha(`${courseId}:${normCode(code)}:${SECRET}`);
+const codeHash = (courseId, code) => sha(`${courseId}:${code}:${SECRET}`);
 const cleanText = (s, max) => String(s ?? '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u202A-\u202E\u2066-\u2069]/g, '').replace(/\n{4,}/g, '\n\n\n').trim().slice(0, max);
 const cleanName = s => cleanText(s, LIMITS.name).replace(/\s+/g, ' ');
 const isHttps = u => { try { const x = new URL(u); return x.protocol === 'https:'; } catch { return false; } };
@@ -147,10 +144,14 @@ async function sheetRow(id) {
     live: x.live_at, liveUrl: x.live_url, reply: x.reply, repliedAt: x.replied_at, hidden: x.hidden };
 }
 // jobs live in the database (sheet_outbox), so a restart or a sleeping free instance loses nothing
-function backup(event, id) {
-  if (!SHEETS_URL || !pool) return;
-  q('insert into sheet_outbox(qid, event) values($1,$2)', [id, event]).then(pump).catch(e => console.warn('outbox insert failed', e.message));
+// called inside the same transaction as the change, so a change is never saved without its backup job
+async function backupTx(cl, event, id) { if (SHEETS_URL) await cl.query('insert into sheet_outbox(qid, event) values($1,$2)', [id, event]); }
+async function tx(fn) {
+  const cl = await pool.connect();
+  try { await cl.query('begin'); const out = await fn(cl); await cl.query('commit'); return out; }
+  catch (e) { await cl.query('rollback').catch(() => { }); throw e; } finally { cl.release(); }
 }
+const SHEET = { lastOk: null, lastError: null, verified: null, checkedAt: 0 };
 async function pump() {
   if (!SHEETS_URL || !pool || backupBusy) return; backupBusy = true;
   try {
@@ -170,7 +171,9 @@ async function pump() {
           if (!res.ok || !/"ok"\s*:\s*true/.test(t)) throw new Error('sheet said: ' + t.slice(0, 160));
         }
         await q('delete from sheet_outbox where id=$1', [job.id]);
+        SHEET.lastOk = new Date(); SHEET.lastError = null; SHEET.verified = true;
       } catch (e) {
+        SHEET.lastError = String(e.message).slice(0, 200);
         const wait = Math.min(3600, 15 * 2 ** job.tries); // 15 s, 30 s, 1 min … up to an hour, never dropped
         await q(`update sheet_outbox set tries=tries+1, next_at=now() + ($2 || ' seconds')::interval, last_error=$3 where id=$1`, [job.id, String(wait), String(e.message).slice(0, 300)]);
         console.warn('sheet backup failed', job.event, job.qid, job.tries + 1, e.message);
@@ -195,9 +198,9 @@ async function student(req, course) {
   const t = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
   if (!t) fail(401, 'ادخل اسمك أول.');
   const r = await q(`update sessions x set last_seen=now() from students s where s.id=x.student_id and x.token_hash=$1 and s.course_id=$2 and x.last_seen > now() - interval '365 days' returning s.id, s.name`, [sha(t), course.id]);
-  return r.rows[0] || fail(401, 'انتهت جلستك. ادخل برمز الدخول مالتك.');
+  return r.rows[0] || fail(401, 'انتهت جلستك. اكتب اسمك من جديد.');
 }
-const pubCourse = c => ({ name: c.name, open: c.open, live: c.live_url && isHttps(c.live_url) ? c.live_url : null });
+const pubCourse = c => ({ id: c.id, name: c.name, open: c.open, live: c.live_url && isHttps(c.live_url) ? c.live_url : null });
 
 app.get('/api/c/:slug', wrap(async (req, res) => res.json({ course: pubCourse(await courseBySlug(req.params.slug)) })));
 
@@ -206,30 +209,20 @@ app.post('/api/c/:slug/join', wrap(async (req, res) => {
   if (name.length < 3) fail(400, 'اكتب اسمك الثلاثي.');
   if (!limit('join:' + ipOf(req), 120, 3_600_000)) fail(429, 'محاولات كثيرة من نفس الشبكة. جرّب بعد شوية.');
   for (let i = 0; i < 6; i++) {
-    const code = newCode();
+    const code = crypto.randomBytes(16).toString('hex'); // students sign in by name on one device; the column keeps rows unique and is never shown
     try {
       const r = await q('insert into students(course_id, name, code_hash) values($1,$2,$3) returning id', [c.id, name, codeHash(c.id, code)]);
-      return res.json({ token: await newSession(r.rows[0].id), code, name });
+      return res.json({ token: await newSession(r.rows[0].id), name });
     } catch (e) { if (e.code !== '23505') throw e; }
   }
   fail(500, 'صار خلل. جرّب مرة ثانية.');
 }));
 
-app.post('/api/c/:slug/login', wrap(async (req, res) => {
-  const c = await courseBySlug(req.params.slug), code = normCode(req.body?.code);
-  const blocked = k => (hits.get(k) || []).filter(t => Date.now() - t < 600_000).length;
-  if (blocked('loginbad:' + ipOf(req)) >= 25 || blocked('loginbadc:' + c.id) >= 400) fail(429, 'محاولات غلط كثيرة. جرّب بعد 10 دقايق.');
-  if (code.length !== 6) fail(400, 'رمز الدخول 6 حروف وأرقام.');
-  const r = await q('select id, name from students where course_id=$1 and code_hash=$2', [c.id, codeHash(c.id, code)]);
-  if (!r.rows[0]) { limit('loginbad:' + ipOf(req), 1e9, 600_000); limit('loginbadc:' + c.id, 1e9, 600_000); console.warn('bad code', c.slug, ipOf(req)); }
-  const s = r.rows[0] || fail(404, 'هذا الرمز مو لهاي الدورة. تأكد منه وجرّب مرة ثانية.');
-  res.json({ token: await newSession(s.id), code, name: s.name });
-}));
 
 async function questionsOf(where, params, admin, order, page = 0) {
   const r = await q(`select q.id, q.course_id, c.name course_name, q.body, q.hidden, q.queued_at, q.live_at, q.live_url, q.reply, q.replied_at, q.reply_seen_at, q.created_at, s.name,
       coalesce((select json_agg(json_build_object('id', i.id, 'w', i.w, 'h', i.h) order by i.ord) from images i where i.question_id=q.id), '[]') as images
-    from questions q join students s on s.id=q.student_id join courses c on c.id=q.course_id where ${where} order by ${order || 'q.created_at desc'}, q.id ${page === null ? 'limit 2000' : `limit ${PAGE + 1} offset ${Math.max(0, page | 0) * PAGE}`}`, params);
+    from questions q join students s on s.id=q.student_id join courses c on c.id=q.course_id where ${where} order by ${order || 'q.created_at desc'}, q.id ${page === null ? '' : `limit ${PAGE + 1} offset ${Math.max(0, page | 0) * PAGE}`}`, params);
   return r.rows.map(x => ({
     id: x.id, body: x.body, images: x.images, at: x.created_at, live: x.live_at, liveUrl: x.live_at && x.live_url && isHttps(x.live_url) ? x.live_url : null, queued: !!x.queued_at && !x.live_at && !x.reply, reply: x.reply, repliedAt: x.replied_at,
     ...(admin ? { name: x.name, hidden: x.hidden, seen: !!x.reply_seen_at, course: x.course_id, courseName: x.course_name, queuedAt: x.queued_at, rawLiveUrl: x.live_url } : { unread: !!x.reply && !x.reply_seen_at }),
@@ -273,7 +266,9 @@ app.post('/api/c/:slug/questions', wrap(async (req, res) => {
     const old = await questionsOf('q.student_id=$1 and q.client_id=$2', [s.id, cid], false);
     if (old[0]) return res.json({ question: old[0], repeat: true });
   }
-  if (!limit('ask:' + s.id, 12, 3_600_000) || !limit('askip:' + ipOf(req), 200, 3_600_000)) fail(429, 'دزّيت أسئلة كثيرة بساعة وحدة. استنى شوية وجرّب.');
+  const used = k => (hits.get(k) || []).filter(t => Date.now() - t < 3_600_000).length;
+  if (used('ask:' + s.id) >= 12 || used('askip:' + ipOf(req)) >= 200) fail(429, 'دزّيت أسئلة كثيرة بساعة وحدة. استنى شوية وجرّب.');
+  limit('ask:' + s.id, 1e9, 3_600_000); limit('askip:' + ipOf(req), 1e9, 3_600_000); // both counted only when the question goes through
   const cl = await pool.connect();
   try {
     await cl.query('begin');
@@ -284,9 +279,10 @@ app.post('/api/c/:slug/questions', wrap(async (req, res) => {
       await cl.query('insert into images(id, question_id, mime, data, w, h, ord) values($1,$2,$3,$4,$5,$6,$7)', [id, qid, f.mime, f.buf, f.w, f.h, k]);
       out.push({ id, w: f.w, h: f.h });
     }
+    await backupTx(cl, 'question', qid);
     await cl.query('commit');
     res.json({ question: { id: qid, body, images: out, at: r.rows[0].created_at, live: null, reply: null, unread: false } });
-    backup('question', qid);
+    pump();
   } catch (e) {
     await cl.query('rollback').catch(() => { });
     if (e.code === '23505' && cid) { const old = await questionsOf('q.student_id=$1 and q.client_id=$2', [s.id, cid], false); if (old[0]) return res.json({ question: old[0], repeat: true }); }
@@ -411,6 +407,10 @@ app.patch('/api/admin/questions/:id', wrap(async (req, res) => {
   const id = +req.params.id, b = req.body || {}, sets = [], vals = [];
   const add = (sql, v) => { if (v !== undefined) { vals.push(v); sets.push(sql.replace('?', `$${vals.length}`)); } else sets.push(sql); };
   if (b.live !== undefined) add(b.live ? 'live_at=coalesce(live_at, now()), live_url=coalesce(live_url, (select live_url from courses where id=questions.course_id))' : 'live_at=null, live_url=null');
+  if (b.queued) { // a question already answered (privately or on the live) can't go into the live list
+    const cur = (await q('select reply, live_at from questions where id=$1', [id])).rows[0] || fail(404, 'السؤال مو موجود.');
+    if (cur.reply || cur.live_at) fail(409, 'هذا السؤال انجاوب. احذف الرد أو رجّعه لغير مجاوب أول.');
+  }
   if (b.queued !== undefined) add(b.queued ? 'queued_at=coalesce(queued_at, now())' : 'queued_at=null');
   if (b.restore && typeof b.restore === 'object') { // undo: put back the exact earlier timestamps and stream link
     const ts = v => v == null ? null : (isNaN(Date.parse(v)) ? fail(400, 'وقت غير صالح.') : new Date(v).toISOString());
@@ -426,24 +426,39 @@ app.patch('/api/admin/questions/:id', wrap(async (req, res) => {
   }
   if (!sets.length) fail(400, 'ماكو تغيير.');
   vals.push(id);
-  const r = await q(`update questions set ${sets.join(', ')} where id=$${vals.length} returning id`, vals);
-  if (!r.rows[0]) fail(404, 'السؤال مو موجود.');
+  await tx(async cl => {
+    const r = await cl.query(`update questions set ${sets.join(', ')} where id=$${vals.length} returning id`, vals);
+    if (!r.rows[0]) fail(404, 'السؤال مو موجود.');
+    await backupTx(cl, 'update', id);
+  });
   res.json({ question: (await questionsOf('q.id=$1', [id], true))[0] });
-  backup('update', id);
+  pump();
 }));
 
 // «إهمال»: the admin confirms, then the question and its images are deleted for good
 app.delete('/api/admin/questions/:id', wrap(async (req, res) => {
-  const r = await q('delete from questions where id=$1 returning id', [+req.params.id]);
-  if (!r.rows[0]) fail(404, 'السؤال مو موجود.');
+  await tx(async cl => {
+    const r = await cl.query('delete from questions where id=$1 returning id', [+req.params.id]);
+    if (!r.rows[0]) fail(404, 'السؤال مو موجود.');
+    await backupTx(cl, 'delete', r.rows[0].id); // the sheet row stays, marked «محذوف»
+  });
   res.json({ ok: true });
-  backup('delete', r.rows[0].id);
+  pump();
 }));
 
 app.get('/api/admin/backup', wrap(async (req, res) => {
-  const r = await q('select count(*)::int n, max(last_error) err from sheet_outbox');
-  res.json({ on: !!SHEETS_URL, pending: r.rows[0].n, error: r.rows[0].n ? r.rows[0].err : null });
+  if (SHEETS_URL && Date.now() - SHEET.checkedAt > 300_000) { // is the web app reachable and does it accept our secret?
+    SHEET.checkedAt = Date.now();
+    try {
+      const r = await fetch(SHEETS_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ secret: SHEETS_SECRET, event: 'ping' }), redirect: 'follow', signal: AbortSignal.timeout(20000) });
+      const t = await r.text(); SHEET.verified = r.ok && /"ok"\s*:\s*true/.test(t);
+      if (!SHEET.verified) SHEET.lastError = /bad secret/.test(t) ? 'SHEETS_SECRET ما يطابق SECRET بالـ Apps Script' : 'الـ Apps Script ما رد بشكل صحيح';
+    } catch (e) { SHEET.verified = false; SHEET.lastError = 'ما گدرنا نوصل للـ Apps Script'; }
+  }
+  const r = await q('select count(*)::int n, count(*) filter (where tries >= 3)::int bad, (array_agg(last_error order by id desc) filter (where last_error is not null))[1] err from sheet_outbox');
+  res.json({ on: !!SHEETS_URL, verified: SHEET.verified, pending: r.rows[0].n, failing: r.rows[0].bad, lastOk: SHEET.lastOk, error: SHEET.lastError || r.rows[0].err || null });
 }));
+app.post('/api/admin/backup/retry', wrap(async (req, res) => { await q('update sheet_outbox set next_at=now()'); SHEET.checkedAt = 0; pump(); res.json({ ok: true }); }));
 app.post('/api/admin/backup', wrap(async (req, res) => { // copy every question (with images) to the sheet
   if (!SHEETS_URL) fail(400, 'الشيت مو مربوط. ضيف SHEETS_URL و SHEETS_SECRET بإعدادات الخدمة.');
   const r = await q(`insert into sheet_outbox(qid, event) select id, 'question' from questions order by id returning id`);

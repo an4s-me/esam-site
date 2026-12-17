@@ -2,6 +2,7 @@
 (() => {
   const $ = s => document.querySelector(s);
   const shell = $('#vApp');
+  const PAGE_SIZE = 100;
   let more = false, page = 0, mode = 'course', coursesDrawn = false, courses = [], cur = null, filter = 'fresh', qs = [], search = '', known = new Set(), pollT;
 
   function el(tag, attrs, ...kids) {
@@ -52,14 +53,20 @@
   function showLogin() { clearTimeout(pollT); shell.hidden = true; $('#vLogin').hidden = false; setTimeout(() => $('#pw').focus(), 50); }
   $('#loginForm').addEventListener('submit', async e => {
     e.preventDefault(); const err = $('#loginErr'), btn = $('#loginBtn'); err.textContent = ''; btn.disabled = true;
-    try { await api('/login', 'POST', { password: $('#pw').value }); $('#pw').value = ''; start(); }
+    try { await api('/login', 'POST', { password: $('#pw').value }); $('#pw').value = ''; await start(); }
     catch (x) { err.textContent = x.message; } finally { btn.disabled = false; }
   });
   $('#logout').addEventListener('click', async () => { await api('/logout', 'POST').catch(() => { }); location.reload(); });
 
   async function start() {
     $('#vLogin').hidden = true; shell.hidden = false;
-    await loadCourses();
+    try { await loadCourses(); }
+    catch (e) { // first load failed: say so and offer a retry instead of an empty screen
+      syncFail = true; stamp();
+      $('#clist').replaceChildren(el('div', { class: 'empty-c' }, el('p', { style: 'margin:0 0 10px', text: 'ما گدرنا نحمّل الدورات. ' + e.message }), el('button', { class: 'btn sm', type: 'button', onclick: () => start() }, 'جرّب مرة ثانية')));
+      return;
+    }
+    loadBk();
     const want = +new URLSearchParams(location.hash.slice(1)).get('c');
     if (location.hash === '#live') openGlobal('queue'); else if (location.hash === '#unread') openGlobal('unread'); else if (location.hash === '#all') openGlobal('all'); else if (want && courses.some(c => c.id === want)) openCourse(want, true); else setView('list');
     schedule();
@@ -67,7 +74,7 @@
   function setView(v) { shell.dataset.view = v; if (v === 'list') { cur = null; mode = 'course'; history.replaceState(null, '', '#'); renderCourses(); $('#course').hidden = true; $('#paneEmpty').hidden = false; } }
 
   /* ---------- courses ---------- */
-  async function loadCourses() { courses = (await api('/courses')).courses; lastOk = Date.now(); renderCourses(); stamp(); }
+  async function loadCourses() { courses = (await api('/courses')).courses; lastOk = Date.now(); syncFail = false; renderCourses(); stamp(); }
   function ccard(c, i) {
     return el('button', { class: 'ccard', type: 'button', 'aria-current': mode === 'course' && cur?.id === c.id ? 'true' : 'false', onclick: () => openCourse(c.id), style: `--n:${i}` },
       el('b', { text: c.name }), el('small', { text: '/c/' + c.slug }),
@@ -88,18 +95,22 @@
 
   /* ---------- Google Sheets backup ---------- */
   let bk = null;
-  const loadBk = () => api('/backup').then(j => { bk = j; renderCourses(); }).catch(() => { });
-  loadBk(); setInterval(loadBk, 60000);
+  const loadBk = () => shell.hidden ? null : api('/backup').then(j => { bk = j; renderCourses(); }).catch(() => { });
+  setInterval(loadBk, 60000);
   function backupCard() {
     if (!bk) return null;
     const btn = el('button', { class: 'btn ghost sm', type: 'button', onclick: async () => {
       btn.disabled = true;
-      try { const j = await api('/backup', 'POST', {}); toast(`انرسلت ${j.queued} سؤال للشيت`); } catch (e) { toast(e.message, true); } finally { btn.disabled = false; }
+      try { const j = await api('/backup', 'POST', {}); toast(`انرسلت ${j.queued} سؤال للشيت`); loadBk(); } catch (e) { toast(e.message, true); } finally { btn.disabled = false; }
     } }, 'انسخ كل الأسئلة للشيت');
-    return el('div', { class: 'bk' }, el('b', { text: 'النسخة الاحتياطية' }),
-      el('small', { text: bk.on ? 'كل سؤال ورد ينحفظ تلقائياً على Google Sheet، والصور على Google Drive.' : 'Google Sheet مو مربوط بعد.' }),
-      bk.on && bk.pending ? el('small', { class: 'bk-wait', text: `${bk.pending} تحديث ينتظر يوصل للشيت${bk.error ? '، ويعيد المحاولة وحده' : ''}.` }) : null,
-      bk.on ? btn : null);
+    const retry = el('button', { class: 'btn ghost sm', type: 'button', onclick: async () => { try { await api('/backup/retry', 'POST', {}); toast('دا يعيد المحاولة'); setTimeout(loadBk, 4000); } catch (e) { toast(e.message, true); } } }, 'أعد المحاولة');
+    const ok = bk.on && bk.verified !== false && !bk.failing;
+    const when = bk.lastOk ? ago(bk.lastOk) : '';
+    return el('div', { class: 'bk' + (bk.on && !ok ? ' warn' : '') }, el('b', { text: !bk.on ? 'النسخة الاحتياطية' : ok ? 'النسخة الاحتياطية شغالة' : 'النسخة الاحتياطية تحتاج انتباه' }),
+      el('small', { text: !bk.on ? 'Google Sheet مو مربوط بعد.' : 'كل سؤال ورد ينحفظ على Google Sheet، والصور على Google Drive.' + (when ? ` آخر حفظ: ${when}.` : '') }),
+      bk.on && bk.pending ? el('small', { class: 'bk-wait', text: `${bk.pending} تحديث ينتظر يوصل للشيت.` }) : null,
+      bk.on && !ok && bk.error ? el('small', { class: 'bk-err', text: 'السبب: ' + bk.error }) : null,
+      bk.on ? el('div', { class: 'row' }, btn, bk.pending ? retry : null) : null);
   }
 
   /* ---------- sheets ---------- */
@@ -164,7 +175,7 @@
       el('p', { class: 'hint', text: 'تگدر تحطه قبل البث أو بعد ما يخلص. أي سؤال تجاوبه بالبث ياخذ هذا الرابط، والأسئلة اللي جاوبتها قبل ما تحطه تاخذه هم، وطالبها يطلعله زر «شوف الجواب». قبل البث الجاي غيّر الرابط أو امسحه.' }),
       el('label', { class: 'switch' }, el('span', {}, el('b', { text: 'استقبال الأسئلة' }), el('br'), el('small', { class: 'hint', text: 'إذا تسدّه، الطلاب يشوفون ردودهم بس ما يگدرون يسألون.' })), open, el('span', { class: 'tr', 'aria-hidden': 'true' })),
       el('label', { class: 'field' }, el('span', { text: 'اسم الرابط' }), slug),
-      el('p', { class: 'hint', text: 'إذا تغيّره، الرابط القديم يبطل يشتغل.' }), err,
+      el('p', { class: 'hint', text: 'إذا تغيّره، الرابط القديم يبقى يشتغل ويودي لنفس الدورة.' }), err,
       el('div', { class: 'row', style: 'justify-content:space-between' }, arch, save));
     const close = sheet('إعدادات الدورة', null, form);
     form.addEventListener('submit', async e => {
@@ -195,8 +206,6 @@
   function renderHead() {
     if (isGlobal()) return renderGlobalHead();
     const c = cur, h = $('#cHead'); if (!h) return;
-    const sIn = el('input', { class: 'inp', type: 'search', placeholder: 'دوّر باسم الطالب أو كلمة من السؤال', value: search, 'aria-label': 'بحث' });
-    let sT; sIn.addEventListener('input', () => { search = sIn.value; clearTimeout(sT); sT = setTimeout(() => loadQs(true).catch(e => toast(e.message, true)), 350); });
     h.replaceChildren(
       el('div', { class: 'c-top' }, el('button', { class: 'icon-btn back', type: 'button', 'aria-label': 'رجوع للدورات', onclick: () => setView('list') }, svg(I.back)), el('h1', { text: c.name }), !c.open ? el('span', { class: 'tag off', text: 'مسدودة' }) : null, c.archived ? el('span', { class: 'tag', text: 'مؤرشفة' }) : null),
       el('div', { class: 'c-link' }, el('code', { text: linkOf(c) }),
@@ -208,7 +217,7 @@
         const n = { fresh: c.counts.fresh, queue: c.counts.queue, live: c.counts.live, replied: c.counts.replied, all: c.counts.all, hidden: c.counts.hidden }[k];
         return el('button', { class: 'chip', type: 'button', 'aria-pressed': filter === k ? 'true' : 'false', onclick: () => { filter = k; renderHead(); loadQs(true).catch(e => toast(e.message, true)); } }, t, el('b', { text: n }));
       })),
-      el('label', { class: 'search' }, svg(I.search), sIn));
+      searchBox());
   }
   const GLOBAL = {
     unread: { path: '/unread', filter: 'fresh', hash: '#unread', title: 'غير المقروءة', count: c => c.counts.fresh, sub: 'كل سؤال ما رديت عليه ولا أهملته ولا حطيته بقائمة البث، من كل الدورات. الأقدم أول.' },
@@ -232,7 +241,12 @@
     const g = GLOBAL[mode], n = gTotal(mode);
     h.replaceChildren(
       el('div', { class: 'c-top' }, el('button', { class: 'icon-btn back', type: 'button', 'aria-label': 'رجوع للدورات', onclick: () => setView('list') }, svg(I.back)), el('h1', { text: g.title }), el('span', { class: 'tag', text: n ? `${n} سؤال` : 'فارغة' })),
-      el('p', { class: 'q-sub', text: g.sub }));
+      el('p', { class: 'q-sub', text: g.sub }), searchBox());
+  }
+  function searchBox() {
+    const sIn = el('input', { class: 'inp', type: 'search', placeholder: 'دوّر باسم الطالب أو كلمة من السؤال', value: search, 'aria-label': 'بحث' });
+    let sT; sIn.addEventListener('input', () => { search = sIn.value; clearTimeout(sT); sT = setTimeout(() => loadQs(true).catch(e => toast(e.message, true)), 350); });
+    return el('label', { class: 'search' }, svg(I.search), sIn);
   }
   // throws on failure so callers (refresh, «more») know the list is stale
   async function loadQs(first) {
@@ -240,18 +254,29 @@
     const id = isGlobal() ? mode : cur.id, f = filter, sq = search.trim();
     {
       if (first) page = 0;
-      const qp = p => 'page=' + p + (sq ? '&q=' + encodeURIComponent(norm(sq)) : '');
-      const pages = await Promise.all(Array.from({ length: page + 1 }, (_, p) => api((isGlobal() ? GLOBAL[mode].path + '?' : `/courses/${id}/questions?filter=${f}&`) + qp(p))));
+      const url = p => (isGlobal() ? GLOBAL[mode].path + '?' : `/courses/${id}/questions?filter=${f}&`) + 'page=' + p + (sq ? '&q=' + encodeURIComponent(norm(sq)) : '');
+      const nextPage = !first && loadQs.next;
+      loadQs.next = false;
+      // first load: page 0. «more»: only the next page. polling: page 0 merged in, older pages kept as they are
+      const j = await api(url(first ? 0 : nextPage ? page : 0));
       if ((isGlobal() ? mode : cur?.id) !== id || filter !== f || search.trim() !== sq) return;
-      const j = { questions: pages.flatMap(x => x.questions) }; more = pages.at(-1).more;
-      const fresh = first ? new Set() : new Set(j.questions.filter(x => !known.has(x.id)).map(x => x.id));
-      j.questions.forEach(x => known.add(x.id));
-      qs = j.questions; renderQs(fresh, first);
+      let list;
+      if (first) { list = j.questions; more = j.more; }
+      else if (nextPage) { const have = new Set(qs.map(x => x.id)); list = qs.concat(j.questions.filter(x => !have.has(x.id))); more = j.more; }
+      else {
+        const top = new Set(j.questions.map(x => x.id));
+        const rest = qs.slice(PAGE_SIZE).filter(x => !top.has(x.id)); // pages already opened stay; page 0 is fresh
+        list = page === 0 ? j.questions : j.questions.concat(rest);
+        if (page === 0) more = j.more;
+      }
+      const fresh = first ? new Set() : new Set(list.filter(x => !known.has(x.id)).map(x => x.id));
+      list.forEach(x => known.add(x.id));
+      qs = list; renderQs(fresh, first);
     }
   }
   function renderQs(arrived = new Set(), enter = false) {
     const box = $('#qs'); if (!box) return;
-    queueMicrotask(() => { box.querySelector(':scope > .more')?.remove(); if (more) box.append(el('div', { class: 'more' }, el('button', { class: 'btn ghost sm', type: 'button', onclick: async e => { const b = e.currentTarget; b.disabled = true; page++; try { await loadQs(false); } catch (x) { page--; b.disabled = false; toast(x.message, true); } } }, 'عرض أسئلة أكثر'))); });
+    queueMicrotask(() => { box.querySelector(':scope > .more')?.remove(); if (more) box.append(el('div', { class: 'more' }, el('button', { class: 'btn ghost sm', type: 'button', onclick: async e => { const b = e.currentTarget; b.disabled = true; page++; loadQs.next = true; try { await loadQs(false); } catch (x) { page--; b.disabled = false; toast(x.message, true); } } }, 'عرض أسئلة أكثر'))); });
     const s = search.trim(), list = qs; // search runs on the server across all pages
     if (!list.length) {
       const msg = { unread: ['ماكو أسئلة تنتظرك', 'كل سؤال يا انرد عليه، يا انجاوب بالبث، يا انحط بقائمة البث، يا انهمل.'], queue: ['القائمة فارغة', 'على أي سؤال تريد تجاوبه بالبث، اضغط «نجاوبها بالبث» ويطلع هنا.'], fresh: ['ماكو أسئلة جديدة', 'كل الأسئلة انشافت. الأسئلة الجديدة تطلع هنا تلقائياً.'], hidden: ['ماكو أسئلة مخفية', ''], live: ['بعد ما جاوبت بالبث', 'لما تجاوب سؤال بالبث، اضغط «جاوبتها بالبث» عليه.'], replied: ['بعد ما رديت على سؤال', ''], all: ['بعد ما وصلت أسئلة', 'انطي رابط الدورة للطلاب، وأسئلتهم تطلع هنا.'] }[mode === 'unread' ? 'unread' : filter];
@@ -274,7 +299,7 @@
   function qCard(x, i, arrived, draft, enter, num) {
     const card = el('article', { class: 'q' + (enter ? ' enter' : '') + (arrived ? ' arrived' : '') + ((x.live || x.reply) && filter === 'all' ? ' done' : ''), 'data-id': x.id, style: `--n:${Math.min(i, 10)}` });
     const live = el('button', { class: 'act' + (x.live ? ' on' : ''), type: 'button', 'aria-pressed': x.live ? 'true' : 'false', onclick: () => patch(x, { live: !x.live }, x.live ? 'رجعت السؤال لغير مجاوب' : 'تمام، انجاوب بالبث', snap(x)) }, svg(x.live ? I.check : I.live), x.live ? 'انجاوبت بالبث' : 'جاوبتها بالبث');
-    const que = x.live ? null : el('button', { class: 'act' + (x.queued ? ' on' : ''), type: 'button', 'aria-pressed': x.queued ? 'true' : 'false', onclick: () => patch(x, { queued: !x.queued }, x.queued ? 'انشال من قائمة البث' : 'انضاف لقائمة أسئلة البث', snap(x)) }, svg(I.flag), x.queued ? (mode === 'queue' ? 'شيلها من القائمة' : 'بقائمة البث') : 'نجاوبها بالبث');
+    const que = x.live || x.reply ? null : el('button', { class: 'act' + (x.queued ? ' on' : ''), type: 'button', 'aria-pressed': x.queued ? 'true' : 'false', onclick: () => patch(x, { queued: !x.queued }, x.queued ? 'انشال من قائمة البث' : 'انضاف لقائمة أسئلة البث', snap(x)) }, svg(I.flag), x.queued ? (mode === 'queue' ? 'شيلها من القائمة' : 'بقائمة البث') : 'نجاوبها بالبث');
     const rep = el('button', { class: 'act', type: 'button', onclick: () => editor(card, x) }, svg(I.reply), x.reply ? 'عدّل الرد' : 'رد');
     const hid = el('button', { class: 'act quiet', type: 'button', onclick: () => dismiss(x) }, svg(I.trash), 'إهمال');
     card.append(...[
@@ -334,20 +359,21 @@
       return true;
     } catch (e) { toast(e.message, true); return false; }
   }
-  async function refreshCounts(strict) { try { const j = await api('/courses'); courses = j.courses; if (cur) cur = courses.find(c => c.id === cur.id) || cur; renderCourses(); if (isGlobal()) { renderGlobalHead(); return; } const s = $('.search input'); const had = document.activeElement === s; renderHead(); if (had) { const n = $('.search input'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); } } catch (e) { if (strict) throw e; } }
-  let busyRefresh = false, lastOk = 0;
+  async function refreshCounts(strict) { try { const j = await api('/courses'); courses = j.courses; if (cur) cur = courses.find(c => c.id === cur.id) || cur; renderCourses(); const s = $('.search input'); const had = document.activeElement === s; isGlobal() ? renderGlobalHead() : renderHead(); if (had) { const n = $('.search input'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); } } catch (e) { if (strict) throw e; } }
+  let busyRefresh = false, lastOk = 0, syncFail = false;
   function schedule() { clearTimeout(pollT); pollT = setTimeout(async () => { await refresh(); schedule(); }, 15000); }
   function stamp() {
     const s = $('#sync'); if (!s) return;
     const age = (Date.now() - lastOk) / 1000;
-    s.dataset.state = !lastOk ? 'wait' : age > 45 ? 'stale' : 'ok';
-    s.textContent = !lastOk ? 'يتصل…' : age > 45 ? 'مو محدّث، تأكد من النت' : 'محدّث';
+    const bad = syncFail || (lastOk && age > 45);
+    s.dataset.state = bad ? 'stale' : !lastOk ? 'wait' : 'ok';
+    s.textContent = bad ? 'مو محدّث، تأكد من النت' : !lastOk ? 'يتصل…' : 'محدّث';
   }
   setInterval(stamp, 5000);
   async function refresh() {
     if (document.hidden || shell.hidden || busyRefresh) return;
     busyRefresh = true;
-    try { await doRefresh(); lastOk = Date.now(); } catch { } finally { busyRefresh = false; stamp(); }
+    try { await doRefresh(); lastOk = Date.now(); syncFail = false; } catch { syncFail = true; } finally { busyRefresh = false; stamp(); }
   }
   async function doRefresh() {
     const before = courses.reduce((a, c) => a + c.counts.fresh, 0);
@@ -371,5 +397,5 @@
     set(); document.body.append(lb); addEventListener('keydown', key); lb.querySelector('.x').focus();
   }
 
-  (async () => { try { const r = await fetch('/api/admin/me'); const j = await r.json(); j.admin ? start() : showLogin(); } catch { showLogin(); } })();
+  (async () => { let j = {}; try { const r = await fetch('/api/admin/me'); j = await r.json(); } catch { } if (j.admin) await start(); else showLogin(); })();
 })();

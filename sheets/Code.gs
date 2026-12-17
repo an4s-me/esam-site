@@ -13,12 +13,14 @@ const HEAD = ['رقم السؤال', 'وقت السؤال', 'الدورة', 'ر�
   'بقائمة البث', 'انجاوب بالبث', 'رابط البث', 'الرد', 'وقت الرد', 'الحالة', 'آخر تحديث'];
 
 function doPost(e) {
+  let p;
+  try { p = JSON.parse(e.postData.contents); } catch (err) { return out({ ok: false, error: 'bad json' }); }
+  const secret = PropertiesService.getScriptProperties().getProperty('SECRET');
+  if (!secret || p.secret !== secret) return out({ ok: false, error: 'bad secret' }); // checked before taking the lock
+  if (p.event === 'ping') return out({ ok: true });
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    const p = JSON.parse(e.postData.contents);
-    const secret = PropertiesService.getScriptProperties().getProperty('SECRET');
-    if (!secret || p.secret !== secret) return out({ ok: false, error: 'bad secret' });
     const sh = sheet();
     const r = p.row || {};
     let n = findRow(sh, r.id);
@@ -30,8 +32,8 @@ function doPost(e) {
     let links = sh.getRange(n, 7).getValue();
     if (!links && p.images && p.images.length) links = saveImages(p.images).join('\n');
     sh.getRange(n, 1, 1, HEAD.length).setValues([[
-      r.id, date(r.at), r.course || '', r.slug ? '/c/' + r.slug : '', r.student || '', r.body || '', links || '',
-      r.queued ? 'نعم' : '', r.live ? date(r.live) : '', r.liveUrl || '', r.reply || '', date(r.repliedAt),
+      r.id, date(r.at), txt(r.course), txt(r.slug ? '/c/' + r.slug : ''), txt(r.student), txt(r.body), links || '',
+      r.queued ? 'نعم' : '', r.live ? date(r.live) : '', txt(r.liveUrl), txt(r.reply), date(r.repliedAt),
       r.hidden ? 'مخفي' : 'موجود', new Date(),
     ]]);
     return out({ ok: true });
@@ -71,4 +73,6 @@ function saveImages(images) {
 }
 
 function date(v) { return v ? new Date(v) : ''; }
+// student text never runs as a formula: anything starting with = + - @ (or a tab/CR) is stored as plain text
+function txt(v) { v = v == null ? '' : String(v); return /^\s*[=+\-@]/.test(v) || /^[\t\r]/.test(v) ? "'" + v : v; }
 function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }

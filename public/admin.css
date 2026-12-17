@@ -169,3 +169,8 @@
 .qbtn.al[aria-current="true"]{background:rgba(255,255,255,.1);border-color:#fff;color:#fff}
 .qbtn.al[aria-current="true"] svg{color:#fff}
 .bk .bk-wait{color:var(--yel)}
+.bk.warn{border-color:var(--pink);border-style:solid}
+.bk.warn b{color:var(--pink)}
+.bk .bk-err{color:var(--pink)}
+.bk .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.bk .row .btn{margin:0}

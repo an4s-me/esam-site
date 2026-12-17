@@ -1,0 +1,94 @@
+// End-to-end API tests against a real PostgreSQL (TEST_DATABASE_URL), each run in a throwaway schema.
+// Run: TEST_DATABASE_URL=postgres://… npm test
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import http from 'node:http';
+import pg from 'pg';
+
+const DB = process.env.TEST_DATABASE_URL;
+const SCHEMA = 'test_' + Math.random().toString(36).slice(2, 8);
+const PORT = 3950 + Math.floor(Math.random() * 40);
+const B = `http://127.0.0.1:${PORT}`;
+let srv, sheet, sheetRows = [], cookie = '';
+
+const j = async (path, { method = 'GET', body, token, ck = true } = {}) => {
+  const h = { 'Content-Type': 'application/json' };
+  if (token) h.Authorization = 'Bearer ' + token;
+  if (ck && cookie) h.Cookie = cookie;
+  const r = await fetch(B + path, { method, headers: h, body: body ? JSON.stringify(body) : undefined });
+  const sc = r.headers.get('set-cookie'); if (sc) cookie = sc.split(';')[0];
+  return { status: r.status, body: await r.json().catch(() => ({})) };
+};
+const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC';
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+before(async () => {
+  if (!DB) throw new Error('set TEST_DATABASE_URL');
+  sheet = http.createServer((req, res) => { let b = ''; req.on('data', c => b += c); req.on('end', () => { const p = JSON.parse(b); if (p.event !== 'ping') sheetRows.push(p); res.end(p.secret === 'sheet-test' ? '{"ok":true}' : '{"ok":false,"error":"bad secret"}'); }); }).listen(PORT + 100);
+  srv = spawn(process.execPath, ['server.js'], { env: { ...process.env, PORT: String(PORT), DATABASE_URL: DB, PGSCHEMA: SCHEMA, ADMIN_PASSWORD: 'admin-test-pass', SESSION_SECRET: 'x'.repeat(40), SHEETS_URL: `http://127.0.0.1:${PORT + 100}/exec`, SHEETS_SECRET: 'sheet-test' }, stdio: 'ignore' });
+  for (let i = 0; i < 50; i++) { try { const r = await fetch(B + '/healthz'); if ((await r.json()).db) return; } catch { } await wait(200); }
+  throw new Error('server did not start');
+});
+after(async () => {
+  srv?.kill(); sheet?.close();
+  const c = new pg.Client({ connectionString: DB }); await c.connect(); await c.query(`drop schema if exists ${SCHEMA} cascade`); await c.end();
+});
+
+let course, stu, qid;
+test('admin login counts only failures', async () => {
+  assert.equal((await j('/api/admin/courses')).status, 401);
+  assert.equal((await j('/api/admin/login', { method: 'POST', body: { password: 'wrong' } })).status, 401);
+  assert.equal((await j('/api/admin/login', { method: 'POST', body: { password: 'admin-test-pass' } })).status, 200);
+});
+test('course with link, old link keeps working after rename', async () => {
+  const r = await j('/api/admin/courses', { method: 'POST', body: { name: 'دورة التجربة', slug: 'test-one' } });
+  assert.equal(r.status, 200); course = r.body.course;
+  await j('/api/admin/courses/' + course.id, { method: 'PATCH', body: { slug: 'test-two' } });
+  assert.equal((await j('/api/c/test-one', { ck: false })).body.course.id, course.id);
+  assert.equal((await j('/api/c/test-two', { ck: false })).body.course.id, course.id);
+  assert.equal((await j('/api/admin/courses', { method: 'POST', body: { name: 'ثانية', slug: 'test-one' } })).status, 409);
+});
+test('student joins by name and asks; a retried send is not duplicated', async () => {
+  assert.equal((await j('/api/c/test-two/join', { method: 'POST', body: { name: 'ع' }, ck: false })).status, 400);
+  stu = (await j('/api/c/test-two/join', { method: 'POST', body: { name: 'علي حسن كاظم' }, ck: false })).body;
+  assert.ok(stu.token); assert.equal(stu.code, undefined);
+  const send = () => j('/api/c/test-two/questions', { method: 'POST', token: stu.token, ck: false, body: { cid: 'draft-abc-123', body: '=HYPERLINK("x") شلون نحسب السعة؟', images: [{ data: PNG, w: 1, h: 1 }] } });
+  const a = await send(), b = await send();
+  assert.equal(a.status, 200); assert.equal(b.body.repeat, true); assert.equal(a.body.question.id, b.body.question.id);
+  qid = a.body.question.id;
+  assert.equal((await j('/api/c/test-two/questions', { method: 'POST', token: stu.token, ck: false, body: { body: 'x', images: [{ data: Buffer.from('not an image').toString('base64') }] } })).status, 400);
+  assert.equal((await j('/api/login', { method: 'POST', body: {} })).status, 404);
+});
+test('lists: unread, server search with Arabic normalisation, all', async () => {
+  const un = await j('/api/admin/unread'); assert.ok(un.body.questions.some(x => x.id === qid));
+  const s = await j('/api/admin/all?q=' + encodeURIComponent('السعه')); assert.equal(s.body.questions.length, 1);
+  const s2 = await j('/api/admin/all?q=' + encodeURIComponent('علي')); assert.equal(s2.body.questions[0].name, 'علي حسن كاظم');
+});
+test('live list: queue, exact undo, reply removes it, replied cannot be queued', async () => {
+  const q1 = (await j('/api/admin/questions/' + qid, { method: 'PATCH', body: { queued: true } })).body.question;
+  assert.ok(q1.queued && q1.queuedAt);
+  await j('/api/admin/questions/' + qid, { method: 'PATCH', body: { queued: false } });
+  const back = (await j('/api/admin/questions/' + qid, { method: 'PATCH', body: { restore: { queuedAt: q1.queuedAt, liveAt: null, liveUrl: null } } })).body.question;
+  assert.equal(new Date(back.queuedAt).getTime(), new Date(q1.queuedAt).getTime());
+  await j('/api/admin/questions/' + qid, { method: 'PATCH', body: { reply: 'C = Q / V' } });
+  assert.equal((await j('/api/admin/live-queue')).body.questions.length, 0);
+  assert.equal((await j('/api/admin/questions/' + qid, { method: 'PATCH', body: { queued: true } })).status, 409);
+});
+test('live link added after the stream reaches answered questions', async () => {
+  await j('/api/admin/questions/' + qid, { method: 'PATCH', body: { live: true } });
+  await j('/api/admin/courses/' + course.id, { method: 'PATCH', body: { live: 'https://youtube.com/live/abc' } });
+  const me = await j('/api/c/test-two/me', { token: stu.token, ck: false });
+  assert.equal(me.body.questions[0].liveUrl, 'https://youtube.com/live/abc');
+  assert.equal(me.body.questions[0].unread, true);
+  await j('/api/c/test-two/seen', { method: 'POST', token: stu.token, ck: false, body: { ids: [qid] } });
+  assert.equal((await j('/api/c/test-two/me', { token: stu.token, ck: false })).body.questions[0].unread, false);
+});
+test('delete, and every change reached the sheet in order', async () => {
+  assert.equal((await j('/api/admin/questions/' + qid, { method: 'DELETE' })).status, 200);
+  for (let i = 0; i < 30 && !sheetRows.some(r => r.event === 'delete'); i++) await wait(200);
+  const ev = sheetRows.filter(r => r.row.id === qid).map(r => r.event);
+  assert.equal(ev[0], 'question'); assert.equal(ev.at(-1), 'delete');
+  assert.equal(sheetRows.find(r => r.event === 'question').images.length, 1);
+  const st = (await j('/api/admin/backup')).body; assert.equal(st.pending, 0); assert.equal(st.verified, true);
+});

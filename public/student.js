@@ -2,9 +2,10 @@
 (() => {
   const $ = s => document.querySelector(s);
   const slug = decodeURIComponent(location.pathname.split('/')[2] || '').toLowerCase();
-  const KEY = 'ask:' + slug;
+  const LEGACY = 'ask:' + slug;
+  let KEY = LEGACY, CK = slug; // become 'ask:c<id>' once the course is known, so a renamed link keeps the same inbox
   const RM = matchMedia('(prefers-reduced-motion: reduce)');
-  let boxDrawn = false, me = load(), course = null, questions = [], picks = [], sending = false, tab = 'ask';
+  let boxDrawn = false, me = null, course = null, questions = [], picks = [], sending = false, tab = 'ask';
 
   function load() { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch { return null; } }
   function save(v) { me = v; try { v ? localStorage.setItem(KEY, JSON.stringify(v)) : localStorage.removeItem(KEY); } catch { } }
@@ -83,8 +84,12 @@
   async function boot() {
     if (!slug) { show('vBad'); return; }
     try {
+      const c0 = await api(''); course = c0.course;
+      CK = 'c' + course.id; KEY = 'ask:' + CK; me = load();
+      if (!me) { try { const old = JSON.parse(localStorage.getItem(LEGACY)); if (old?.token) { save(old); localStorage.removeItem(LEGACY); } } catch { } }
+      initDraft();
       if (me?.token) { const j = await api('/me'); course = j.course; me.name = j.name; questions = j.questions; enterApp(); return; }
-      const j = await api(''); course = j.course; intro();
+      intro();
     } catch (e) {
       if (e.status === 401) { save(null); try { const j = await api(''); course = j.course; intro(); return; } catch (e2) { e = e2; } }
       if (e.status === 404) { $('#badMsg').textContent = e.message; show('vBad'); return; }
@@ -165,13 +170,21 @@
 
 
   /* ---------- composer ---------- */
-  const qInp = $('#qInp'), DKEY = 'askdraft:' + slug;
+  const qInp = $('#qInp'), DKEY = () => 'askdraft:' + CK;
   const newCid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2)).replace(/[^A-Za-z0-9_-]/g, '');
-  let draft = (() => { try { return JSON.parse(localStorage.getItem(DKEY)) || {}; } catch { return {}; } })();
-  if (!draft.cid) draft.cid = newCid();
-  let dT;
-  function saveDraft() { clearTimeout(dT); dT = setTimeout(() => { draft.text = qInp.value; try { draft.text.trim() || picks.length ? localStorage.setItem(DKEY, JSON.stringify(draft)) : localStorage.removeItem(DKEY); } catch { } }, 400); }
-  function clearDraft() { draft = { cid: newCid() }; try { localStorage.removeItem(DKEY); } catch { } idb('delete'); }
+  let draft = { cid: newCid() }, dT;
+  function initDraft() {
+    try { draft = JSON.parse(localStorage.getItem(DKEY())) || {}; } catch { draft = {}; }
+    if (!draft.cid) draft.cid = newCid();
+    if (draft.text) qInp.value = draft.text;
+    idb('get').then(list => {
+      if (!Array.isArray(list) || !list.length || picks.length) return;
+      picks = list.map(p => ({ ...p, url: URL.createObjectURL(new Blob([Uint8Array.from(atob(p.data), c => c.charCodeAt(0))], { type: p.mime })) }));
+      renderPicks(); charge();
+    });
+  }
+  function saveDraft() { clearTimeout(dT); dT = setTimeout(() => { draft.text = qInp.value; try { draft.text.trim() || picks.length ? localStorage.setItem(DKEY(), JSON.stringify(draft)) : localStorage.removeItem(DKEY()); } catch { } }, 400); }
+  function clearDraft() { draft = { cid: newCid() }; try { localStorage.removeItem(DKEY()); } catch { } idb('delete'); }
   // draft images live in IndexedDB so a reloaded tab keeps them (and the same send id)
   function idb(op, val) {
     return new Promise(ok => {
@@ -181,19 +194,13 @@
         r.onerror = () => ok(null);
         r.onsuccess = () => {
           const t = r.result.transaction('d', op === 'get' ? 'readonly' : 'readwrite').objectStore('d');
-          const q = op === 'get' ? t.get(slug) : op === 'put' ? t.put(val, slug) : t.delete(slug);
+          const q = op === 'get' ? t.get(CK) : op === 'put' ? t.put(val, CK) : t.delete(CK);
           q.onsuccess = () => ok(q.result ?? null); q.onerror = () => ok(null);
         };
       } catch { ok(null); }
     });
   }
   function saveImgs() { const ready = picks.filter(p => !p.busy && p.data); ready.length ? idb('put', ready.map(({ data, mime, w, h }) => ({ data, mime, w, h }))) : idb('delete'); saveDraft(); }
-  idb('get').then(list => {
-    if (!Array.isArray(list) || !list.length || picks.length) return;
-    picks = list.map(p => ({ ...p, url: URL.createObjectURL(new Blob([Uint8Array.from(atob(p.data), c => c.charCodeAt(0))], { type: p.mime })) }));
-    renderPicks(); charge();
-  });
-  if (draft.text) qInp.value = draft.text;
   addEventListener('beforeunload', e => { if ((qInp.value.trim() || picks.length) && !$('#vApp').hidden) { e.preventDefault(); e.returnValue = ''; } });
   function charge() {
     const n = qInp.value.trim().length;
