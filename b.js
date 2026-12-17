@@ -204,13 +204,27 @@ mk({id:'brewster',ch:'c5',name:'الاستقطاب بالانعكاس وزاوي
  vars:[{k:'n',label:'مادة السطح',type:'select',v:1.5,opts:[[1.33,'ماء n = 1.33'],[1.5,'زجاج n = 1.50'],[2.42,'ماس n = 2.42']]},{k:'th',label:'زاوية السقوط',min:0,max:89,step:.5,unit:'°',d:1,v:40}],
  fr(th=this.s.th){const n=this.s.n,i=th*Math.PI/180,t=Math.asin(Math.sin(i)/n),ci=Math.cos(i),ct=Math.cos(t);return {t,Rs:((ci-n*ct)/(ci+n*ct))**2,Rp:((n*ci-ct)/(n*ci+ct))**2}},
  acts(){return [{t:'اضبط على زاوية بروستر',pri:1,fn:()=>{this.s.th=Math.round(Math.atan(this.s.n)*360/Math.PI)/2}}]},
- draw(){const s=this.s,f=this.fr(),i=s.th*Math.PI/180,R=(f.Rs+f.Rp)/2,ox=400,oy=250,r=190;let o='';
+ /* علامات الاهتزاز على كل شعاع: نقطة = اهتزاز عمودي على مستوى السقوط، سهم برأسين = اهتزاز ضمن مستوى السقوط.
+    حجم كل علامة نسبي داخل الشعاع نفسه (حالة الاستقطاب)، وشدة الشعاع تبيّنها شفافيته. */
+ pol(f=this.fr()){const sr=f.Rs>1e-9?Math.sqrt(f.Rp/f.Rs):1,Ts=1-f.Rs,Tp=1-f.Rp;return {rs:1,rp:Math.min(1,sr),ts:Math.sqrt(Ts/Tp),tp:1,dr:(f.Rs-f.Rp)/(f.Rs+f.Rp||1),dt:(Tp-Ts)/(Tp+Ts)}},
+ mark(x,y,ux,uy,sa,pa){let o='';const L=10+14*pa,h=5.5;
+  if(pa>.06){const x1=x-L*ux,y1=y-L*uy,x2=x+L*ux,y2=y+L*uy;let d=`M${fx(x1,1)} ${fx(y1,1)}L${fx(x2,1)} ${fx(y2,1)}`;
+   for(const [px,py,sg] of [[x1,y1,1],[x2,y2,-1]])d+=`M${fx(px+sg*h*(ux-uy*.7),1)} ${fx(py+sg*h*(uy+ux*.7),1)}L${fx(px,1)} ${fx(py,1)}L${fx(px+sg*h*(ux+uy*.7),1)} ${fx(py+sg*h*(uy-ux*.7),1)}`;
+   o+=`<path d="${d}" style="stroke:var(--red);stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round"/>`}
+  if(sa>.06){const rr=1.5+4.5*sa;o+=`<circle cx="${fx(x,1)}" cy="${fx(y,1)}" r="${fx(rr+3.2,1)}" style="fill:var(--paper,#0b1220);stroke:var(--ok);stroke-width:1.4"/><circle cx="${fx(x,1)}" cy="${fx(y,1)}" r="${fx(rr,1)}" style="fill:var(--ok)"/>`}
+  return o},
+ draw(){const s=this.s,f=this.fr(),q=this.pol(f),i=s.th*Math.PI/180,R=(f.Rs+f.Rp)/2,ox=400,oy=250,r=190,si=Math.sin(i),ci=Math.cos(i),st=Math.sin(f.t),ct=Math.cos(f.t),tb=Math.atan(s.n)*180/Math.PI;let o='';
   o+=`<rect x="100" y="${oy}" width="600" height="170" fill="var(--hi)" fill-opacity=".3"/>`+Ph(`M100 ${oy}H700`)+Ph(`M${ox} 50V430`,'ghost');
-  o+=arrowS(ox-r*Math.sin(i),oy-r*Math.cos(i),ox,oy,'ray')+`<g opacity="${fx(clamp(.2+R*3,.2,1),2)}">`+arrowS(ox,oy,ox+r*Math.sin(i),oy-r*Math.cos(i),'ray')+'</g>'+arrowS(ox,oy,ox+160*Math.sin(f.t),oy+160*Math.cos(f.t),'ray');
-  const rx=ox+110*Math.sin(i),ry=oy-110*Math.cos(i);o+=dotS(rx,ry,1.5+6*Math.sqrt(f.Rs))+Ph(`M${fx(rx-9*Math.sqrt(f.Rp)*5*Math.cos(i),1)} ${fx(ry-9*Math.sqrt(f.Rp)*5*Math.sin(i),1)}L${fx(rx+9*Math.sqrt(f.Rp)*5*Math.cos(i),1)} ${fx(ry+9*Math.sqrt(f.Rp)*5*Math.sin(i),1)}`,'redpen');
-  o+=Tx(ox-70,70,'θ = '+fx(s.th,1)+'°','mono')+Tx(250,oy-10,'هواء')+Tx(250,oy+26,'n = '+s.n)+Tx(600,90,'الزاوية بين المنعكس والمنكسر:')+Tx(600,110,fx(180-s.th-f.t*180/Math.PI,1)+'°','mono');
-  return o+Tx(400,446,'على الشعاع المنعكس: النقطة = الاهتزاز العمودي على مستوى السقوط، الخط الأحمر = الاهتزاز ضمن مستوى السقوط','lbl sm pencil')},
- reads(){const s=this.s,f=this.fr();return [['زاوية بروستر θ_p',fx(Math.atan(s.n)*180/Math.PI,1)+'°'],['زاوية الانكسار',fx(f.t*180/Math.PI,1)+'°'],['انعكاسية المركّبة العمودية',fx(f.Rs*100,1)+' %'],['انعكاسية المركّبة الموازية',fx(f.Rp*100,2)+' %'],['درجة استقطاب المنعكس',fx((f.Rs-f.Rp)/(f.Rs+f.Rp||1)*100,0)+' %']]},
+  o+=arrowS(ox-r*si,oy-r*ci,ox,oy,'ray')+`<g opacity="${fx(clamp(.2+R*3,.2,1),2)}">`+arrowS(ox,oy,ox+r*si,oy-r*ci,'ray')+'</g>'+arrowS(ox,oy,ox+160*st,oy+160*ct,'ray');
+  for(const d of [62,106,150])o+=this.mark(ox-d*si,oy-d*ci,ci,-si,1,1);                      /* الساقط: غير مستقطب */
+  for(const d of [84,128,172])o+=this.mark(ox+d*si,oy-d*ci,ci,si,q.rs,q.rp);                 /* المنعكس */
+  for(const d of [58,108])o+=this.mark(ox+d*st,oy+d*ct,ct,-st,q.ts,q.tp);                    /* المنكسر */
+  const full=s.th>0&&Math.abs(s.th-tb)<.6,rl=s.th===0?'غير مستقطب':full?'مستقطب استوائياً كلياً':'مستقطب جزئياً ('+fx(q.dr*100,0)+'%)';
+  o+=Tx(196,40,'الضوء الساقط: غير مستقطب')+`<text class="lbl sm" x="604" y="40" text-anchor="middle"${full?' style="fill:var(--ok);font-weight:700"':''}>الضوء المنعكس: ${rl}</text>`;
+  o+=Tx(ox-70,74,'θ = '+fx(s.th,1)+'°','mono')+Tx(150,oy-10,'هواء')+Tx(150,oy+26,'n = '+s.n);
+  o+=Tx(590,374,'الضوء المنكسر: '+(s.th===0?'غير مستقطب':'مستقطب جزئياً ('+fx(q.dt*100,0)+'%)'))+Tx(590,400,'الزاوية بين المنعكس والمنكسر: '+fx(180-s.th-f.t*180/Math.PI,1)+'°');
+  return o+this.mark(676,441,0,1,1,0)+Tx(540,446,'النقطة: اهتزاز عمودي على مستوى السقوط','lbl sm pencil')+this.mark(372,441,1,0,0,1)+Tx(236,446,'السهم: اهتزاز ضمن مستوى السقوط','lbl sm pencil')},
+ reads(){const s=this.s,f=this.fr();return [['زاوية بروستر θ_p',fx(Math.atan(s.n)*180/Math.PI,1)+'°'],['زاوية الانكسار',fx(f.t*180/Math.PI,1)+'°'],['انعكاسية المركّبة العمودية',fx(f.Rs*100,1)+' %'],['انعكاسية المركّبة الموازية',fx(f.Rp*100,2)+' %'],['درجة استقطاب المنعكس',fx((f.Rs-f.Rp)/(f.Rs+f.Rp||1)*100,0)+' %'],['درجة استقطاب المنكسر',fx(this.pol(f).dt*100,0)+' %']]},
  diag(){const s=this.s,tb=Math.atan(s.n)*180/Math.PI,o=[];
   if(s.th===0)o.push(N('info','سقوط عمودي: المركّبتان تنعكسان بالنسبة نفسها، فالضوء المنعكس غير مستقطب.'));
   else if(Math.abs(s.th-tb)<.6)o.push(N('ok',`زاوية بروستر (${fx(tb,1)}°): الضوء المنعكس مستقطب استوائياً كلياً، اهتزازه عمودي على مستوى السقوط، والشعاعان المنعكس والمنكسر متعامدان (90°).`));
