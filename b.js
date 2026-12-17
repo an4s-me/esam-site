@@ -203,11 +203,12 @@ mk({id:'polar',ch:'c5',name:'الاستقطاب وقانون مالوس',
    نجمة = غير مستقطب، سهمان متقاطعان = مستقطب جزئياً (طول كل سهم بنسبة سعة مركّبته)، سهم واحد = مستقطب استوائياً كلياً. */
 const BW=mk({id:'brewster',ch:'c5',name:'الاستقطاب بالانعكاس وزاوية بروستر',touch:'none',pin:[4,5,0],
  goal:'غيّر زاوية سقوط الضوء على سطح شفاف وراقب كيف يتغيّر اهتزاز الضوء المنعكس والمنكسر، ثم تحقّق من الاستقطاب بالمحلِّل.',law:'tan θ_p = n',
- hint:'اسحب رأس الشعاع الساقط لتغيير زاوية السقوط. للتحقق العملي أضف المحلِّل والخلية الضوئية من هنا.',
+ hint:'اسحب رأس الشعاع الساقط لتغيير زاوية السقوط، واعبر به العمود ليسقط الضوء من الجهة الأخرى. للتحقق العملي أضف المحلِّل والخلية الضوئية من هنا.',
  parts:[['src','الحزمة الضوئية',1,1],['sf','السطح الشفاف',1,1],['an','المحلِّل (شريحة مستقطِبة)',0,0],['cell','الخلية الضوئية',0,0]],
  vars:[{k:'mat',label:'مادة الوسط',type:'select',v:1.33,opts:[[1.33,'ماء n = 1.33'],[1.5,'زجاج n = 1.50'],[2.42,'ماس n = 2.42'],[0,'وسط آخر (بالمنزلق)']]},
   {k:'n',label:'معامل انكسار الوسط n',min:1.1,max:2.6,step:.01,unit:'',d:2,v:1.33},
   {k:'th',label:'زاوية السقوط θ',min:0,max:89,step:.5,unit:'°',d:1,v:35},
+  {k:'dir',label:'اتجاه سقوط الضوء',type:'select',v:1,opts:[[1,'من اليمين (كما في الكتاب)'],[-1,'من اليسار']]},
   {k:'src',label:'الضوء الساقط',type:'select',v:0,opts:[[0,'غير مستقطب (اعتيادي)'],[1,'مستقطب موازٍ للسطح'],[2,'مستقطب ضمن مستوى السقوط']]},
   {k:'ph',label:'زاوية محور المحلِّل مع السطح',min:0,max:180,step:5,unit:'°',d:0,v:0},
   {k:'st',label:'رسم الاهتزاز',type:'select',v:0,opts:[[0,'كما في الكتاب'],[1,'نقاط وأسهم'],[2,'بلا رموز']]},
@@ -227,7 +228,7 @@ const BW=mk({id:'brewster',ch:'c5',name:'الاستقطاب بالانعكاس �
   else if(k==='th'&&Math.abs(v-this.tb())<=.25)s.th=this.tb()},
  onPart(id,on){const s=this.s;if(id==='an')s.pl=on?2:s.pl===2?0:s.pl},
  tick(dt){if(this.s.mv)this.s.t+=dt},
- pointer(t,p){const s=this.s,a=Math.atan2(p.x-400,250-p.y);
+ pointer(t,p){const s=this.s;if(t==='move'&&(p.x-400)*s.dir<-14&&p.y<240)s.dir=-s.dir;const a=Math.atan2((p.x-400)*s.dir,250-p.y);
   if(t==='down'){const d=Math.hypot(p.x-400,p.y-250),i=s.th*Math.PI/180;if(p.y<246&&d>50&&d<240&&Math.abs(a-i)<(d>150?.3:.16))s.drag=1}
   else if(t==='move'){const th=Math.round(clamp(a*180/Math.PI,0,89)*2)/2,tb=this.tb();s.th=Math.abs(th-tb)<=.6?tb:th;return true}
   else s.drag=null},
@@ -255,20 +256,20 @@ const BW=mk({id:'brewster',ch:'c5',name:'الاستقطاب بالانعكاس �
   if(as>=ap||k===2)o+=this.dar(x,y,0,Math.max(15*as,3.5),w);
   if(ap>=as||k===2)o+=this.dar(x,y,Math.PI/2,Math.max(15*ap,3.5),w==null?null:w*1.13+1.9);
   return o},
- draw(){const s=this.s,h=s.has,B=this.beams(),f=B.f,i=s.th*Math.PI/180,si=Math.sin(i),ci=Math.cos(i),st=Math.sin(f.t),ct=Math.cos(f.t),ox=400,oy=250,r=190,ri=200,rt=150,tb=this.tb(),at=Math.abs(s.th-tb)<.3,D=180/Math.PI;let o='';
+ draw(){const s=this.s,h=s.has,g=s.dir<0?-1:1,sw=g>0?1:0,X=x=>g>0?x:800-x,B=this.beams(),f=B.f,i=s.th*Math.PI/180,si=g*Math.sin(i),ci=Math.cos(i),st=g*Math.sin(f.t),ct=Math.cos(f.t),ox=400,oy=250,r=190,ri=200,rt=150,tb=this.tb(),at=Math.abs(s.th-tb)<.3,D=180/Math.PI;let o='';
   const T=(x,y,t,c='lbl sm',st='')=>`<text class="${c}" x="${x}" y="${y}" text-anchor="middle" direction="rtl"${st?` style="${st}"`:''}>${t}</text>`,OK='fill:var(--ok);font-weight:700',Lr=t=>'\u2066'+t+'\u2069';
   const P=(d,sw,op,cl='ray',ex='')=>`<path class="${cl}" style="stroke-width:${sw}${ex}" opacity="${fx(op,2)}" d="${d}"/>`;
   const seg=(x1,y1,x2,y2,op,hd=1)=>{const a=Math.atan2(y2-y1,x2-x1),q=11;let d=`M${fx(x1,1)} ${fx(y1,1)}L${fx(x2,1)} ${fx(y2,1)}`;if(hd)d+=`M${fx(x2-q*Math.cos(a-.42),1)} ${fx(y2-q*Math.sin(a-.42),1)}L${fx(x2,1)} ${fx(y2,1)}L${fx(x2-q*Math.cos(a+.42),1)} ${fx(y2-q*Math.sin(a+.42),1)}`;return P(d,2.6,op)};
   const op=I=>clamp(.22+I/100*2.6,.22,1),mat=s.mat===1.33?'ماء':s.mat===1.5?'زجاج':s.mat===2.42?'ماس':'الوسط';
   /* الوسطان والعمود المقام */
-  o+=`<rect x="100" y="${oy}" width="600" height="160" fill="var(--hi)" fill-opacity=".3"/>`+Ph(`M100 ${oy}H700`)+Ph(`M${ox} 46V410`,'ghost')+T(660,oy-10,'هواء')+T(660,oy+24,mat+'  '+Lr('n = '+fx(s.n,2)));
+  o+=`<rect x="100" y="${oy}" width="600" height="160" fill="var(--hi)" fill-opacity=".3"/>`+Ph(`M100 ${oy}H700`)+Ph(`M${ox} 46V410`,'ghost')+T(X(660),oy-10,'هواء')+T(X(660),oy+24,mat+'  '+Lr('n = '+fx(s.n,2)));
   const dev0=(h.an||h.cell)&&s.th>=10&&B.r.I>1e-6;
   /* الزوايا */
   if(s.sa){const ra=38;
-   if(s.th>=1)o+=Ph(`M${ox} ${oy-ra}A${ra} ${ra} 0 0 1 ${fx(ox+ra*si,1)} ${fx(oy-ra*ci,1)}`,'ink thin')+(B.r.I>1e-6?Ph(`M${ox} ${oy-ra}A${ra} ${ra} 0 0 0 ${fx(ox-ra*si,1)} ${fx(oy-ra*ci,1)}`,'ink thin'):'')+Ph(`M${ox} ${oy+44}A44 44 0 0 1 ${fx(ox-44*st,1)} ${fx(oy+44*ct,1)}`,'ink thin');
-   if(s.th>=(at?1:20)){const hb=i/2,rl=at?58:53;o+=Tx(fx(ox+rl*Math.sin(hb),1),fx(oy-rl*Math.cos(hb)+5,1),at?'θp':'θ','lbl')+(at||B.r.I<1e-6||dev0?'':Tx(fx(ox-rl*Math.sin(hb),1),fx(oy-rl*Math.cos(hb)+5,1),'θ','lbl'))}
-   if(B.r.I>1e-6&&s.th>=1){if(at){const q=15;o+=Ph(`M${fx(ox-q*si,1)} ${fx(oy-q*ci,1)}L${fx(ox-q*si-q*st,1)} ${fx(oy-q*ci+q*ct,1)}L${fx(ox-q*st,1)} ${fx(oy+q*ct,1)}`,'ink thin')+Tx(ox-66,oy+21,'90°','lbl')}
-    else o+=Ph(`M${fx(ox-22*si,1)} ${fx(oy-22*ci,1)}A22 22 0 0 0 ${fx(ox-22*st,1)} ${fx(oy+22*ct,1)}`,'ghost')}}
+   if(s.th>=1)o+=Ph(`M${ox} ${oy-ra}A${ra} ${ra} 0 0 ${sw} ${fx(ox+ra*si,1)} ${fx(oy-ra*ci,1)}`,'ink thin')+(B.r.I>1e-6?Ph(`M${ox} ${oy-ra}A${ra} ${ra} 0 0 ${1-sw} ${fx(ox-ra*si,1)} ${fx(oy-ra*ci,1)}`,'ink thin'):'')+Ph(`M${ox} ${oy+44}A44 44 0 0 ${sw} ${fx(ox-44*st,1)} ${fx(oy+44*ct,1)}`,'ink thin');
+   if(s.th>=(at?1:20)){const hb=i/2,rl=at?58:53;o+=Tx(fx(ox+g*rl*Math.sin(hb),1),fx(oy-rl*Math.cos(hb)+5,1),at?'θp':'θ','lbl')+(at||B.r.I<1e-6||dev0?'':Tx(fx(ox-g*rl*Math.sin(hb),1),fx(oy-rl*Math.cos(hb)+5,1),'θ','lbl'))}
+   if(B.r.I>1e-6&&s.th>=1){if(at){const q=15;o+=Ph(`M${fx(ox-q*si,1)} ${fx(oy-q*ci,1)}L${fx(ox-q*si-q*st,1)} ${fx(oy-q*ci+q*ct,1)}L${fx(ox-q*st,1)} ${fx(oy+q*ct,1)}`,'ink thin')+Tx(ox-66*g,oy+21,'90°','lbl')}
+    else o+=Ph(`M${fx(ox-22*si,1)} ${fx(oy-22*ci,1)}A22 22 0 0 ${1-sw} ${fx(ox-22*st,1)} ${fx(oy+22*ct,1)}`,'ghost')}}
   /* الشعاع الساقط: من اليمين كما في رسم الكتاب */
   const sx=ox+ri*si,sy=oy-ri*ci;o+=seg(sx,sy,ox,oy,1,0);
   {const d=122,q=11,a=Math.atan2(ci,-si);o+=P(`M${fx(ox+d*si-q*Math.cos(a-.42),1)} ${fx(oy-d*ci-q*Math.sin(a-.42),1)}L${fx(ox+d*si,1)} ${fx(oy-d*ci,1)}L${fx(ox+d*si-q*Math.cos(a+.42),1)} ${fx(oy-d*ci-q*Math.sin(a+.42),1)}`,2.6,1)}
@@ -282,17 +283,17 @@ const BW=mk({id:'brewster',ch:'c5',name:'الاستقطاب بالانعكاس �
   else if(!dev){o+=seg(ox,oy,ox-r*si,oy-r*ci,op(B.r.I));for(const d of s.th<8?[122]:[80,124,168])o+=this.glyph(ox-d*si,oy-d*ci,B.r,ri+d,ci,-si)}
   else{const da=h.an?112:0,de=h.cell?184:r,pt=d=>[ox-d*si,oy-d*ci],ln=(d,hl,sw,cl,ex)=>{const [x,y]=pt(d);return P(`M${fx(x-hl*ci,1)} ${fx(y+hl*si,1)}L${fx(x+hl*ci,1)} ${fx(y-hl*si,1)}`,sw,1,cl,ex)};
    if(h.an){o+=seg(ox,oy,...pt(da),op(B.r.I),0);if(Ia>1e-4)o+=seg(...pt(da),...pt(de),op(Ia),!h.cell)}else o+=seg(ox,oy,...pt(de),op(B.r.I),!h.cell);
-   if(h.an){const hl=clamp((da*ci-4)/Math.max(si,.3),8,27),[x,y]=pt(da),up=s.th>=35?1:-1;o+=this.glyph(...pt(72),B.r,ri+72,ci,-si)+ln(da,hl,7,'ink',';stroke:var(--ok)')+T(fx(x+up*(hl+(up>0?20:32))*ci,1),fx(y-up*(hl+(up>0?20:32))*si+4,1),'المحلِّل');
+   if(h.an){const hl=clamp((da*ci-4)/Math.max(Math.abs(si),.3),8,27),[x,y]=pt(da),up=s.th>=35?1:-1;o+=this.glyph(...pt(72),B.r,ri+72,ci,-si)+ln(da,hl,7,'ink',';stroke:var(--ok)')+T(fx(x+up*(hl+(up>0?20:32))*g*ci,1),fx(y-up*(hl+(up>0?20:32))*Math.abs(si)+4,1),'المحلِّل');
     if(Ia>1e-4&&s.st!==2){const [gx,gy]=pt(150),m=Math.max(B.r.S,B.r.P);o+=s.st===1?'':this.dar(gx,gy,s.ph*Math.PI/180,Math.max(15*Math.sqrt(Ia/m),3.5),s.mv?s.t*5.2-(ri+150)/22:null)}}
    else for(const d of [76,126])o+=this.glyph(...pt(d),B.r,ri+d,ci,-si);
    if(h.cell){const [x,y]=pt(de+27);o+=ln(de+3,15,9,'ink')+T(fx(x,1),fx(y+4,1),'الخلية')}}
   /* لوحة المحلِّل (منظر أمامي) ومقياس الخلية */
-  if(h.an){const cx=52,cy=98,R=32,a=s.ph*Math.PI/180;o+=`<circle class="ink thin fillc" cx="${cx}" cy="${cy}" r="${R}"/>`+Ph(`M${cx-R+5} ${cy}H${cx+R-5}`,'ghost')+P(`M${fx(cx-(R-4)*Math.cos(a),1)} ${fx(cy+(R-4)*Math.sin(a),1)}L${fx(cx+(R-4)*Math.cos(a),1)} ${fx(cy-(R-4)*Math.sin(a),1)}`,4,1,'ink',';stroke:var(--ok)')+T(146,88,'محور المحلِّل')+T(146,108,s.ph%180===0?'موازٍ للسطح':s.ph===90?'ضمن مستوى السقوط':'يميل '+Lr(fx(s.ph,0)+'°')+' عن السطح','lbl sm',s.ph%90===0?OK:'')}
-  if(h.cell){const mx=h.an?Math.max(B.r.S,B.r.P):B.r.I,fs=[1,3,10,30,100].find(v=>v>=mx-1e-9)||100;o+=gauge(112,204,'',dev?Ia:0,fs,dev?fx(Ia,Ia<1?2:1)+' %':'—')+T(112,153,'الخلية الضوئية · المدى '+Lr(fs+'%'))}
+  if(h.an){const cx=X(52),cy=98,R=32,a=s.ph*Math.PI/180;o+=`<circle class="ink thin fillc" cx="${cx}" cy="${cy}" r="${R}"/>`+Ph(`M${cx-R+5} ${cy}H${cx+R-5}`,'ghost')+P(`M${fx(cx-(R-4)*Math.cos(a),1)} ${fx(cy+(R-4)*Math.sin(a),1)}L${fx(cx+(R-4)*Math.cos(a),1)} ${fx(cy-(R-4)*Math.sin(a),1)}`,4,1,'ink',';stroke:var(--ok)')+T(X(156),88,'محور المحلِّل')+T(X(156),108,s.ph%180===0?'موازٍ للسطح':s.ph===90?'ضمن مستوى السقوط':'يميل '+Lr(fx(s.ph,0)+'°')+' عن السطح','lbl sm',s.ph%90===0?OK:'')}
+  if(h.cell){const mx=h.an?Math.max(B.r.S,B.r.P):B.r.I,fs=[1,3,10,30,100].find(v=>v>=mx-1e-9)||100;o+=gauge(X(112),204,'',dev?Ia:0,fs,dev?fx(Ia,Ia<1?2:1)+' %':'—')+T(X(112),153,'الخلية الضوئية · المدى '+Lr(fs+'%'))}
   /* حالة كل شعاع */
   const full=this.kind(B.r)===3;
-  o+=T(604,34,'الضوء الساقط: '+this.state(B.i))+T(604,56,at?'زاوية السقوط = زاوية بروستر '+Lr('θp = '+fx(s.th,1)+'°'):'زاوية السقوط '+Lr('θ = '+fx(s.th,1)+'°'),'lbl sm',at?OK:'')+T(196,34,'الضوء المنعكس: '+this.state(B.r),'lbl sm',full?OK:'');
-  o+=T(578,350,'الضوء المنكسر (النافذ): '+this.state(B.t))+T(578,372,'زاوية الانكسار = '+Lr(fx(f.t*D,1)+'°'))+(B.r.I>1e-6?T(578,394,'الزاوية بين المنعكس والمنكسر = '+Lr(fx(180-s.th-f.t*D,1)+'°')):'');
+  o+=T(X(604),34,'الضوء الساقط: '+this.state(B.i))+T(X(604),56,at?'زاوية السقوط = زاوية بروستر '+Lr('θp = '+fx(s.th,1)+'°'):'زاوية السقوط '+Lr('θ = '+fx(s.th,1)+'°'),'lbl sm',at?OK:'')+T(X(196),34,'الضوء المنعكس: '+this.state(B.r),'lbl sm',full?OK:'');
+  o+=T(X(578),350,'الضوء المنكسر (النافذ): '+this.state(B.t))+T(X(578),372,'زاوية الانكسار = '+Lr(fx(f.t*D,1)+'°'))+(B.r.I>1e-6?T(X(578),394,'الزاوية بين المنعكس والمنكسر = '+Lr(fx(180-s.th-f.t*D,1)+'°')):'');
   /* مفتاح الرموز */
   if(s.st===0){const m=s.mv,G=(x,y,b)=>`<g transform="translate(${x} ${y}) scale(.6)">${this.glyph(0,0,b,0)}</g>`,y=425,z=447;s.mv=false;
    o+=G(722,y,{S:1,P:1,I:2,deg:0})+T(654,y+5,'غير مستقطب','lbl sm pencil')+G(560,y,{S:1,P:.3,I:1.3,deg:.5})+T(488,y+5,'مستقطب جزئياً','lbl sm pencil')+G(386,y,{S:1,P:0,I:1,deg:1})+T(288,y+5,'مستقطب استوائياً كلياً','lbl sm pencil')
