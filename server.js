@@ -119,7 +119,7 @@ app.use((req, res, next) => {
 });
 app.use('/api', express.json({ limit: '9mb' }));
 app.get('/healthz', (req, res) => res.json({ ok: true, db: !!pool }));
-app.use('/api', (req, res, next) => pool ? next() : res.status(503).json({ error: 'قاعدة البيانات بعدها مو مربوطة.' }));
+app.use('/api', (req, res, next) => pool || /^\/admin\/(login|logout|me)$/.test(req.path) ? next() : res.status(503).json({ error: 'قاعدة البيانات بعدها مو مربوطة. ضيف DATABASE_URL بإعدادات الخدمة على ريندر.' }));
 
 /* ---------- student API ---------- */
 async function courseBySlug(slug) {
