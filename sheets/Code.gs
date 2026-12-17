@@ -63,16 +63,30 @@ function sheet() {
     sh.setFrozenRows(1);
     sh.setRightToLeft(true);
     sh.setColumnWidth(6, 420); sh.setColumnWidth(11, 420); sh.hideColumns(15);
+  } else if (sh.getRange(1, 15).getValue() !== HEAD[14]) { // a sheet made by an older version gets the key column
+    sh.getRange(1, 15).setValue(HEAD[14]).setFontWeight('bold').setBackground('#052046').setFontColor('#FCD904');
+    sh.hideColumns(15);
   }
   return sh;
 }
 
-// rows are found by the question's permanent key (column 15), so a new database that restarts numbering never overwrites old rows
+// rows are found by the question's permanent key (column 15), so a new database that restarts numbering never overwrites old rows.
+// a row written before keys existed (same number, empty key) is adopted once: it gets the key and is used from then on
 function findRow(sh, r) {
-  const col = r.key ? 15 : 1, v = r.key || r.id;
-  if (!v || sh.getLastRow() < 2) return 0;
-  const hit = sh.getRange(2, col, sh.getLastRow() - 1, 1).createTextFinder(String(v)).matchEntireCell(true).findNext();
-  return hit ? hit.getRow() : 0;
+  const last = sh.getLastRow();
+  if (last < 2) return 0;
+  if (r.key) {
+    const hit = sh.getRange(2, 15, last - 1, 1).createTextFinder(String(r.key)).matchEntireCell(true).findNext();
+    if (hit) return hit.getRow();
+  }
+  if (!r.id) return 0;
+  const ids = sh.getRange(2, 1, last - 1, 1).getValues(), keys = sh.getRange(2, 15, last - 1, 1).getValues();
+  for (let i = 0; i < ids.length; i++) {
+    if (String(ids[i][0]) !== String(r.id) || keys[i][0]) continue;
+    if (r.key) sh.getRange(i + 2, 15).setValue(r.key);
+    return i + 2;
+  }
+  return 0;
 }
 
 function folder() {

@@ -16,6 +16,7 @@ export function loadCodeGs(file = new URL('../sheets/Code.gs', import.meta.url))
     const range = (r, c, nr = 1, nc = 1) => ({
       setValues(v) { if (failWrites > 0 && r > 1) { failWrites--; throw new Error('Service Spreadsheets failed while accessing document'); } for (let i = 0; i < nr; i++) { data[r - 1 + i] ||= []; for (let k = 0; k < nc; k++) data[r - 1 + i][c - 1 + k] = v[i][k]; } return this; },
       getValue: () => cell(r, c),
+      setValue(v) { data[r - 1] ||= []; data[r - 1][c - 1] = v; return this; },
       getValues: () => Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_, k) => cell(r + i, c + k))),
       setFontWeight() { return this; }, setBackground() { return this; }, setFontColor() { return this; },
       createTextFinder(t) {
@@ -72,5 +73,8 @@ export function loadCodeGs(file = new URL('../sheets/Code.gs', import.meta.url))
   const post = body => JSON.parse(ctx.doPost({ postData: { contents: typeof body === 'string' ? body : JSON.stringify(body) } }).getContent());
   const rows = () => { const s = sheets.get('الأسئلة'); return s ? s.data.slice(1) : []; };
   const rowOf = id => rows().find(r => String(r[0]) === String(id));
-  return { post, rows, rowOf, files, props, setFailAccess: v => { failAccess = v; }, failNextWrites: k => { failWrites = k; } };
+  // seed a sheet as an older version left it (14 columns, no key)
+  const seedLegacy = (head, rows) => { const sh = makeSheet('الأسئلة'); sh.data.push([...head], ...rows.map(r => [...r])); sheets.set('الأسئلة', sh); };
+  const header = () => sheets.get('الأسئلة')?.data[0];
+  return { post, rows, rowOf, files, props, seedLegacy, header, setFailAccess: v => { failAccess = v; }, failNextWrites: k => { failWrites = k; } };
 }

@@ -95,3 +95,19 @@ test('rows are matched by the permanent key, so a new database reusing number 7 
   assert.equal(a[5], 'قديم'); assert.equal(a[10], ''); assert.equal(a[14], 'old-db-key');
   assert.equal(b[5], 'جديد'); assert.equal(b[10], 'رد');
 });
+
+test('a sheet from an older version (no key column) is upgraded in place: rows adopted, never duplicated', () => {
+  const g = loadCodeGs(); g.post({ secret: SECRET, event: 'ping' });
+  const head = ['رقم السؤال', 'وقت السؤال', 'الدورة', 'رابط الدورة', 'الطالب', 'السؤال', 'الصور', 'بقائمة البث', 'انجاوب بالبث', 'رابط البث', 'الرد', 'وقت الرد', 'الحالة', 'آخر تحديث'];
+  g.seedLegacy(head, [[42, '', 'دورة', '/c/abc', 'علي', 'سؤال قديم', 'https://drive.example/old', '', '', '', 'رد قديم', '', 'موجود', '']]);
+  g.post({ secret: SECRET, event: 'update', row: row({ id: 42, key: 'uuid-42', body: 'سؤال قديم', reply: 'رد جديد' }) });
+  assert.equal(g.header()[14], 'المفتاح');
+  assert.equal(g.rows().length, 1, 'no duplicate row');
+  const r = g.rowOf(42);
+  assert.equal(r[14], 'uuid-42'); assert.equal(r[10], 'رد جديد'); assert.equal(r[6], 'https://drive.example/old');
+  // once adopted, a different question that reuses number 42 (new database) gets its own row
+  g.post({ secret: SECRET, event: 'question', row: row({ id: 42, key: 'uuid-other', body: 'سؤال جديد' }) });
+  assert.equal(g.rows().length, 2);
+  g.post({ secret: SECRET, event: 'delete', row: row({ id: 42, key: 'uuid-42', body: 'سؤال قديم', reply: 'رد جديد' }) });
+  assert.equal(g.rows()[0][12], 'محذوف'); assert.equal(g.rows()[1][12], 'موجود');
+});
