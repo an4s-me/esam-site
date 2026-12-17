@@ -168,3 +168,4 @@
 .qbtn.al em{background:rgba(255,255,255,.14);color:#fff}
 .qbtn.al[aria-current="true"]{background:rgba(255,255,255,.1);border-color:#fff;color:#fff}
 .qbtn.al[aria-current="true"] svg{color:#fff}
+.bk .bk-wait{color:var(--yel)}

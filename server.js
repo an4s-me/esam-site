@@ -59,6 +59,9 @@ async function migrate() {
     create unique index if not exists questions_client_idx on questions(student_id, client_id) where client_id is not null;
     alter table courses add column if not exists old_slugs text[] not null default '{}';
     alter table sessions add column if not exists last_seen timestamptz not null default now();
+    create table if not exists sheet_outbox(
+      id bigserial primary key, qid int not null, event text not null, tries int not null default 0,
+      next_at timestamptz not null default now(), last_error text, created_at timestamptz not null default now());
   `);
 }
 
@@ -135,7 +138,6 @@ app.use('/api', (req, res, next) => pool || /^\/admin\/(login|logout|me)$/.test(
 /* ---------- Google Sheets backup ----------
    Every question, reply, live mark and delete is copied to a Google Sheet (images to Google Drive)
    through an Apps Script web app, so nothing is lost if the database goes. Failures are retried. */
-const backupQ = [];
 let backupBusy = false;
 async function sheetRow(id) {
   const r = await q(`select q.id, q.body, q.hidden, q.queued_at, q.live_at, q.live_url, q.reply, q.replied_at, q.created_at, s.name, c.name course, c.slug
@@ -144,36 +146,40 @@ async function sheetRow(id) {
   return { id: x.id, at: x.created_at, course: x.course, slug: x.slug, student: x.name, body: x.body, queued: !!x.queued_at && !x.live_at && !x.reply,
     live: x.live_at, liveUrl: x.live_url, reply: x.reply, repliedAt: x.replied_at, hidden: x.hidden };
 }
-function backup(event, id, extra) {
+// jobs live in the database (sheet_outbox), so a restart or a sleeping free instance loses nothing
+function backup(event, id) {
   if (!SHEETS_URL || !pool) return;
-  backupQ.push({ event, id, extra, tries: 0 }); pump();
+  q('insert into sheet_outbox(qid, event) values($1,$2)', [id, event]).then(pump).catch(e => console.warn('outbox insert failed', e.message));
 }
 async function pump() {
-  if (backupBusy) return; backupBusy = true;
+  if (!SHEETS_URL || !pool || backupBusy) return; backupBusy = true;
   try {
-    while (backupQ.length) {
-      const job = backupQ[0];
+    for (;;) {
+      const r = await q('select id, qid, event, tries from sheet_outbox where next_at <= now() order by id limit 1');
+      const job = r.rows[0]; if (!job) break;
       try {
-        const row = job.event === 'delete' ? { id: job.id } : await sheetRow(job.id);
+        const row = job.event === 'delete' ? { id: job.qid } : await sheetRow(job.qid);
         if (row) {
           const payload = { secret: SHEETS_SECRET, event: job.event, row };
-          if (job.event === 'question') { // images go once, with the new question
-            const im = await q('select mime, data from images where question_id=$1 order by ord', [job.id]);
-            payload.images = im.rows.map((i, k) => ({ name: `q${job.id}-${k + 1}.${i.mime.split('/')[1]}`, mime: i.mime, data: i.data.toString('base64') }));
+          if (job.event === 'question') { // images go with the question; the sheet keeps the first set of links
+            const im = await q('select mime, data from images where question_id=$1 order by ord', [job.qid]);
+            payload.images = im.rows.map((i, k) => ({ name: `q${job.qid}-${k + 1}.${i.mime.split('/')[1]}`, mime: i.mime, data: i.data.toString('base64') }));
           }
-          const r = await fetch(SHEETS_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), redirect: 'follow', signal: AbortSignal.timeout(30000) });
-          const t = await r.text();
-          if (!r.ok || !/"ok"\s*:\s*true/.test(t)) throw new Error('sheet said: ' + t.slice(0, 160));
+          const res = await fetch(SHEETS_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), redirect: 'follow', signal: AbortSignal.timeout(60000) });
+          const t = await res.text();
+          if (!res.ok || !/"ok"\s*:\s*true/.test(t)) throw new Error('sheet said: ' + t.slice(0, 160));
         }
-        backupQ.shift();
+        await q('delete from sheet_outbox where id=$1', [job.id]);
       } catch (e) {
-        job.tries++;
-        console.warn('sheet backup failed', job.event, job.id, job.tries, e.message);
-        if (job.tries >= 5) backupQ.shift(); else { await new Promise(r => setTimeout(r, 4000 * job.tries)); }
+        const wait = Math.min(3600, 15 * 2 ** job.tries); // 15 s, 30 s, 1 min … up to an hour, never dropped
+        await q(`update sheet_outbox set tries=tries+1, next_at=now() + ($2 || ' seconds')::interval, last_error=$3 where id=$1`, [job.id, String(wait), String(e.message).slice(0, 300)]);
+        console.warn('sheet backup failed', job.event, job.qid, job.tries + 1, e.message);
+        break;
       }
     }
-  } finally { backupBusy = false; }
+  } catch (e) { console.warn('pump', e.message); } finally { backupBusy = false; }
 }
+setInterval(pump, 60_000).unref();
 
 /* ---------- student API ---------- */
 async function courseBySlug(slug) {
@@ -434,12 +440,15 @@ app.delete('/api/admin/questions/:id', wrap(async (req, res) => {
   backup('delete', r.rows[0].id);
 }));
 
-app.get('/api/admin/backup', (req, res) => res.json({ on: !!SHEETS_URL, pending: backupQ.length }));
+app.get('/api/admin/backup', wrap(async (req, res) => {
+  const r = await q('select count(*)::int n, max(last_error) err from sheet_outbox');
+  res.json({ on: !!SHEETS_URL, pending: r.rows[0].n, error: r.rows[0].n ? r.rows[0].err : null });
+}));
 app.post('/api/admin/backup', wrap(async (req, res) => { // copy every question (with images) to the sheet
   if (!SHEETS_URL) fail(400, 'الشيت مو مربوط. ضيف SHEETS_URL و SHEETS_SECRET بإعدادات الخدمة.');
-  const r = await q('select id from questions order by id');
-  r.rows.forEach(x => backupQ.push({ event: 'question', id: x.id, tries: 0 })); pump();
-  res.json({ queued: r.rows.length });
+  const r = await q(`insert into sheet_outbox(qid, event) select id, 'question' from questions order by id returning id`);
+  pump();
+  res.json({ queued: r.rowCount });
 }));
 
 app.get('/api/admin/qr/:id', wrap(async (req, res) => {
@@ -478,7 +487,7 @@ app.use((err, req, res, next) => {
 (async () => {
   // codes and admin cookies are signed with SESSION_SECRET: a random one would break every login code after a restart
   if (pool && SECRET.length < 32) { console.error('SESSION_SECRET (32+ chars) is required when DATABASE_URL is set'); process.exit(1); }
-  if (pool) { await migrate(); console.log('db ready, schema', SCHEMA); } else console.warn('DATABASE_URL not set: API disabled');
+  if (pool) { await migrate(); console.log('db ready, schema', SCHEMA); pump(); } else console.warn('DATABASE_URL not set: API disabled');
   if (!ADMIN_PASSWORD) console.warn('ADMIN_PASSWORD not set: admin login disabled');
   app.listen(PORT, () => console.log('listening on', PORT));
 })().catch(e => { console.error(e); process.exit(1); });

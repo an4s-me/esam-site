@@ -88,7 +88,8 @@
 
   /* ---------- Google Sheets backup ---------- */
   let bk = null;
-  api('/backup').then(j => { bk = j; renderCourses(); }).catch(() => { });
+  const loadBk = () => api('/backup').then(j => { bk = j; renderCourses(); }).catch(() => { });
+  loadBk(); setInterval(loadBk, 60000);
   function backupCard() {
     if (!bk) return null;
     const btn = el('button', { class: 'btn ghost sm', type: 'button', onclick: async () => {
@@ -97,6 +98,7 @@
     } }, 'انسخ كل الأسئلة للشيت');
     return el('div', { class: 'bk' }, el('b', { text: 'النسخة الاحتياطية' }),
       el('small', { text: bk.on ? 'كل سؤال ورد ينحفظ تلقائياً على Google Sheet، والصور على Google Drive.' : 'Google Sheet مو مربوط بعد.' }),
+      bk.on && bk.pending ? el('small', { class: 'bk-wait', text: `${bk.pending} تحديث ينتظر يوصل للشيت${bk.error ? '، ويعيد المحاولة وحده' : ''}.` }) : null,
       bk.on ? btn : null);
   }
 
