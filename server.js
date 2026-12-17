@@ -390,6 +390,11 @@ app.get('/api/admin/unread', wrap(async (req, res) => {
   const params = [], sq = searchSql(req, params);
   sendPage(res, await questionsOf(`not c.archived and ${FILTERS.fresh}${sq}`, params, true, 'c.created_at desc, q.created_at asc', +req.query.page || 0));
 }));
+// every question across all courses, newest first, grouped by course in the page
+app.get('/api/admin/all', wrap(async (req, res) => {
+  const params = [], sq = searchSql(req, params);
+  sendPage(res, await questionsOf(`not c.archived and ${FILTERS.all}${sq}`, params, true, 'c.created_at desc, q.created_at desc', +req.query.page || 0));
+}));
 // the live list: every question marked «نجاوبها بالبث», grouped by course, in the order they were marked
 app.get('/api/admin/live-queue', wrap(async (req, res) => {
   const params = [], sq = searchSql(req, params);

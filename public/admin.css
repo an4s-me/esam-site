@@ -162,3 +162,9 @@
 .bk b{color:#fff;font-size:15px}
 .bk small{font-size:13px;line-height:1.6}
 .bk .btn{justify-self:start;margin-top:4px}
+
+.qbtn.al{border-color:var(--hair2);background:rgba(10,43,92,.45)}
+.qbtn.al svg{color:var(--t2)}
+.qbtn.al em{background:rgba(255,255,255,.14);color:#fff}
+.qbtn.al[aria-current="true"]{background:rgba(255,255,255,.1);border-color:#fff;color:#fff}
+.qbtn.al[aria-current="true"] svg{color:#fff}

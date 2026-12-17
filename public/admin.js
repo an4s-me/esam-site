@@ -61,7 +61,7 @@
     $('#vLogin').hidden = true; shell.hidden = false;
     await loadCourses();
     const want = +new URLSearchParams(location.hash.slice(1)).get('c');
-    if (location.hash === '#live') openGlobal('queue'); else if (location.hash === '#unread') openGlobal('unread'); else if (want && courses.some(c => c.id === want)) openCourse(want, true); else setView('list');
+    if (location.hash === '#live') openGlobal('queue'); else if (location.hash === '#unread') openGlobal('unread'); else if (location.hash === '#all') openGlobal('all'); else if (want && courses.some(c => c.id === want)) openCourse(want, true); else setView('list');
     schedule();
   }
   function setView(v) { shell.dataset.view = v; if (v === 'list') { cur = null; mode = 'course'; history.replaceState(null, '', '#'); renderCourses(); $('#course').hidden = true; $('#paneEmpty').hidden = false; } }
@@ -77,12 +77,13 @@
   function renderCourses() {
     const act = courses.filter(c => !c.archived), arc = courses.filter(c => c.archived);
     $('#clist').classList.toggle('enter', !coursesDrawn); coursesDrawn = true;
-    const un = gTotal('unread'), qn = gTotal('queue');
+    const un = gTotal('unread'), qn = gTotal('queue'), an = gTotal('all');
     $('#qslot').replaceChildren(
       el('button', { class: 'qbtn un', type: 'button', 'aria-current': mode === 'unread' ? 'true' : 'false', onclick: () => openGlobal('unread') }, svg(I.inbox), el('span', {}, el('b', { text: 'غير المقروءة' }), el('small', { text: un ? 'أسئلة ما رديت عليها ولا أهملتها' : 'ماكو شي ينتظرك' })), el('em', { text: un })),
-      el('button', { class: 'qbtn', type: 'button', 'aria-current': mode === 'queue' ? 'true' : 'false', onclick: () => openGlobal('queue') }, svg(I.flag), el('span', {}, el('b', { text: 'قائمة أسئلة البث' }), el('small', { text: qn ? 'الأسئلة اللي حددتها حتى تجاوبها بالبث' : 'حدد أسئلة بـ «نجاوبها بالبث» وتتجمع هنا' })), el('em', { text: qn })));
+      el('button', { class: 'qbtn', type: 'button', 'aria-current': mode === 'queue' ? 'true' : 'false', onclick: () => openGlobal('queue') }, svg(I.flag), el('span', {}, el('b', { text: 'قائمة أسئلة البث' }), el('small', { text: qn ? 'الأسئلة اللي حددتها حتى تجاوبها بالبث' : 'حدد أسئلة بـ «نجاوبها بالبث» وتتجمع هنا' })), el('em', { text: qn })),
+      el('button', { class: 'qbtn al', type: 'button', 'aria-current': mode === 'all' ? 'true' : 'false', onclick: () => openGlobal('all') }, svg(I.inbox), el('span', {}, el('b', { text: 'الكل' }), el('small', { text: 'أسئلة كل الدورات سوية' })), el('em', { text: an })));
     $('#clist').replaceChildren(...(act.length ? act.map(ccard) : [el('div', { class: 'empty-c' }, el('p', { style: 'margin:0 0 10px', text: 'بعدك ما سويت دورة. سوّي أول دورة وانطي رابطها للطلاب.' }), el('button', { class: 'btn sm', type: 'button', onclick: newCourse }, 'دورة جديدة'))]),
-      ...(arc.length ? [el('details', { class: 'arch' }, el('summary', { text: `المؤرشفة (${arc.length})` }), el('div', { class: 'clist' }, arc.map(ccard)))] : []), backupCard());
+      ...(arc.length ? [el('details', { class: 'arch' }, el('summary', { text: `المؤرشفة (${arc.length})` }), el('div', { class: 'clist' }, arc.map(ccard)))] : []), ...[backupCard()].filter(Boolean));
   }
 
   /* ---------- Google Sheets backup ---------- */
@@ -209,6 +210,7 @@
   }
   const GLOBAL = {
     unread: { path: '/unread', filter: 'fresh', hash: '#unread', title: 'غير المقروءة', count: c => c.counts.fresh, sub: 'كل سؤال ما رديت عليه ولا أهملته ولا حطيته بقائمة البث، من كل الدورات. الأقدم أول.' },
+    all: { path: '/all', filter: 'all', hash: '#all', title: 'كل الأسئلة', count: c => c.counts.all, sub: 'أسئلة كل الدورات بمكان واحد، مقسّمة حسب الدورة، والأحدث أول.' },
     queue: { path: '/live-queue', filter: 'queue', hash: '#live', title: 'قائمة أسئلة البث', count: c => c.counts.queue, sub: 'مرتّبة حسب الدورة، وبكل دورة حسب ما حددتها. لما تجاوب سؤال اضغط «جاوبتها بالبث» وينشال من القائمة، والطالب يشوف إنه انجاوب.' },
   };
   const isGlobal = () => mode !== 'course';
