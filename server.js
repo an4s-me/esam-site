@@ -298,6 +298,10 @@ app.get('/api/admin/courses/:id/questions', wrap(async (req, res) => {
   const f = FILTERS[req.query.filter] || FILTERS.all;
   res.json({ questions: await questionsOf(`q.course_id=$1 and ${f}`, [+req.params.id], true, req.query.filter === 'queue' ? 'q.queued_at asc' : null) });
 }));
+// unread: every question with no reply, not answered on the live and not in the live list, across courses
+app.get('/api/admin/unread', wrap(async (req, res) => {
+  res.json({ questions: await questionsOf(`not c.archived and ${FILTERS.fresh}`, [], true, 'c.created_at desc, q.created_at asc') });
+}));
 // the live list: every question marked «نجاوبها بالبث», grouped by course, in the order they were marked
 app.get('/api/admin/live-queue', wrap(async (req, res) => {
   res.json({ questions: await questionsOf(`not c.archived and ${FILTERS.queue}`, [], true, 'c.created_at desc, q.queued_at asc') });
@@ -319,6 +323,13 @@ app.patch('/api/admin/questions/:id', wrap(async (req, res) => {
   const r = await q(`update questions set ${sets.join(', ')} where id=$${vals.length} returning id`, vals);
   if (!r.rows[0]) fail(404, 'السؤال مو موجود.');
   res.json({ question: (await questionsOf('q.id=$1', [id], true))[0] });
+}));
+
+// «إهمال»: the admin confirms, then the question and its images are deleted for good
+app.delete('/api/admin/questions/:id', wrap(async (req, res) => {
+  const r = await q('delete from questions where id=$1 returning id', [+req.params.id]);
+  if (!r.rows[0]) fail(404, 'السؤال مو موجود.');
+  res.json({ ok: true });
 }));
 
 app.get('/api/admin/qr/:id', wrap(async (req, res) => {

@@ -21,6 +21,8 @@
     show: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>',
     share: '<path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
     copy: '<rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>', back: '<path d="M9 6l6 6-6 6"/>', search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+    inbox: '<path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5.5 5h13L21 13v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5z"/>',
+    trash: '<path d="M4 7h16M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>',
     flag: '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
     bad: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/>', left: '<path d="M15 6l-6 6 6 6"/>', right: '<path d="M9 6l6 6-6 6"/>',
   };
@@ -59,7 +61,7 @@
     $('#vLogin').hidden = true; shell.hidden = false;
     await loadCourses();
     const want = +new URLSearchParams(location.hash.slice(1)).get('c');
-    if (location.hash === '#live') openQueue(); else if (want && courses.some(c => c.id === want)) openCourse(want, true); else setView('list');
+    if (location.hash === '#live') openGlobal('queue'); else if (location.hash === '#unread') openGlobal('unread'); else if (want && courses.some(c => c.id === want)) openCourse(want, true); else setView('list');
     clearInterval(pollT); pollT = setInterval(refresh, 15000);
   }
   function setView(v) { shell.dataset.view = v; if (v === 'list') { cur = null; mode = 'course'; history.replaceState(null, '', '#'); renderCourses(); $('#course').hidden = true; $('#paneEmpty').hidden = false; } }
@@ -75,9 +77,10 @@
   function renderCourses() {
     const act = courses.filter(c => !c.archived), arc = courses.filter(c => c.archived);
     $('#clist').classList.toggle('enter', !coursesDrawn); coursesDrawn = true;
-    const qn = act.reduce((a, c) => a + (c.counts.queue || 0), 0);
-    const qb = el('button', { class: 'qbtn', type: 'button', 'aria-current': mode === 'queue' ? 'true' : 'false', onclick: openQueue }, svg(I.flag), el('span', {}, el('b', { text: 'قائمة أسئلة البث' }), el('small', { text: qn ? 'الأسئلة اللي حددتها حتى تجاوبها بالبث' : 'حدد أسئلة بـ «نجاوبها بالبث» وتتجمع هنا' })), el('em', { text: qn }));
-    $('#qslot').replaceChildren(qb);
+    const un = gTotal('unread'), qn = gTotal('queue');
+    $('#qslot').replaceChildren(
+      el('button', { class: 'qbtn un', type: 'button', 'aria-current': mode === 'unread' ? 'true' : 'false', onclick: () => openGlobal('unread') }, svg(I.inbox), el('span', {}, el('b', { text: 'غير المقروءة' }), el('small', { text: un ? 'أسئلة ما رديت عليها ولا أهملتها' : 'ماكو شي ينتظرك' })), el('em', { text: un })),
+      el('button', { class: 'qbtn', type: 'button', 'aria-current': mode === 'queue' ? 'true' : 'false', onclick: () => openGlobal('queue') }, svg(I.flag), el('span', {}, el('b', { text: 'قائمة أسئلة البث' }), el('small', { text: qn ? 'الأسئلة اللي حددتها حتى تجاوبها بالبث' : 'حدد أسئلة بـ «نجاوبها بالبث» وتتجمع هنا' })), el('em', { text: qn })));
     $('#clist').replaceChildren(...(act.length ? act.map(ccard) : [el('div', { class: 'empty-c' }, el('p', { style: 'margin:0 0 10px', text: 'بعدك ما سويت دورة. سوّي أول دورة وانطي رابطها للطلاب.' }), el('button', { class: 'btn sm', type: 'button', onclick: newCourse }, 'دورة جديدة'))]),
       ...(arc.length ? [el('details', { class: 'arch' }, el('summary', { text: `المؤرشفة (${arc.length})` }), el('div', { class: 'clist' }, arc.map(ccard)))] : []));
   }
@@ -160,7 +163,7 @@
   function upd(c) { const i = courses.findIndex(x => x.id === c.id); if (i > -1) courses[i] = c; if (cur?.id === c.id) { cur = c; renderHead(); } renderCourses(); }
 
   /* ---------- course view ---------- */
-  const FILTERS = [['fresh', 'جديدة'], ['queue', 'نجاوبها بالبث'], ['live', 'انجاوبت بالبث'], ['replied', 'انرد عليها'], ['all', 'الكل'], ['hidden', 'المخفية']];
+  const FILTERS = [['fresh', 'غير المقروءة'], ['queue', 'نجاوبها بالبث'], ['live', 'انجاوبت بالبث'], ['replied', 'انرد عليها'], ['all', 'الكل']];
   async function openCourse(id, quiet) {
     cur = courses.find(c => c.id === id); if (!cur) return; mode = 'course';
     history.replaceState(null, '', '#c=' + id);
@@ -173,7 +176,7 @@
     if (!quiet) scrollTo({ top: 0, behavior: 'smooth' });
   }
   function renderHead() {
-    if (mode === 'queue') return renderQueueHead();
+    if (isGlobal()) return renderGlobalHead();
     const c = cur, h = $('#cHead'); if (!h) return;
     const sIn = el('input', { class: 'inp', type: 'search', placeholder: 'دوّر باسم الطالب أو كلمة من السؤال', value: search, 'aria-label': 'بحث' });
     sIn.addEventListener('input', () => { search = sIn.value; renderQs(); });
@@ -190,28 +193,35 @@
       })),
       el('label', { class: 'search' }, svg(I.search), sIn));
   }
-  async function openQueue() {
-    mode = 'queue'; cur = null; filter = 'queue'; search = ''; known = new Set();
-    history.replaceState(null, '', '#live');
+  const GLOBAL = {
+    unread: { path: '/unread', filter: 'fresh', hash: '#unread', title: 'غير المقروءة', count: c => c.counts.fresh, sub: 'كل سؤال ما رديت عليه ولا أهملته ولا حطيته بقائمة البث، من كل الدورات. الأقدم أول.' },
+    queue: { path: '/live-queue', filter: 'queue', hash: '#live', title: 'قائمة أسئلة البث', count: c => c.counts.queue, sub: 'مرتّبة حسب الدورة، وبكل دورة حسب ما حددتها. لما تجاوب سؤال اضغط «جاوبتها بالبث» وينشال من القائمة، والطالب يشوف إنه انجاوب.' },
+  };
+  const isGlobal = () => mode !== 'course';
+  const gTotal = k => courses.filter(c => !c.archived).reduce((a, c) => a + (GLOBAL[k].count(c) || 0), 0);
+  const openQueue = () => openGlobal('queue');
+  async function openGlobal(k) {
+    mode = k; cur = null; filter = GLOBAL[k].filter; search = ''; known = new Set();
+    history.replaceState(null, '', GLOBAL[k].hash);
     shell.dataset.view = 'course'; $('#paneEmpty').hidden = true;
     const sec = $('#course'); sec.hidden = false;
     sec.replaceChildren(el('div', { class: 'c-head', id: 'cHead' }), el('div', { id: 'qs' }));
-    renderQueueHead(); renderCourses();
+    renderGlobalHead(); renderCourses();
     await loadQs(true); scrollTo({ top: 0, behavior: 'smooth' });
   }
-  function renderQueueHead() {
+  function renderGlobalHead() {
     const h = $('#cHead'); if (!h) return;
-    const n = courses.filter(c => !c.archived).reduce((a, c) => a + (c.counts.queue || 0), 0);
+    const g = GLOBAL[mode], n = gTotal(mode);
     h.replaceChildren(
-      el('div', { class: 'c-top' }, el('button', { class: 'icon-btn back', type: 'button', 'aria-label': 'رجوع للدورات', onclick: () => setView('list') }, svg(I.back)), el('h1', { text: 'قائمة أسئلة البث' }), el('span', { class: 'tag', text: n ? `${n} سؤال` : 'فارغة' })),
-      el('p', { class: 'q-sub', text: 'مرتّبة حسب الدورة، وبكل دورة حسب ما حددتها. لما تجاوب سؤال اضغط «جاوبتها بالبث» وينشال من القائمة، والطالب يشوف إنه انجاوب.' }));
+      el('div', { class: 'c-top' }, el('button', { class: 'icon-btn back', type: 'button', 'aria-label': 'رجوع للدورات', onclick: () => setView('list') }, svg(I.back)), el('h1', { text: g.title }), el('span', { class: 'tag', text: n ? `${n} سؤال` : 'فارغة' })),
+      el('p', { class: 'q-sub', text: g.sub }));
   }
   async function loadQs(first) {
-    if (mode !== 'queue' && !cur) return;
-    const id = mode === 'queue' ? 'q' : cur.id, f = filter;
+    if (!isGlobal() && !cur) return;
+    const id = isGlobal() ? mode : cur.id, f = filter;
     try {
-      const j = await api(mode === 'queue' ? '/live-queue' : `/courses/${id}/questions?filter=${f}`);
-      if ((mode === 'queue' ? 'q' : cur?.id) !== id || filter !== f) return;
+      const j = await api(isGlobal() ? GLOBAL[mode].path : `/courses/${id}/questions?filter=${f}`);
+      if ((isGlobal() ? mode : cur?.id) !== id || filter !== f) return;
       const fresh = first ? new Set() : new Set(j.questions.filter(x => !known.has(x.id)).map(x => x.id));
       j.questions.forEach(x => known.add(x.id));
       qs = j.questions; renderQs(fresh, first);
@@ -222,19 +232,19 @@
     const s = norm(search.trim());
     const list = s ? qs.filter(x => norm(x.name).includes(s) || norm(x.body).includes(s)) : qs;
     if (!list.length) {
-      const msg = { queue: ['القائمة فارغة', 'على أي سؤال تريد تجاوبه بالبث، اضغط «نجاوبها بالبث» ويطلع هنا.'], fresh: ['ماكو أسئلة جديدة', 'كل الأسئلة انشافت. الأسئلة الجديدة تطلع هنا تلقائياً.'], hidden: ['ماكو أسئلة مخفية', ''], live: ['بعد ما جاوبت بالبث', 'لما تجاوب سؤال بالبث، اضغط «جاوبتها بالبث» عليه.'], replied: ['بعد ما رديت على سؤال', ''], all: ['بعد ما وصلت أسئلة', 'انطي رابط الدورة للطلاب، وأسئلتهم تطلع هنا.'] }[filter];
+      const msg = { unread: ['ماكو أسئلة تنتظرك', 'كل سؤال يا انرد عليه، يا انجاوب بالبث، يا انحط بقائمة البث، يا انهمل.'], queue: ['القائمة فارغة', 'على أي سؤال تريد تجاوبه بالبث، اضغط «نجاوبها بالبث» ويطلع هنا.'], fresh: ['ماكو أسئلة جديدة', 'كل الأسئلة انشافت. الأسئلة الجديدة تطلع هنا تلقائياً.'], hidden: ['ماكو أسئلة مخفية', ''], live: ['بعد ما جاوبت بالبث', 'لما تجاوب سؤال بالبث، اضغط «جاوبتها بالبث» عليه.'], replied: ['بعد ما رديت على سؤال', ''], all: ['بعد ما وصلت أسئلة', 'انطي رابط الدورة للطلاب، وأسئلتهم تطلع هنا.'] }[mode === 'unread' ? 'unread' : filter];
       box.replaceChildren(el('div', { class: 'qs-empty' }, el('h3', { text: s ? 'ماكو نتائج' : msg[0] }), s ? el('p', { text: 'جرّب كلمة ثانية.' }) : msg[1] ? el('p', { text: msg[1] }) : null));
       return;
     }
     // keep open reply editors
     const open = new Map([...box.querySelectorAll('.q[data-editing]')].map(n => [+n.dataset.id, n.querySelector('textarea')?.value]));
-    if (mode === 'queue') {
+    if (isGlobal()) {
       const groups = [];
       list.forEach(x => { let g = groups.find(g => g.id === x.course); if (!g) groups.push(g = { id: x.course, name: x.courseName, items: [] }); g.items.push(x); });
       let n = 0;
       box.replaceChildren(...groups.map(g => el('section', { class: 'qgroup' },
         el('h2', { class: 'qg-h' }, el('span', { text: g.name }), el('b', { text: g.items.length })),
-        el('div', { class: 'qs' }, g.items.map(x => qCard(x, n++, arrived.has(x.id), open.get(x.id), enter, g.items.indexOf(x) + 1))))));
+        el('div', { class: 'qs' }, g.items.map(x => qCard(x, n++, arrived.has(x.id), open.get(x.id), enter, mode === 'queue' ? g.items.indexOf(x) + 1 : 0))))));
       return;
     }
     box.replaceChildren(...list.map((x, i) => qCard(x, i, arrived.has(x.id), open.get(x.id), enter)));
@@ -244,7 +254,7 @@
     const live = el('button', { class: 'act' + (x.live ? ' on' : ''), type: 'button', 'aria-pressed': x.live ? 'true' : 'false', onclick: () => patch(x, { live: !x.live }, x.live ? 'رجعت السؤال لغير مجاوب' : 'تمام، انجاوب بالبث') }, svg(x.live ? I.check : I.live), x.live ? 'انجاوبت بالبث' : 'جاوبتها بالبث');
     const que = x.live ? null : el('button', { class: 'act' + (x.queued ? ' on' : ''), type: 'button', 'aria-pressed': x.queued ? 'true' : 'false', onclick: () => patch(x, { queued: !x.queued }, x.queued ? 'انشال من قائمة البث' : 'انضاف لقائمة أسئلة البث') }, svg(I.flag), x.queued ? (mode === 'queue' ? 'شيلها من القائمة' : 'بقائمة البث') : 'نجاوبها بالبث');
     const rep = el('button', { class: 'act', type: 'button', onclick: () => editor(card, x) }, svg(I.reply), x.reply ? 'عدّل الرد' : 'رد');
-    const hid = el('button', { class: 'act quiet', type: 'button', onclick: () => patch(x, { hidden: !x.hidden }, x.hidden ? 'رجع السؤال' : 'انخفى السؤال') }, svg(x.hidden ? I.show : I.hide), x.hidden ? 'إظهار' : 'إخفاء');
+    const hid = el('button', { class: 'act quiet', type: 'button', onclick: () => dismiss(x) }, svg(I.trash), 'إهمال');
     card.append(...[
       el('div', { class: 'q-h' }, num ? el('span', { class: 'qn', text: num }) : null, el('span', { class: 'who', text: x.name }), el('time', { datetime: x.at, text: ago(x.at) }),
         el('span', { class: 'sts' }, x.queued && mode !== 'queue' ? el('span', {}, svg(I.flag), 'بقائمة البث') : null, x.live ? el('span', {}, svg(I.live), 'انجاوب بالبث') : null, x.reply ? el('span', { class: 'r' }, svg(I.check), x.seen ? 'مردود · شافه' : 'مردود') : null)),
@@ -270,11 +280,28 @@
     send.addEventListener('click', async () => { if (!ta.value.trim()) { err.textContent = 'اكتب الرد أول.'; return; } send.disabled = true; delete card.dataset.editing; const ok = await patch(x, { reply: ta.value }, 'وصل ردك للطالب'); if (!ok) { card.dataset.editing = '1'; send.disabled = false; } });
     del?.addEventListener('click', () => patch(x, { reply: '' }, 'انحذف الرد'));
   }
+  function dismiss(x) {
+    const yes = el('button', { class: 'btn sm danger-fill', type: 'button' }, svg(I.trash), 'احذف نهائياً');
+    const no = el('button', { class: 'btn ghost sm', type: 'button' }, 'إلغاء');
+    const err = el('p', { class: 'err', role: 'alert' });
+    const close = sheet('تأكيد الحذف', `سؤال ${x.name} ينحذف نهائياً هو وصوره، ويختفي من صندوق الطالب. الحذف ما يرجع.`, el('div', { style: 'display:grid;gap:10px' }, x.body ? el('blockquote', { class: 'del-q', text: x.body.length > 220 ? x.body.slice(0, 220) + '…' : x.body }) : null, err, el('div', { class: 'row' }, no, yes)));
+    no.addEventListener('click', close);
+    yes.addEventListener('click', async () => {
+      yes.disabled = true;
+      try {
+        await api('/questions/' + x.id, 'DELETE');
+        close();
+        const node = document.querySelector(`.q[data-id="${x.id}"]`);
+        if (node && node.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) await node.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.94)', filter: 'blur(4px)' }], { duration: 360, easing: 'cubic-bezier(.16,1,.3,1)' }).finished;
+        qs = qs.filter(q => q.id !== x.id); renderQs(); toast('انحذف السؤال'); refreshCounts();
+      } catch (e) { err.textContent = e.message; yes.disabled = false; }
+    });
+  }
   async function patch(x, body, msg) {
     try {
       const j = await api('/questions/' + x.id, 'PATCH', body);
       const i = qs.findIndex(q => q.id === x.id);
-      const stays = { queue: q => !q.hidden && q.queued, fresh: q => !q.hidden && !q.live && !q.reply && !q.queued, live: q => !q.hidden && q.live, replied: q => !q.hidden && q.reply, all: q => !q.hidden, hidden: q => q.hidden }[filter](j.question);
+      const stays = { unread: q => !q.hidden && !q.live && !q.reply && !q.queued, queue: q => !q.hidden && q.queued, fresh: q => !q.hidden && !q.live && !q.reply && !q.queued, live: q => !q.hidden && q.live, replied: q => !q.hidden && q.reply, all: q => !q.hidden, hidden: q => q.hidden }[mode === 'unread' ? 'unread' : filter](j.question);
       const node = document.querySelector(`.q[data-id="${x.id}"]`);
       if (!stays && node && node.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         await node.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(-40px) scale(.97)' }], { duration: 380, easing: 'cubic-bezier(.16,1,.3,1)' }).finished;
@@ -284,13 +311,13 @@
       return true;
     } catch (e) { toast(e.message, true); return false; }
   }
-  async function refreshCounts() { try { const j = await api('/courses'); courses = j.courses; if (cur) cur = courses.find(c => c.id === cur.id) || cur; renderCourses(); if (mode === 'queue') { renderQueueHead(); return; } const s = $('.search input'); const had = document.activeElement === s; renderHead(); if (had) { const n = $('.search input'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); } } catch { } }
+  async function refreshCounts() { try { const j = await api('/courses'); courses = j.courses; if (cur) cur = courses.find(c => c.id === cur.id) || cur; renderCourses(); if (isGlobal()) { renderGlobalHead(); return; } const s = $('.search input'); const had = document.activeElement === s; renderHead(); if (had) { const n = $('.search input'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); } } catch { } }
   async function refresh() {
     if (document.hidden || shell.hidden) return;
     const before = courses.reduce((a, c) => a + c.counts.fresh, 0);
     await refreshCounts();
     const after = courses.reduce((a, c) => a + c.counts.fresh, 0);
-    if ((cur || mode === 'queue') && !document.querySelector('.q[data-editing]')) await loadQs(false);
+    if ((cur || isGlobal()) && !document.querySelector('.q[data-editing]')) await loadQs(false);
     if (after > before) toast(after - before === 1 ? 'وصل سؤال جديد' : `وصلت ${after - before} أسئلة جديدة`);
     document.title = (after ? `(${after}) ` : '') + 'لوحة اسأل الظاهرة';
   }
