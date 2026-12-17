@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#052046">
+<meta name="robots" content="noindex">
+<title>لوحة اسأل الظاهرة</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/baloo-bhaijaan-2-arabic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/lemonada-arabic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/admin.css">
+<script src="/admin.js" defer></script>
+</head>
+<body>
+<section class="login" id="vLogin" hidden>
+  <form class="login-card" id="loginForm" novalidate>
+    <span class="bulb lg-bulb"><svg viewBox="0 0 285.67 285.67" aria-hidden="true"><use href="/brand.svg#icon"/></svg></span>
+    <h1>لوحة اسأل الظاهرة</h1>
+    <p>للأستاذ عصام وفريقه فقط.</p>
+    <label class="field"><span>كلمة السر</span><input class="inp" type="password" id="pw" autocomplete="current-password" required></label>
+    <p class="err" id="loginErr" role="alert"></p>
+    <button class="btn" type="submit" id="loginBtn">ادخل</button>
+  </form>
+</section>
+
+<div class="shell" id="vApp" hidden>
+  <header class="abar">
+    <a class="brand" href="/admin" aria-label="لوحة اسأل الظاهرة"><svg viewBox="0 0 219.12 135.1" aria-hidden="true"><use href="/brand.svg#word2"/></svg><span>اسأل الظاهرة</span></a>
+    <button class="icon-btn" type="button" id="logout" aria-label="اطلع من اللوحة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16 6 12l4-4M6 12h10"/></svg></button>
+  </header>
+  <div class="cols">
+    <aside class="side" id="side" aria-label="الدورات">
+      <div class="side-h"><h2>الدورات</h2><button class="btn sm" type="button" id="newCourse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>دورة جديدة</button></div>
+      <div id="qslot"></div>
+      <div class="clist" id="clist"></div>
+    </aside>
+    <main class="pane" id="pane">
+      <div class="pane-empty" id="paneEmpty">
+        <span class="bulb dim"><svg viewBox="0 0 285.67 285.67" aria-hidden="true"><use href="/brand.svg#icon"/></svg></span>
+        <h2>اختار دورة</h2><p>أسئلة كل دورة تطلع هنا، مقسّمة حسب حالتها.</p>
+      </div>
+      <section id="course" hidden></section>
+    </main>
+  </div>
+</div>
+
+<div class="toast" id="toast" aria-live="polite"></div>
+</body>
+</html>
