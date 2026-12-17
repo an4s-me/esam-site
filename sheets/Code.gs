@@ -80,7 +80,7 @@ function findRow(sh, r) {
     if (hit) return hit.getRow();
   }
   if (!r.id) return 0;
-  // adopt only when exactly one unkeyed row has this number AND it is the same question (same time asked and student);
+  // adopt only when exactly one unkeyed row has this number AND it is the same question (time asked, student and text);
   // anything ambiguous gets a fresh row instead of overwriting history
   const rows = sh.getRange(2, 1, last - 1, 15).getValues();
   const hits = [];
@@ -89,7 +89,8 @@ function findRow(sh, r) {
   if (!r.key) return hits[0] + 2; // a request without a key only reads/marks; nothing is adopted
   const x = rows[hits[0]];
   const sameTime = r.at && x[1] && Math.abs(new Date(x[1]).getTime() - new Date(r.at).getTime()) < 1000;
-  if (!sameTime || String(x[4]) !== txt(r.student)) return 0;
+  // the question text never changes after sending, so it is part of the fingerprint (course names can be renamed, so they are not)
+  if (!sameTime || String(x[4]) !== txt(r.student) || String(x[5]) !== txt(r.body)) return 0;
   sh.getRange(hits[0] + 2, 15).setValue(r.key);
   return hits[0] + 2;
 }

@@ -128,3 +128,14 @@ test('legacy adoption never guesses: two old rows with one number, or a differen
   assert.deepEqual(rows.slice(0, 3).map(x => [x[5], x[10], x[14] || '']), [['أول', 'رد أ', ''], ['ثاني', 'رد ب', ''], ['قديم 43', '', '']]);
   assert.equal(rows[3][14], 'u42'); assert.equal(rows[4][14], 'u43');
 });
+
+test('legacy adoption also needs the same question text', () => {
+  const g = loadCodeGs(); g.post({ secret: SECRET, event: 'ping' });
+  const head = ['رقم السؤال', 'وقت السؤال', 'الدورة', 'رابط الدورة', 'الطالب', 'السؤال', 'الصور', 'بقائمة البث', 'انجاوب بالبث', 'رابط البث', 'الرد', 'وقت الرد', 'الحالة', 'آخر تحديث'];
+  g.seedLegacy(head, [[42, new Date('2026-12-17T10:00:00Z'), 'دورة', '', 'علي حسن', 'سؤال أ', '', '', '', '', 'رد أ', '', 'موجود', '']]);
+  g.post({ secret: SECRET, event: 'question', row: row({ id: 42, key: 'u-b', at: '2026-12-17T10:00:00.500Z', body: 'سؤال ب' }) });
+  const rows = g.rows();
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0][5], 'سؤال أ'); assert.equal(rows[0][10], 'رد أ'); assert.equal(rows[0][14] || '', '');
+  assert.equal(rows[1][5], 'سؤال ب'); assert.equal(rows[1][14], 'u-b');
+});
