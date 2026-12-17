@@ -158,3 +158,38 @@ test('last good backup time survives a restart', async () => {
   const after = (await j('/api/admin/backup')).body.lastOk;
   assert.ok(after); assert.ok(Math.abs(new Date(after) - new Date(r.rows[0].v)) < 2000);
 });
+
+test('a question that never had a backup job (asked before the sheet was connected) keeps its image when deleted', async () => {
+  sheetDown = true;
+  const id = (await j('/api/c/test-two/questions', { method: 'POST', token: stu.token, ck: false, body: { body: 'سؤال قبل الربط', images: [{ data: PNG, w: 1, h: 1 }] } })).body.question.id;
+  const c = new pg.Client({ connectionString: DB }); await c.connect();
+  await c.query(`delete from ${SCHEMA}.sheet_outbox where qid=$1`, [id]); // as if the backup was off when it was asked
+  await c.end();
+  assert.equal((await j('/api/admin/questions/' + id, { method: 'DELETE' })).status, 200);
+  sheetDown = false;
+  await j('/api/admin/backup/retry', { method: 'POST', body: {} });
+  for (let i = 0; i < 40 && !gas.rowOf(id); i++) await wait(250);
+  const r = gas.rowOf(id);
+  assert.equal(r[5], 'سؤال قبل الربط'); assert.equal(r[12], 'محذوف'); assert.match(r[6], /^https:\/\/drive\.example\//);
+  assert.match(r[14], /^[0-9a-f-]{36}$/);
+});
+
+test('an update that creates the first row carries the images; once confirmed, updates stop sending them', async () => {
+  sheetDown = true;
+  const id = (await j('/api/c/test-two/questions', { method: 'POST', token: stu.token, ck: false, body: { body: 'سؤال بلا وظيفة', images: [{ data: PNG, w: 1, h: 1 }] } })).body.question.id;
+  const c = new pg.Client({ connectionString: DB }); await c.connect();
+  await c.query(`delete from ${SCHEMA}.sheet_outbox where qid=$1`, [id]);
+  sheetDown = false;
+  const n0 = sheetRows.length;
+  await j('/api/admin/questions/' + id, { method: 'PATCH', body: { reply: 'أول رد' } });
+  for (let i = 0; i < 30 && !gas.rowOf(id); i++) await wait(200);
+  assert.match(gas.rowOf(id)[6], /^https:\/\/drive\.example\//);
+  assert.equal(sheetRows.slice(n0).find(r => r.row.id === id).images.length, 1);
+  assert.equal((await c.query(`select sheet_ok from ${SCHEMA}.questions where id=$1`, [id])).rows[0].sheet_ok, true);
+  await c.end();
+  const n1 = sheetRows.length;
+  await j('/api/admin/questions/' + id, { method: 'PATCH', body: { reply: 'رد ثاني' } });
+  for (let i = 0; i < 30 && !sheetRows.slice(n1).some(r => r.row.id === id); i++) await wait(200);
+  assert.equal(sheetRows.slice(n1).find(r => r.row.id === id).images, undefined);
+  assert.equal(gas.rowOf(id)[10], 'رد ثاني');
+});

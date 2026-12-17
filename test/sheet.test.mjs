@@ -72,3 +72,26 @@ test('student text never becomes a formula', () => {
   const r = g.rowOf(7);
   assert.equal(r[5], "'=IMPORTXML(\"http://x\")"); assert.equal(r[4], "' +1"); assert.equal(r[10], "'@x");
 });
+
+test('a retry after a failed sheet write reuses the Drive files it already made', () => {
+  const g = loadCodeGs(); g.post({ secret: SECRET, event: 'ping' });
+  const imgs = [{ name: 'q7-k1-1.png', mime: 'image/png', data: PNG }, { name: 'q7-k1-2.png', mime: 'image/png', data: PNG }];
+  g.failNextWrites(1);
+  assert.equal(g.post({ secret: SECRET, event: 'question', row: row({ key: 'k1' }), images: imgs }).ok, false);
+  assert.equal(g.files.length, 2);
+  assert.equal(g.post({ secret: SECRET, event: 'question', row: row({ key: 'k1' }), images: imgs }).ok, true);
+  assert.equal(g.files.length, 2, 'no duplicate files');
+  assert.equal(g.rows().length, 1, 'no duplicate row');
+  assert.equal(g.rowOf(7)[6], 'https://drive.example/f1\nhttps://drive.example/f2');
+});
+
+test('rows are matched by the permanent key, so a new database reusing number 7 gets its own row', () => {
+  const g = loadCodeGs(); g.post({ secret: SECRET, event: 'ping' });
+  g.post({ secret: SECRET, event: 'question', row: row({ key: 'old-db-key', body: 'قديم' }) });
+  g.post({ secret: SECRET, event: 'question', row: row({ key: 'new-db-key', body: 'جديد' }) });
+  g.post({ secret: SECRET, event: 'update', row: row({ key: 'new-db-key', body: 'جديد', reply: 'رد' }) });
+  assert.equal(g.rows().length, 2);
+  const [a, b] = g.rows();
+  assert.equal(a[5], 'قديم'); assert.equal(a[10], ''); assert.equal(a[14], 'old-db-key');
+  assert.equal(b[5], 'جديد'); assert.equal(b[10], 'رد');
+});

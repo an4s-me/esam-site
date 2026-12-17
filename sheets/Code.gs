@@ -10,7 +10,7 @@
 const SHEET_NAME = 'الأسئلة';
 const FOLDER_NAME = 'اسأل الظاهرة - صور الأسئلة';
 const HEAD = ['رقم السؤال', 'وقت السؤال', 'الدورة', 'رابط الدورة', 'الطالب', 'السؤال', 'الصور',
-  'بقائمة البث', 'انجاوب بالبث', 'رابط البث', 'الرد', 'وقت الرد', 'الحالة', 'آخر تحديث'];
+  'بقائمة البث', 'انجاوب بالبث', 'رابط البث', 'الرد', 'وقت الرد', 'الحالة', 'آخر تحديث', 'المفتاح'];
 
 function doPost(e) {
   let p;
@@ -28,20 +28,23 @@ function doPost(e) {
   try {
     const sh = sheet();
     const r = p.row || {};
-    let n = findRow(sh, r.id);
+    let n = findRow(sh, r);
     if (p.event === 'delete' && !r.course) { // no snapshot: just mark the row, if there is one
       if (n) sh.getRange(n, 13, 1, 2).setValues([['محذوف', new Date()]]);
       return out({ ok: true });
     }
     // a delete carries the question's last saved state: it is written in full (the row is created if the
     // sheet never saw it, and changes whose updates were still waiting are kept), then marked deleted
-    if (!n) { sh.appendRow([r.id]); n = sh.getLastRow(); }
+    if (!n) { // the key goes in with the new row, so a retry after a failed write finds this row again
+      const blank = HEAD.map(() => ''); blank[0] = r.id; blank[14] = r.key || '';
+      sh.appendRow(blank); n = sh.getLastRow();
+    }
     let links = sh.getRange(n, 7).getValue();
     if (!links && p.images && p.images.length) links = saveImages(p.images).join('\n');
     sh.getRange(n, 1, 1, HEAD.length).setValues([[
       r.id, date(r.at), txt(r.course), txt(r.slug ? '/c/' + r.slug : ''), txt(r.student), txt(r.body), links || '',
       r.queued ? 'نعم' : '', r.live ? date(r.live) : '', txt(r.liveUrl), txt(r.reply), date(r.repliedAt),
-      p.event === 'delete' ? 'محذوف' : r.hidden ? 'مخفي' : 'موجود', new Date(),
+      p.event === 'delete' ? 'محذوف' : r.hidden ? 'مخفي' : 'موجود', new Date(), r.key || '',
     ]]);
     return out({ ok: true });
   } catch (err) {
@@ -59,14 +62,16 @@ function sheet() {
     sh.getRange(1, 1, 1, HEAD.length).setValues([HEAD]).setFontWeight('bold').setBackground('#052046').setFontColor('#FCD904');
     sh.setFrozenRows(1);
     sh.setRightToLeft(true);
-    sh.setColumnWidth(6, 420); sh.setColumnWidth(11, 420);
+    sh.setColumnWidth(6, 420); sh.setColumnWidth(11, 420); sh.hideColumns(15);
   }
   return sh;
 }
 
-function findRow(sh, id) {
-  if (!id || sh.getLastRow() < 2) return 0;
-  const hit = sh.getRange(2, 1, sh.getLastRow() - 1, 1).createTextFinder(String(id)).matchEntireCell(true).findNext();
+// rows are found by the question's permanent key (column 15), so a new database that restarts numbering never overwrites old rows
+function findRow(sh, r) {
+  const col = r.key ? 15 : 1, v = r.key || r.id;
+  if (!v || sh.getLastRow() < 2) return 0;
+  const hit = sh.getRange(2, col, sh.getLastRow() - 1, 1).createTextFinder(String(v)).matchEntireCell(true).findNext();
   return hit ? hit.getRow() : 0;
 }
 
@@ -74,9 +79,13 @@ function folder() {
   const it = DriveApp.getFoldersByName(FOLDER_NAME);
   return it.hasNext() ? it.next() : DriveApp.createFolder(FOLDER_NAME);
 }
+// a retry after a failed sheet write reuses the files it already made (names are unique per question)
 function saveImages(images) {
   const f = folder();
-  return images.map(im => f.createFile(Utilities.newBlob(Utilities.base64Decode(im.data), im.mime, im.name)).getUrl());
+  return images.map(im => {
+    const old = f.getFilesByName(im.name);
+    return (old.hasNext() ? old.next() : f.createFile(Utilities.newBlob(Utilities.base64Decode(im.data), im.mime, im.name))).getUrl();
+  });
 }
 
 function date(v) { return v ? new Date(v) : ''; }

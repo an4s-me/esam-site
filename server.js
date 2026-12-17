@@ -67,6 +67,8 @@ async function migrate() {
       student_id int not null, ip text not null, at timestamptz not null default now());
     create index if not exists ask_quota_s_idx on ask_quota(student_id, at);
     create index if not exists ask_quota_ip_idx on ask_quota(ip, at);
+    alter table questions add column if not exists sheet_ok boolean not null default false;
+    alter table questions add column if not exists uid uuid not null default gen_random_uuid();
     create table if not exists app_state(k text primary key, v text, at timestamptz not null default now());
   `);
   const st = await q(`select v from app_state where k='sheet_last_ok'`);
@@ -145,18 +147,19 @@ app.use('/api', (req, res, next) => pool || /^\/admin\/(login|logout|me)$/.test(
    through an Apps Script web app, so nothing is lost if the database goes. Failures are retried. */
 let backupBusy = false;
 async function sheetRow(id, cl) {
-  const r = await (cl || pool).query(`select q.id, q.body, q.hidden, q.queued_at, q.live_at, q.live_url, q.reply, q.replied_at, q.created_at, s.name, c.name course, c.slug
+  const r = await (cl || pool).query(`select q.id, q.uid, q.body, q.hidden, q.sheet_ok, q.queued_at, q.live_at, q.live_url, q.reply, q.replied_at, q.created_at, s.name, c.name course, c.slug
     from questions q join students s on s.id=q.student_id join courses c on c.id=q.course_id where q.id=$1`, [id]);
   const x = r.rows[0]; if (!x) return null;
-  return { id: x.id, at: x.created_at, course: x.course, slug: x.slug, student: x.name, body: x.body, queued: !!x.queued_at && !x.live_at && !x.reply,
-    live: x.live_at, liveUrl: x.live_url, reply: x.reply, repliedAt: x.replied_at, hidden: x.hidden };
+  return { id: x.id, key: x.uid, at: x.created_at, course: x.course, slug: x.slug, student: x.name, body: x.body, queued: !!x.queued_at && !x.live_at && !x.reply,
+    live: x.live_at, liveUrl: x.live_url, reply: x.reply, repliedAt: x.replied_at, hidden: x.hidden, synced: x.sheet_ok };
 }
 // jobs live in the database (sheet_outbox), so a restart or a sleeping free instance loses nothing
 // called inside the same transaction as the change, so a change is never saved without its backup job
 async function backupTx(cl, event, id, payload) { if (SHEETS_URL) await cl.query('insert into sheet_outbox(qid, event, payload) values($1,$2,$3)', [id, event, payload || null]); }
 async function sheetImages(id, cl) {
-  const im = await (cl || pool).query('select mime, data from images where question_id=$1 order by ord', [id]);
-  return im.rows.map((i, k) => ({ name: `q${id}-${k + 1}.${i.mime.split('/')[1]}`, mime: i.mime, data: i.data.toString('base64') }));
+  // file names carry the question's permanent key, so a retry finds the file it already made (and a new database never reuses one)
+  const im = await (cl || pool).query('select i.mime, i.data, q.uid from images i join questions q on q.id=i.question_id where i.question_id=$1 order by i.ord', [id]);
+  return im.rows.map((i, k) => ({ name: `q${id}-${i.uid}-${k + 1}.${i.mime.split('/')[1]}`, mime: i.mime, data: i.data.toString('base64') }));
 }
 async function tx(fn) {
   const cl = await pool.connect();
@@ -166,7 +169,6 @@ async function tx(fn) {
 const SHEET = { lastOk: null, lastError: null, verified: null, checkedAt: 0 };
 async function pump() {
   if (!SHEETS_URL || !pool || backupBusy) return; backupBusy = true;
-  let delivered = false;
   try {
     if (SHEET.verified !== true && Date.now() - SHEET.checkedAt > 30_000) await sheetPing();
     for (;;) {
@@ -177,14 +179,23 @@ async function pump() {
         const row = job.event === 'delete' ? (job.payload?.row || { id: job.qid }) : await sheetRow(job.qid);
         if (row) {
           const payload = { secret: SHEETS_SECRET, event: job.event, row };
-          if (job.event === 'question') payload.images = await sheetImages(job.qid); // the sheet keeps the first set of links
+          // images go with every event until the sheet has confirmed this question once (the script keeps the first links)
+          if (job.event !== 'delete' && !row.synced) payload.images = await sheetImages(job.qid);
           if (job.event === 'delete' && job.payload?.images) payload.images = job.payload.images;
+          delete row.synced;
           const res = await fetch(SHEETS_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), redirect: 'follow', signal: AbortSignal.timeout(60000) });
           const t = await res.text();
           if (!res.ok || !/"ok"\s*:\s*true/.test(t)) throw new Error('sheet said: ' + t.slice(0, 160));
         }
-        await q('delete from sheet_outbox where id=$1', [job.id]);
-        SHEET.lastOk = new Date(); SHEET.lastError = null; SHEET.verified = true; delivered = true;
+        // the job leaves the outbox together with the question's synced flag and the last-good time;
+        // if this fails the job stays and is simply sent again (the script is idempotent)
+        const okAt = new Date();
+        await tx(async cl => {
+          await cl.query('delete from sheet_outbox where id=$1', [job.id]);
+          if (row && job.event !== 'delete') await cl.query('update questions set sheet_ok=true where id=$1', [job.qid]);
+          await cl.query(`insert into app_state(k, v, at) values('sheet_last_ok', $1, now()) on conflict (k) do update set v=excluded.v, at=now()`, [okAt.toISOString()]);
+        });
+        SHEET.lastOk = okAt; SHEET.lastError = null; SHEET.verified = true;
       } catch (e) {
         SHEET.lastError = String(e.message).slice(0, 200);
         const wait = Math.min(3600, 15 * 2 ** job.tries); // 15 s, 30 s, 1 min … up to an hour, never dropped
@@ -193,12 +204,7 @@ async function pump() {
         break;
       }
     }
-  } catch (e) { console.warn('pump', e.message); }
-  finally {
-    backupBusy = false;
-    // the last good delivery survives restarts and deploys
-    if (delivered) q(`insert into app_state(k, v, at) values('sheet_last_ok', $1, now()) on conflict (k) do update set v=excluded.v, at=now()`, [SHEET.lastOk.toISOString()]).catch(() => { });
-  }
+  } catch (e) { console.warn('pump', e.message); } finally { backupBusy = false; }
 }
 // is the web app reachable, can it open the sheet and the Drive folder, and does it accept our secret? (the first ping sets it)
 async function sheetPing() {
@@ -484,9 +490,9 @@ app.delete('/api/admin/questions/:id', wrap(async (req, res) => {
   await tx(async cl => {
     const id = +req.params.id;
     const row = SHEETS_URL ? await sheetRow(id, cl) : null;
-    // images are kept in the job only if the question never reached the sheet yet
-    const unsent = SHEETS_URL && (await cl.query(`select 1 from sheet_outbox where qid=$1 and event='question'`, [id])).rows[0];
-    const images = unsent ? await sheetImages(id, cl) : undefined;
+    // the snapshot always carries the images (read before the cascade): the script reuses links it already has,
+    // and a question asked before the backup was connected still lands in the sheet complete
+    const images = SHEETS_URL ? await sheetImages(id, cl) : undefined;
     const r = await cl.query('delete from questions where id=$1 returning id', [id]);
     if (!r.rows[0]) fail(404, 'السؤال مو موجود.');
     await backupTx(cl, 'delete', id, row ? { row, images } : null); // the sheet row stays, marked «محذوف»
