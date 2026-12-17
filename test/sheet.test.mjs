@@ -99,7 +99,7 @@ test('rows are matched by the permanent key, so a new database reusing number 7 
 test('a sheet from an older version (no key column) is upgraded in place: rows adopted, never duplicated', () => {
   const g = loadCodeGs(); g.post({ secret: SECRET, event: 'ping' });
   const head = ['رقم السؤال', 'وقت السؤال', 'الدورة', 'رابط الدورة', 'الطالب', 'السؤال', 'الصور', 'بقائمة البث', 'انجاوب بالبث', 'رابط البث', 'الرد', 'وقت الرد', 'الحالة', 'آخر تحديث'];
-  g.seedLegacy(head, [[42, '', 'دورة', '/c/abc', 'علي', 'سؤال قديم', 'https://drive.example/old', '', '', '', 'رد قديم', '', 'موجود', '']]);
+  g.seedLegacy(head, [[42, new Date('2026-12-17T10:00:00Z'), 'دورة', '/c/abc', 'علي حسن', 'سؤال قديم', 'https://drive.example/old', '', '', '', 'رد قديم', '', 'موجود', '']]);
   g.post({ secret: SECRET, event: 'update', row: row({ id: 42, key: 'uuid-42', body: 'سؤال قديم', reply: 'رد جديد' }) });
   assert.equal(g.header()[14], 'المفتاح');
   assert.equal(g.rows().length, 1, 'no duplicate row');
@@ -110,4 +110,21 @@ test('a sheet from an older version (no key column) is upgraded in place: rows a
   assert.equal(g.rows().length, 2);
   g.post({ secret: SECRET, event: 'delete', row: row({ id: 42, key: 'uuid-42', body: 'سؤال قديم', reply: 'رد جديد' }) });
   assert.equal(g.rows()[0][12], 'محذوف'); assert.equal(g.rows()[1][12], 'موجود');
+});
+
+test('legacy adoption never guesses: two old rows with one number, or a different question, get a fresh row', () => {
+  const g = loadCodeGs(); g.post({ secret: SECRET, event: 'ping' });
+  const head = ['رقم السؤال', 'وقت السؤال', 'الدورة', 'رابط الدورة', 'الطالب', 'السؤال', 'الصور', 'بقائمة البث', 'انجاوب بالبث', 'رابط البث', 'الرد', 'وقت الرد', 'الحالة', 'آخر تحديث'];
+  const t = new Date('2026-12-17T10:00:00Z');
+  g.seedLegacy(head, [
+    [42, t, 'دورة', '', 'علي حسن', 'أول', '', '', '', '', 'رد أ', '', 'موجود', ''],
+    [42, t, 'دورة', '', 'علي حسن', 'ثاني', '', '', '', '', 'رد ب', '', 'موجود', ''],
+    [43, new Date('2026-11-01T08:00:00Z'), 'دورة', '', 'سارة', 'قديم 43', '', '', '', '', '', '', 'موجود', ''],
+  ]);
+  g.post({ secret: SECRET, event: 'update', row: row({ id: 42, key: 'u42', reply: 'جديد' }) });
+  g.post({ secret: SECRET, event: 'question', row: row({ id: 43, key: 'u43', student: 'زيد', body: 'سؤال آخر' }) });
+  const rows = g.rows();
+  assert.equal(rows.length, 5);
+  assert.deepEqual(rows.slice(0, 3).map(x => [x[5], x[10], x[14] || '']), [['أول', 'رد أ', ''], ['ثاني', 'رد ب', ''], ['قديم 43', '', '']]);
+  assert.equal(rows[3][14], 'u42'); assert.equal(rows[4][14], 'u43');
 });

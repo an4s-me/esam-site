@@ -80,13 +80,18 @@ function findRow(sh, r) {
     if (hit) return hit.getRow();
   }
   if (!r.id) return 0;
-  const ids = sh.getRange(2, 1, last - 1, 1).getValues(), keys = sh.getRange(2, 15, last - 1, 1).getValues();
-  for (let i = 0; i < ids.length; i++) {
-    if (String(ids[i][0]) !== String(r.id) || keys[i][0]) continue;
-    if (r.key) sh.getRange(i + 2, 15).setValue(r.key);
-    return i + 2;
-  }
-  return 0;
+  // adopt only when exactly one unkeyed row has this number AND it is the same question (same time asked and student);
+  // anything ambiguous gets a fresh row instead of overwriting history
+  const rows = sh.getRange(2, 1, last - 1, 15).getValues();
+  const hits = [];
+  rows.forEach((x, i) => { if (String(x[0]) === String(r.id) && !x[14]) hits.push(i); });
+  if (hits.length !== 1) return 0;
+  if (!r.key) return hits[0] + 2; // a request without a key only reads/marks; nothing is adopted
+  const x = rows[hits[0]];
+  const sameTime = r.at && x[1] && Math.abs(new Date(x[1]).getTime() - new Date(r.at).getTime()) < 1000;
+  if (!sameTime || String(x[4]) !== txt(r.student)) return 0;
+  sh.getRange(hits[0] + 2, 15).setValue(r.key);
+  return hits[0] + 2;
 }
 
 function folder() {
