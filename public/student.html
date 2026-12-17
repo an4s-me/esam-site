@@ -52,13 +52,6 @@
         <p class="err" id="joinErr" role="alert"></p>
         <button class="btn" type="submit" id="joinBtn">ادخل واسأل<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
       </form>
-      <form class="join code-login" id="codeForm" novalidate hidden>
-        <label class="field"><span>رمز الدخول (6 حروف وأرقام)</span>
-          <input class="inp code-inp" id="codeInp" name="code" autocomplete="one-time-code" maxlength="8" placeholder="مثلاً: K7Q3MX" dir="ltr" required></label>
-        <p class="err" id="codeErr" role="alert"></p>
-        <button class="btn" type="submit" id="codeBtn">ادخل برمزي</button>
-      </form>
-      <p class="swap"><button class="link" type="button" id="swapBtn">سألت قبل من جهاز ثاني؟ ادخل برمزك</button></p>
     </div>
   </section>
 
@@ -66,7 +59,6 @@
   <section class="view v-app" id="vApp" hidden>
     <div class="hello">
       <h1 id="hello"></h1>
-      <button class="code-chip" type="button" id="codeChip" aria-label="رمز دخولك، اضغط حتى تنسخه"><span>رمزك</span><b id="codeTxt" dir="ltr"></b></button>
     </div>
 
     <div class="seg" role="tablist" aria-label="أقسام الصفحة">
@@ -114,21 +106,6 @@
     </div>
   </section>
 </main>
-
-<!-- code sheet -->
-<div class="sheet-wrap" id="codeSheet" hidden>
-  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="csT">
-    <span class="bulb sheet-bulb"><svg viewBox="0 0 285.67 285.67" aria-hidden="true"><use href="/brand.svg#icon"/></svg></span>
-    <h2 id="csT">احفظ رمز دخولك</h2>
-    <p>إذا فتحت الرابط من جهاز ثاني أو مسحت المتصفح، تدخل بهذا الرمز وتشوف ردودك.</p>
-    <div class="big-code" id="bigCode" dir="ltr"></div>
-    <div class="sheet-acts">
-      <button class="btn ghost sm" type="button" id="copyCode">انسخ الرمز</button>
-      <button class="btn sm" type="button" id="codeOk">تمام، حفظته</button>
-    </div>
-    <button class="link out" type="button" id="logoutBtn">اطلع من هذا الجهاز</button>
-  </div>
-</div>
 
 <div class="toast" id="toast" aria-live="polite"></div>
 </body>

@@ -99,12 +99,6 @@
     setTimeout(() => { if (matchMedia('(hover:hover)').matches) $('#nameInp').focus({ preventScroll: true }); }, 900);
   }
 
-  $('#swapBtn').addEventListener('click', () => {
-    const toCode = $('#codeForm').hidden;
-    $('#codeForm').hidden = !toCode; $('#joinForm').hidden = toCode;
-    $('#swapBtn').textContent = toCode ? 'أول مرة تسأل؟ ادخل باسمك' : 'سألت قبل من جهاز ثاني؟ ادخل برمزك';
-    (toCode ? $('#codeInp') : $('#nameInp')).focus();
-  });
 
   async function busy(btn, fn) {
     const txt = [...btn.childNodes]; btn.disabled = true; btn.replaceChildren(el('span', { class: 'spin' }), el('span', { class: 'sr', text: 'لحظة' }));
@@ -117,18 +111,7 @@
     if (name.split(' ').filter(Boolean).length < 2 || name.length < 5) { err.textContent = 'اكتب اسمك الثلاثي حتى الأستاذ يعرفك.'; $('#nameInp').focus(); return; }
     err.textContent = '';
     busy($('#joinBtn'), async () => {
-      try { const j = await api('/join', { body: { name } }); save({ token: j.token, code: j.code, name: j.name }); questions = []; enterApp(true); }
-      catch (x) { err.textContent = x.message; }
-    });
-  });
-  $('#codeInp').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); });
-  $('#codeForm').addEventListener('submit', e => {
-    e.preventDefault();
-    const code = $('#codeInp').value, err = $('#codeErr');
-    if (code.length !== 6) { err.textContent = 'الرمز 6 حروف وأرقام.'; return; }
-    err.textContent = '';
-    busy($('#codeBtn'), async () => {
-      try { const j = await api('/login', { body: { code } }); save({ token: j.token, code: j.code, name: j.name }); const m = await api('/me'); course = m.course; questions = m.questions; enterApp(); }
+      try { const j = await api('/join', { body: { name } }); save({ token: j.token, name: j.name }); questions = []; enterApp(true); }
       catch (x) { err.textContent = x.message; }
     });
   });
@@ -137,14 +120,11 @@
   function enterApp(isNew) {
     document.title = `اسأل الظاهرة · ${course.name}`;
     $('#hello').textContent = isNew ? `هلا ${first(me.name)}، شنو سؤالك؟` : `هلا بيك ${first(me.name)}`;
-    $('#codeTxt').textContent = me.code || '';
-    $('#codeChip').hidden = !me.code;
     $('#closedNote').hidden = course.open; $('#askForm').hidden = !course.open;
     show('vApp');
     renderBox();
     const unread = questions.filter(x => x.unread).length;
     setTab(unread && !isNew ? 'box' : 'ask', true);
-    if (isNew) openCodeSheet();
     startPoll();
   }
 
@@ -183,22 +163,6 @@
     if (!io) { clearTimeout(seenT); seenT = setTimeout(flushSeen, 1800); }
   }
 
-  /* ---------- code sheet ---------- */
-  function openCodeSheet() {
-    const bc = $('#bigCode'); bc.replaceChildren(...[...(me.code || '')].map((c, i) => { const s = el('span', { text: c }); s.style.setProperty('--n', i); return s; }));
-    $('#codeSheet').hidden = false; setTimeout(() => $('#codeOk').focus(), 60);
-  }
-  function closeSheet() { $('#codeSheet').hidden = true; if (matchMedia('(hover:hover)').matches) $('#qInp').focus({ preventScroll: true }); }
-  $('#codeOk').addEventListener('click', closeSheet);
-  $('#logoutBtn').addEventListener('click', async () => {
-    if (!confirm('تطلع من هذا الجهاز؟ تگدر ترجع بنفس رمز الدخول.')) return;
-    try { await api('/logout', { body: {} }); } catch { }
-    save(null); clearDraft(); location.reload();
-  });
-  $('#codeSheet').addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); if (e.key === 'Tab') { const f = [$('#copyCode'), $('#codeOk')]; if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[1].focus(); } else if (!e.shiftKey && document.activeElement === f[1]) { e.preventDefault(); f[0].focus(); } } });
-  async function copy(t) { try { await navigator.clipboard.writeText(t); toast('انسخ الرمز ' + t); } catch { toast('ما گدرت أنسخ. اكتب الرمز بمكان: ' + t, true); } }
-  $('#copyCode').addEventListener('click', () => copy(me.code));
-  $('#codeChip').addEventListener('click', () => openCodeSheet());
 
   /* ---------- composer ---------- */
   const qInp = $('#qInp'), DKEY = 'askdraft:' + slug;

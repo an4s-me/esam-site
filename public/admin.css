@@ -157,3 +157,8 @@
 .sync[data-state="stale"]{color:var(--pink)}
 .sync[data-state="stale"]::before{background:var(--pink)}
 .abar{gap:14px}
+
+.bk{display:grid;gap:6px;margin-top:22px;padding:14px 16px;border-radius:20px;border:1px dashed var(--hair2);color:var(--t2)}
+.bk b{color:#fff;font-size:15px}
+.bk small{font-size:13px;line-height:1.6}
+.bk .btn{justify-self:start;margin-top:4px}

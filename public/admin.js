@@ -82,7 +82,21 @@
       el('button', { class: 'qbtn un', type: 'button', 'aria-current': mode === 'unread' ? 'true' : 'false', onclick: () => openGlobal('unread') }, svg(I.inbox), el('span', {}, el('b', { text: 'غير المقروءة' }), el('small', { text: un ? 'أسئلة ما رديت عليها ولا أهملتها' : 'ماكو شي ينتظرك' })), el('em', { text: un })),
       el('button', { class: 'qbtn', type: 'button', 'aria-current': mode === 'queue' ? 'true' : 'false', onclick: () => openGlobal('queue') }, svg(I.flag), el('span', {}, el('b', { text: 'قائمة أسئلة البث' }), el('small', { text: qn ? 'الأسئلة اللي حددتها حتى تجاوبها بالبث' : 'حدد أسئلة بـ «نجاوبها بالبث» وتتجمع هنا' })), el('em', { text: qn })));
     $('#clist').replaceChildren(...(act.length ? act.map(ccard) : [el('div', { class: 'empty-c' }, el('p', { style: 'margin:0 0 10px', text: 'بعدك ما سويت دورة. سوّي أول دورة وانطي رابطها للطلاب.' }), el('button', { class: 'btn sm', type: 'button', onclick: newCourse }, 'دورة جديدة'))]),
-      ...(arc.length ? [el('details', { class: 'arch' }, el('summary', { text: `المؤرشفة (${arc.length})` }), el('div', { class: 'clist' }, arc.map(ccard)))] : []));
+      ...(arc.length ? [el('details', { class: 'arch' }, el('summary', { text: `المؤرشفة (${arc.length})` }), el('div', { class: 'clist' }, arc.map(ccard)))] : []), backupCard());
+  }
+
+  /* ---------- Google Sheets backup ---------- */
+  let bk = null;
+  api('/backup').then(j => { bk = j; renderCourses(); }).catch(() => { });
+  function backupCard() {
+    if (!bk) return null;
+    const btn = el('button', { class: 'btn ghost sm', type: 'button', onclick: async () => {
+      btn.disabled = true;
+      try { const j = await api('/backup', 'POST', {}); toast(`انرسلت ${j.queued} سؤال للشيت`); } catch (e) { toast(e.message, true); } finally { btn.disabled = false; }
+    } }, 'انسخ كل الأسئلة للشيت');
+    return el('div', { class: 'bk' }, el('b', { text: 'النسخة الاحتياطية' }),
+      el('small', { text: bk.on ? 'كل سؤال ورد ينحفظ تلقائياً على Google Sheet، والصور على Google Drive.' : 'Google Sheet مو مربوط بعد.' }),
+      bk.on ? btn : null);
   }
 
   /* ---------- sheets ---------- */
@@ -163,7 +177,7 @@
   function upd(c) { const i = courses.findIndex(x => x.id === c.id); if (i > -1) courses[i] = c; if (cur?.id === c.id) { cur = c; renderHead(); } renderCourses(); }
 
   /* ---------- course view ---------- */
-  const FILTERS = [['fresh', 'غير المقروءة'], ['queue', 'نجاوبها بالبث'], ['live', 'انجاوبت بالبث'], ['replied', 'انرد عليها'], ['all', 'الكل']];
+  const FILTERS = [['fresh', 'غير المقروءة'], ['queue', 'نجاوبها بالبث'], ['replied', 'انرد عليها'], ['all', 'الكل']];
   async function openCourse(id, quiet) {
     cur = courses.find(c => c.id === id); if (!cur) return; mode = 'course';
     history.replaceState(null, '', '#c=' + id);

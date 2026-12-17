@@ -13,6 +13,8 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const SECRET = process.env.SESSION_SECRET || '';
 const SCHEMA = (process.env.PGSCHEMA || 'ask').replace(/[^a-z_]/g, '') || 'ask';
 const DB_URL = process.env.DATABASE_URL || process.env.RENDER_PG_URL || '';
+const SHEETS_URL = process.env.SHEETS_URL || '';          // Google Apps Script web app (see sheets/Code.gs)
+const SHEETS_SECRET = process.env.SHEETS_SECRET || '';
 
 const PAGE = 100;
 const LIMITS = { body: 2000, name: 60, reply: 3000, images: 4, imageBytes: 1_600_000, live: 300 };
@@ -129,6 +131,49 @@ app.get('/healthz', wrap(async (req, res) => {
 }));
 app.use('/api', (req, res, next) => pool || /^\/admin\/(login|logout|me)$/.test(req.path) ? next() : res.status(503).json({ error: 'قاعدة البيانات بعدها مو مربوطة. ضيف DATABASE_URL بإعدادات الخدمة على ريندر.' }));
 
+/* ---------- Google Sheets backup ----------
+   Every question, reply, live mark and delete is copied to a Google Sheet (images to Google Drive)
+   through an Apps Script web app, so nothing is lost if the database goes. Failures are retried. */
+const backupQ = [];
+let backupBusy = false;
+async function sheetRow(id) {
+  const r = await q(`select q.id, q.body, q.hidden, q.queued_at, q.live_at, q.live_url, q.reply, q.replied_at, q.created_at, s.name, c.name course, c.slug
+    from questions q join students s on s.id=q.student_id join courses c on c.id=q.course_id where q.id=$1`, [id]);
+  const x = r.rows[0]; if (!x) return null;
+  return { id: x.id, at: x.created_at, course: x.course, slug: x.slug, student: x.name, body: x.body, queued: !!x.queued_at && !x.live_at && !x.reply,
+    live: x.live_at, liveUrl: x.live_url, reply: x.reply, repliedAt: x.replied_at, hidden: x.hidden };
+}
+function backup(event, id, extra) {
+  if (!SHEETS_URL || !pool) return;
+  backupQ.push({ event, id, extra, tries: 0 }); pump();
+}
+async function pump() {
+  if (backupBusy) return; backupBusy = true;
+  try {
+    while (backupQ.length) {
+      const job = backupQ[0];
+      try {
+        const row = job.event === 'delete' ? { id: job.id } : await sheetRow(job.id);
+        if (row) {
+          const payload = { secret: SHEETS_SECRET, event: job.event, row };
+          if (job.event === 'question') { // images go once, with the new question
+            const im = await q('select mime, data from images where question_id=$1 order by ord', [job.id]);
+            payload.images = im.rows.map((i, k) => ({ name: `q${job.id}-${k + 1}.${i.mime.split('/')[1]}`, mime: i.mime, data: i.data.toString('base64') }));
+          }
+          const r = await fetch(SHEETS_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), redirect: 'follow', signal: AbortSignal.timeout(30000) });
+          const t = await r.text();
+          if (!r.ok || !/"ok"\s*:\s*true/.test(t)) throw new Error('sheet said: ' + t.slice(0, 160));
+        }
+        backupQ.shift();
+      } catch (e) {
+        job.tries++;
+        console.warn('sheet backup failed', job.event, job.id, job.tries, e.message);
+        if (job.tries >= 5) backupQ.shift(); else { await new Promise(r => setTimeout(r, 4000 * job.tries)); }
+      }
+    }
+  } finally { backupBusy = false; }
+}
+
 /* ---------- student API ---------- */
 async function courseBySlug(slug) {
   const r = await q('select id, slug, name, open, live_url from courses where (slug=$1 or $1 = any(old_slugs)) and not archived order by (slug=$1) desc limit 1', [String(slug || '').toLowerCase()]);
@@ -234,6 +279,7 @@ app.post('/api/c/:slug/questions', wrap(async (req, res) => {
     }
     await cl.query('commit');
     res.json({ question: { id: qid, body, images: out, at: r.rows[0].created_at, live: null, reply: null, unread: false } });
+    backup('question', qid);
   } catch (e) {
     await cl.query('rollback').catch(() => { });
     if (e.code === '23505' && cid) { const old = await questionsOf('q.student_id=$1 and q.client_id=$2', [s.id, cid], false); if (old[0]) return res.json({ question: old[0], repeat: true }); }
@@ -250,11 +296,11 @@ app.get('/img/:id', wrap(async (req, res) => {
 
 /* ---------- admin API ---------- */
 app.post('/api/admin/login', wrap(async (req, res) => {
-  if (!limit('adm:' + ipOf(req), 8, 900_000)) fail(429, 'محاولات كثيرة. جرّب بعد 15 دقيقة.');
+  if ((hits.get('admbad:' + ipOf(req)) || []).filter(t => Date.now() - t < 900_000).length >= 8) fail(429, 'محاولات غلط كثيرة. جرّب بعد 15 دقيقة.');
   const p = String(req.body?.password || '');
   if (!ADMIN_PASSWORD) fail(503, 'كلمة سر الإدارة مو مضبوطة بالسيرفر.');
   const a = Buffer.from(sha(p)), b = Buffer.from(sha(ADMIN_PASSWORD));
-  if (!crypto.timingSafeEqual(a, b)) fail(401, 'كلمة السر غلط.');
+  if (!crypto.timingSafeEqual(a, b)) { limit('admbad:' + ipOf(req), 1e9, 900_000); fail(401, 'كلمة السر غلط.'); }
   res.set('Set-Cookie', `adm=${encodeURIComponent(adminCookie())}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${30 * 86400}${req.secure ? '; Secure' : ''}`).json({ ok: true });
 }));
 app.post('/api/admin/logout', (req, res) => res.set('Set-Cookie', 'adm=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0').json({ ok: true }));
@@ -371,6 +417,7 @@ app.patch('/api/admin/questions/:id', wrap(async (req, res) => {
   const r = await q(`update questions set ${sets.join(', ')} where id=$${vals.length} returning id`, vals);
   if (!r.rows[0]) fail(404, 'السؤال مو موجود.');
   res.json({ question: (await questionsOf('q.id=$1', [id], true))[0] });
+  backup('update', id);
 }));
 
 // «إهمال»: the admin confirms, then the question and its images are deleted for good
@@ -378,6 +425,15 @@ app.delete('/api/admin/questions/:id', wrap(async (req, res) => {
   const r = await q('delete from questions where id=$1 returning id', [+req.params.id]);
   if (!r.rows[0]) fail(404, 'السؤال مو موجود.');
   res.json({ ok: true });
+  backup('delete', r.rows[0].id);
+}));
+
+app.get('/api/admin/backup', (req, res) => res.json({ on: !!SHEETS_URL, pending: backupQ.length }));
+app.post('/api/admin/backup', wrap(async (req, res) => { // copy every question (with images) to the sheet
+  if (!SHEETS_URL) fail(400, 'الشيت مو مربوط. ضيف SHEETS_URL و SHEETS_SECRET بإعدادات الخدمة.');
+  const r = await q('select id from questions order by id');
+  r.rows.forEach(x => backupQ.push({ event: 'question', id: x.id, tries: 0 })); pump();
+  res.json({ queued: r.rows.length });
 }));
 
 app.get('/api/admin/qr/:id', wrap(async (req, res) => {

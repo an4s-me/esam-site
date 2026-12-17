@@ -1,0 +1,74 @@
+/**
+ * اسأل الظاهرة — نسخة احتياطية على Google Sheets
+ * كل سؤال ينكتب بسطر، وصوره تنحفظ بمجلد على Google Drive.
+ * التحديثات (الرد، البث، الحذف) تعدّل نفس السطر حسب رقم السؤال.
+ *
+ * 1) Project Settings ← Script properties: ضيف SECRET بنفس قيمة SHEETS_SECRET على ريندر.
+ * 2) Deploy ← New deployment ← Web app: Execute as = Me، Who has access = Anyone.
+ * 3) انسخ رابط الـ Web app وحطه بريندر باسم SHEETS_URL.
+ */
+const SHEET_NAME = 'الأسئلة';
+const FOLDER_NAME = 'اسأل الظاهرة - صور الأسئلة';
+const HEAD = ['رقم السؤال', 'وقت السؤال', 'الدورة', 'رابط الدورة', 'الطالب', 'السؤال', 'الصور',
+  'بقائمة البث', 'انجاوب بالبث', 'رابط البث', 'الرد', 'وقت الرد', 'الحالة', 'آخر تحديث'];
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const p = JSON.parse(e.postData.contents);
+    const secret = PropertiesService.getScriptProperties().getProperty('SECRET');
+    if (!secret || p.secret !== secret) return out({ ok: false, error: 'bad secret' });
+    const sh = sheet();
+    const r = p.row || {};
+    let n = findRow(sh, r.id);
+    if (p.event === 'delete') {
+      if (n) sh.getRange(n, 13, 1, 2).setValues([['محذوف', new Date()]]);
+      return out({ ok: true });
+    }
+    if (!n) { sh.appendRow([r.id]); n = sh.getLastRow(); }
+    let links = sh.getRange(n, 7).getValue();
+    if (!links && p.images && p.images.length) links = saveImages(p.images).join('\n');
+    sh.getRange(n, 1, 1, HEAD.length).setValues([[
+      r.id, date(r.at), r.course || '', r.slug ? '/c/' + r.slug : '', r.student || '', r.body || '', links || '',
+      r.queued ? 'نعم' : '', r.live ? date(r.live) : '', r.liveUrl || '', r.reply || '', date(r.repliedAt),
+      r.hidden ? 'مخفي' : 'موجود', new Date(),
+    ]]);
+    return out({ ok: true });
+  } catch (err) {
+    return out({ ok: false, error: String(err) });
+  } finally { lock.releaseLock(); }
+}
+
+function doGet() { return out({ ok: true, name: 'ask-esam backup' }); }
+
+function sheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(SHEET_NAME);
+  if (!sh) {
+    sh = ss.insertSheet(SHEET_NAME);
+    sh.getRange(1, 1, 1, HEAD.length).setValues([HEAD]).setFontWeight('bold').setBackground('#052046').setFontColor('#FCD904');
+    sh.setFrozenRows(1);
+    sh.setRightToLeft(true);
+    sh.setColumnWidth(6, 420); sh.setColumnWidth(11, 420);
+  }
+  return sh;
+}
+
+function findRow(sh, id) {
+  if (!id || sh.getLastRow() < 2) return 0;
+  const hit = sh.getRange(2, 1, sh.getLastRow() - 1, 1).createTextFinder(String(id)).matchEntireCell(true).findNext();
+  return hit ? hit.getRow() : 0;
+}
+
+function saveImages(images) {
+  const it = DriveApp.getFoldersByName(FOLDER_NAME);
+  const folder = it.hasNext() ? it.next() : DriveApp.createFolder(FOLDER_NAME);
+  return images.map(im => {
+    const blob = Utilities.newBlob(Utilities.base64Decode(im.data), im.mime, im.name);
+    return folder.createFile(blob).getUrl();
+  });
+}
+
+function date(v) { return v ? new Date(v) : ''; }
+function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
