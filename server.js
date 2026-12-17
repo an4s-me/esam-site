@@ -4,6 +4,7 @@ import express from 'express';
 import pg from 'pg';
 import crypto from 'node:crypto';
 import path from 'node:path';
+import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import QRCode from 'qrcode';
 
@@ -445,13 +446,22 @@ app.get('/api/admin/qr/:id', wrap(async (req, res) => {
 }));
 
 /* ---------- pages ---------- */
-const page = f => (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(DIR, 'public', f));
+// every deploy gets a new asset version, so phones never mix a new page with an old cached script
+const VER = (process.env.RENDER_GIT_COMMIT || String(Date.now())).slice(0, 10);
+const htmlCache = new Map();
+const page = f => (req, res) => {
+  if (!htmlCache.has(f)) htmlCache.set(f, fs.readFileSync(path.join(DIR, 'public', f), 'utf8').replace(/(href|src)="(\/[\w.-]+\.(?:css|js))"/g, `$1="$2?v=${VER}"`));
+  res.set({ 'Cache-Control': 'no-cache', 'Content-Type': 'text/html; charset=utf-8' }).send(htmlCache.get(f));
+};
 app.get('/', page('index.html'));
 app.get('/c/:slug', page('student.html'));
 app.get('/admin', page('admin.html'));
-app.use(express.static(path.join(DIR, 'public'), { index: false, maxAge: '1h' }));
+app.use(express.static(path.join(DIR, 'public'), {
+  index: false,
+  setHeaders: (res, file) => res.set('Cache-Control', /\.(woff2|webp|svg)$/.test(file) ? 'public, max-age=604800' : 'no-cache'),
+}));
 app.use('/api', (req, res) => res.status(404).json({ error: 'مو موجود.' }));
-app.use((req, res) => res.status(404).sendFile(path.join(DIR, 'public', 'index.html')));
+app.use((req, res, next) => { res.status(404); page('index.html')(req, res, next); });
 
 app.use((err, req, res, next) => {
   if (err.type === 'entity.too.large') return res.status(413).json({ error: 'الصور كبيرة كلش. قلّل عددها أو حجمها.' });
