@@ -1,0 +1,74 @@
+// A small in-memory Google Apps Script runtime: runs the real sheets/Code.gs against a fake
+// spreadsheet and Drive folder, so tests exercise the script itself, not a stand-in.
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+export function loadCodeGs(file = new URL('../sheets/Code.gs', import.meta.url)) {
+  const props = new Map();
+  const sheets = new Map();
+  const files = [];
+  const folders = new Map();
+  let failAccess = false;
+
+  const makeSheet = name => {
+    const data = []; // data[r-1][c-1]
+    const cell = (r, c) => (data[r - 1] || [])[c - 1] ?? '';
+    const range = (r, c, nr = 1, nc = 1) => ({
+      setValues(v) { for (let i = 0; i < nr; i++) { data[r - 1 + i] ||= []; for (let k = 0; k < nc; k++) data[r - 1 + i][c - 1 + k] = v[i][k]; } return this; },
+      getValue: () => cell(r, c),
+      getValues: () => Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_, k) => cell(r + i, c + k))),
+      setFontWeight() { return this; }, setBackground() { return this; }, setFontColor() { return this; },
+      createTextFinder(t) {
+        return {
+          matchEntireCell() { return this; },
+          findNext() {
+            for (let i = 0; i < nr; i++) for (let k = 0; k < nc; k++) if (String(cell(r + i, c + k)) === String(t)) return { getRow: () => r + i };
+            return null;
+          },
+        };
+      },
+    });
+    return {
+      name, data,
+      getRange: range,
+      getLastRow: () => data.length,
+      appendRow(a) { data.push([...a]); },
+      setFrozenRows() { }, setRightToLeft() { }, setColumnWidth() { },
+    };
+  };
+
+  const ctx = {
+    console,
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => props.get(k) ?? null, setProperty: (k, v) => props.set(k, v) }) },
+    LockService: { getScriptLock: () => ({ waitLock() { }, releaseLock() { } }) },
+    ContentService: { MimeType: { JSON: 'json' }, createTextOutput: s => ({ setMimeType() { return this; }, getContent: () => s }) },
+    SpreadsheetApp: {
+      getActiveSpreadsheet: () => {
+        if (failAccess) throw new Error('You do not have permission to access the requested document.');
+        return {
+          getSheetByName: n => sheets.get(n) || null,
+          insertSheet: n => { const s = makeSheet(n); sheets.set(n, s); return s; },
+        };
+      },
+    },
+    DriveApp: {
+      getFoldersByName: n => { const f = folders.get(n); let done = !f; return { hasNext: () => !done, next: () => { done = true; return f; } }; },
+      createFolder: n => {
+        const f = { name: n, createFile: b => { const id = 'f' + (files.length + 1); files.push({ id, ...b }); return { getUrl: () => 'https://drive.example/' + id }; } };
+        folders.set(n, f); return f;
+      },
+    },
+    Utilities: {
+      base64Decode: s => Buffer.from(s, 'base64'),
+      newBlob: (bytes, mime, name) => ({ bytes, mime, name }),
+    },
+    Date,
+  };
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(file, 'utf8'), ctx, { filename: 'Code.gs' });
+
+  const post = body => JSON.parse(ctx.doPost({ postData: { contents: typeof body === 'string' ? body : JSON.stringify(body) } }).getContent());
+  const rows = () => { const s = sheets.get('الأسئلة'); return s ? s.data.slice(1) : []; };
+  const rowOf = id => rows().find(r => String(r[0]) === String(id));
+  return { post, rows, rowOf, files, props, setFailAccess: v => { failAccess = v; } };
+}

@@ -18,7 +18,7 @@ const SHEETS_URL = process.env.SHEETS_URL || '';          // Google Apps Script 
 const SHEETS_SECRET = process.env.SHEETS_SECRET || '';
 
 const PAGE = 100;
-const LIMITS = { body: 2000, name: 60, reply: 3000, images: 4, imageBytes: 1_600_000, live: 300 };
+const LIMITS = { body: 2000, name: 60, reply: 3000, images: 4, imageBytes: 1_600_000, live: 300, perHour: 12, perIpHour: 200 };
 
 /* ---------- database ---------- */
 const pool = DB_URL ? new pg.Pool({
@@ -63,7 +63,14 @@ async function migrate() {
       id bigserial primary key, qid int not null, event text not null, tries int not null default 0,
       next_at timestamptz not null default now(), last_error text, created_at timestamptz not null default now());
     alter table sheet_outbox add column if not exists payload jsonb;
+    create table if not exists ask_quota(
+      student_id int not null, ip text not null, at timestamptz not null default now());
+    create index if not exists ask_quota_s_idx on ask_quota(student_id, at);
+    create index if not exists ask_quota_ip_idx on ask_quota(ip, at);
+    create table if not exists app_state(k text primary key, v text, at timestamptz not null default now());
   `);
+  const st = await q(`select v from app_state where k='sheet_last_ok'`);
+  if (st.rows[0]) SHEET.lastOk = new Date(st.rows[0].v);
 }
 
 /* ---------- helpers ---------- */
@@ -159,6 +166,7 @@ async function tx(fn) {
 const SHEET = { lastOk: null, lastError: null, verified: null, checkedAt: 0 };
 async function pump() {
   if (!SHEETS_URL || !pool || backupBusy) return; backupBusy = true;
+  let delivered = false;
   try {
     if (SHEET.verified !== true && Date.now() - SHEET.checkedAt > 30_000) await sheetPing();
     for (;;) {
@@ -176,7 +184,7 @@ async function pump() {
           if (!res.ok || !/"ok"\s*:\s*true/.test(t)) throw new Error('sheet said: ' + t.slice(0, 160));
         }
         await q('delete from sheet_outbox where id=$1', [job.id]);
-        SHEET.lastOk = new Date(); SHEET.lastError = null; SHEET.verified = true;
+        SHEET.lastOk = new Date(); SHEET.lastError = null; SHEET.verified = true; delivered = true;
       } catch (e) {
         SHEET.lastError = String(e.message).slice(0, 200);
         const wait = Math.min(3600, 15 * 2 ** job.tries); // 15 s, 30 s, 1 min … up to an hour, never dropped
@@ -185,7 +193,12 @@ async function pump() {
         break;
       }
     }
-  } catch (e) { console.warn('pump', e.message); } finally { backupBusy = false; }
+  } catch (e) { console.warn('pump', e.message); }
+  finally {
+    backupBusy = false;
+    // the last good delivery survives restarts and deploys
+    if (delivered) q(`insert into app_state(k, v, at) values('sheet_last_ok', $1, now()) on conflict (k) do update set v=excluded.v, at=now()`, [SHEET.lastOk.toISOString()]).catch(() => { });
+  }
 }
 // is the web app reachable, can it open the sheet and the Drive folder, and does it accept our secret? (the first ping sets it)
 async function sheetPing() {
@@ -198,6 +211,7 @@ async function sheetPing() {
   return SHEET.verified;
 }
 setInterval(pump, 60_000).unref();
+setInterval(() => { if (pool) q(`delete from ask_quota where at < now() - interval '2 hours'`).catch(() => { }); }, 1_800_000).unref();
 
 /* ---------- student API ---------- */
 async function courseBySlug(slug) {
@@ -281,11 +295,17 @@ app.post('/api/c/:slug/questions', wrap(async (req, res) => {
     const old = await questionsOf('q.student_id=$1 and q.client_id=$2', [s.id, cid], false);
     if (old[0]) return res.json({ question: old[0], repeat: true });
   }
-  const used = k => (hits.get(k) || []).filter(t => Date.now() - t < 3_600_000).length;
-  if (used('ask:' + s.id) >= 12 || used('askip:' + ipOf(req)) >= 200) fail(429, 'دزّيت أسئلة كثيرة بساعة وحدة. استنى شوية وجرّب.');
+  const ipKey = sha('ip:' + ipOf(req) + SECRET).slice(0, 32);
   const cl = await pool.connect();
   try {
     await cl.query('begin');
+    // quotas are counted in the same transaction under per-student and per-network locks:
+    // parallel sends can't slip past the limit, and a failed or duplicate send rolls back with its count
+    await cl.query('select pg_advisory_xact_lock(7101, $1)', [s.id]);
+    await cl.query('select pg_advisory_xact_lock(7102, hashtext($1))', [ipKey]);
+    const u = await cl.query(`select (select count(*)::int from ask_quota where student_id=$1 and at > now() - interval '1 hour') s,
+      (select count(*)::int from ask_quota where ip=$2 and at > now() - interval '1 hour') i`, [s.id, ipKey]);
+    if (u.rows[0].s >= LIMITS.perHour || u.rows[0].i >= LIMITS.perIpHour) fail(429, 'دزّيت أسئلة كثيرة بساعة وحدة. استنى شوية وجرّب.');
     const r = await cl.query('insert into questions(course_id, student_id, body, client_id) values($1,$2,$3,$4) returning id, created_at', [c.id, s.id, body, cid]);
     const qid = r.rows[0].id, out = [];
     for (const [k, f] of files.entries()) {
@@ -294,8 +314,8 @@ app.post('/api/c/:slug/questions', wrap(async (req, res) => {
       out.push({ id, w: f.w, h: f.h });
     }
     await backupTx(cl, 'question', qid);
+    await cl.query('insert into ask_quota(student_id, ip) values($1,$2)', [s.id, ipKey]);
     await cl.query('commit');
-    limit('ask:' + s.id, 1e9, 3_600_000); limit('askip:' + ipOf(req), 1e9, 3_600_000); // quotas count only questions that were saved
     res.json({ question: { id: qid, body, images: out, at: r.rows[0].created_at, live: null, reply: null, unread: false } });
     pump();
   } catch (e) {

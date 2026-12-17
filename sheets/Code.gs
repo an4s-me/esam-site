@@ -29,9 +29,12 @@ function doPost(e) {
     const sh = sheet();
     const r = p.row || {};
     let n = findRow(sh, r.id);
-    if (p.event === 'delete' && n) { sh.getRange(n, 13, 1, 2).setValues([['محذوف', new Date()]]); return out({ ok: true }); }
-    if (p.event === 'delete' && !r.course) return out({ ok: true }); // nothing known about it
-    // a delete for a question the sheet never saw carries a snapshot: write it, then mark it deleted
+    if (p.event === 'delete' && !r.course) { // no snapshot: just mark the row, if there is one
+      if (n) sh.getRange(n, 13, 1, 2).setValues([['محذوف', new Date()]]);
+      return out({ ok: true });
+    }
+    // a delete carries the question's last saved state: it is written in full (the row is created if the
+    // sheet never saw it, and changes whose updates were still waiting are kept), then marked deleted
     if (!n) { sh.appendRow([r.id]); n = sh.getLastRow(); }
     let links = sh.getRange(n, 7).getValue();
     if (!links && p.images && p.images.length) links = saveImages(p.images).join('\n');

@@ -7,7 +7,7 @@
   },
   "scripts": {
     "start": "node server.js",
-    "test": "node --test test/api.test.mjs"
+    "test": "node --test --test-timeout=60000 test/sheet.test.mjs test/api.test.mjs"
   },
   "dependencies": {
     "express": "^4.21.2",

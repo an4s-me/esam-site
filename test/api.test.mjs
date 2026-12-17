@@ -5,12 +5,14 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import http from 'node:http';
 import pg from 'pg';
+import { loadCodeGs } from './gas.mjs';
 
 const DB = process.env.TEST_DATABASE_URL;
-const SCHEMA = 'test_' + Math.random().toString(36).slice(2, 8);
+const SCHEMA = 'test_' + Array.from({ length: 8 }, () => 'abcdefghijklmnopqrstuvwxyz'[Math.floor(Math.random() * 26)]).join('');
 const PORT = 3950 + Math.floor(Math.random() * 40);
 const B = `http://127.0.0.1:${PORT}`;
 let srv, sheet, sheetRows = [], cookie = '', sheetDown = false;
+const gas = loadCodeGs(); // the real sheets/Code.gs answers every backup call
 
 const j = async (path, { method = 'GET', body, token, ck = true } = {}) => {
   const h = { 'Content-Type': 'application/json' };
@@ -25,8 +27,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
 before(async () => {
   if (!DB) throw new Error('set TEST_DATABASE_URL');
-  sheet = http.createServer((req, res) => { let b = ''; req.on('data', c => b += c); req.on('end', () => { const p = JSON.parse(b); if (sheetDown) { res.statusCode = 500; return res.end('down'); } if (p.event !== 'ping') sheetRows.push(p); res.end(p.secret === 'sheet-test' ? '{"ok":true}' : '{"ok":false,"error":"bad secret"}'); }); }).listen(PORT + 100);
-  srv = spawn(process.execPath, ['server.js'], { env: { ...process.env, PORT: String(PORT), DATABASE_URL: DB, PGSCHEMA: SCHEMA, ADMIN_PASSWORD: 'admin-test-pass', SESSION_SECRET: 'x'.repeat(40), SHEETS_URL: `http://127.0.0.1:${PORT + 100}/exec`, SHEETS_SECRET: 'sheet-test' }, stdio: 'ignore' });
+  sheet = http.createServer((req, res) => { let b = ''; req.on('data', c => b += c); req.on('end', () => { const p = JSON.parse(b); if (sheetDown) { res.statusCode = 500; return res.end('down'); } const out = gas.post(b); if (p.event !== 'ping' && out.ok) sheetRows.push(p); res.end(JSON.stringify(out)); }); }).listen(PORT + 100);
+  srv = spawn(process.execPath, ['server.js'], { env: { ...process.env, PORT: String(PORT), DATABASE_URL: DB, PGSCHEMA: SCHEMA, ADMIN_PASSWORD: 'admin-test-pass', SESSION_SECRET: 'x'.repeat(40), SHEETS_URL: `http://127.0.0.1:${PORT + 100}/exec`, SHEETS_SECRET: 'sheet-test-secret-0123456789' }, stdio: 'ignore' });
   for (let i = 0; i < 50; i++) { try { const r = await fetch(B + '/healthz'); if ((await r.json()).db) return; } catch { } await wait(200); }
   throw new Error('server did not start');
 });
@@ -114,4 +116,45 @@ test('renaming a course or adding a stream link updates its sheet rows', async (
   await j('/api/admin/courses/' + course.id, { method: 'PATCH', body: { name: 'دورة التجربة الجديدة' } });
   for (let i = 0; i < 20 && !sheetRows.slice(n0).some(r => r.row.id === s2); i++) await wait(200);
   assert.equal(sheetRows.slice(n0).find(r => r.row.id === s2).row.course, 'دورة التجربة الجديدة');
+});
+
+test('a reply that never reached the sheet survives a delete of an already-saved row', async () => {
+  const id = (await j('/api/c/test-two/questions', { method: 'POST', token: stu.token, ck: false, body: { body: 'سؤال محفوظ', images: [{ data: PNG, w: 1, h: 1 }] } })).body.question.id;
+  for (let i = 0; i < 30 && !gas.rowOf(id); i++) await wait(200);
+  assert.ok(gas.rowOf(id), 'row saved');
+  sheetDown = true;
+  assert.equal((await j('/api/admin/questions/' + id, { method: 'PATCH', body: { reply: 'رد ما وصل' } })).status, 200);
+  await wait(400);
+  assert.equal((await j('/api/admin/questions/' + id, { method: 'DELETE' })).status, 200);
+  sheetDown = false;
+  await j('/api/admin/backup/retry', { method: 'POST', body: {} });
+  for (let i = 0; i < 40 && gas.rowOf(id)[12] !== 'محذوف'; i++) await wait(250);
+  const r = gas.rowOf(id);
+  assert.equal(r[12], 'محذوف'); assert.equal(r[10], 'رد ما وصل'); assert.match(r[6], /^https:\/\/drive\.example\//);
+  assert.equal(gas.rows().filter(x => x[0] === id).length, 1);
+});
+
+test('parallel sends cannot pass the hourly limit, and duplicates do not count', async () => {
+  const s3 = (await j('/api/c/test-two/join', { method: 'POST', ck: false, body: { name: 'طالب السرعة' } })).body;
+  const send = cid => j('/api/c/test-two/questions', { method: 'POST', token: s3.token, ck: false, body: { body: 'سؤال ' + cid, images: [], cid } });
+  // the same send retried five times at once counts once
+  const dup = await Promise.all(Array.from({ length: 5 }, () => send('dupl-cid-0001')));
+  assert.ok(dup.every(r => r.status === 200));
+  assert.equal(new Set(dup.map(r => r.body.question.id)).size, 1);
+  const rs = await Promise.all(Array.from({ length: 16 }, (_, i) => send('para-cid-' + String(i).padStart(4, '0'))));
+  assert.equal(rs.filter(r => r.status === 200).length, 11);
+  assert.equal(rs.filter(r => r.status === 429).length, 5);
+});
+
+test('last good backup time survives a restart', async () => {
+  const before = (await j('/api/admin/backup')).body.lastOk;
+  assert.ok(before);
+  const c = new pg.Client({ connectionString: DB }); await c.connect();
+  const r = await c.query(`select v from ${SCHEMA}.app_state where k='sheet_last_ok'`); await c.end();
+  assert.ok(r.rows[0]?.v);
+  await new Promise(r => { srv.once('exit', r); srv.kill(); });
+  srv = spawn(process.execPath, ['server.js'], { env: { ...process.env, PORT: String(PORT), DATABASE_URL: DB, PGSCHEMA: SCHEMA, ADMIN_PASSWORD: 'admin-test-pass', SESSION_SECRET: 'x'.repeat(40), SHEETS_URL: `http://127.0.0.1:${PORT + 100}/exec`, SHEETS_SECRET: 'sheet-test-secret-0123456789' }, stdio: 'ignore' });
+  for (let i = 0; i < 50; i++) { try { const h = await fetch(B + '/healthz'); if ((await h.json()).db) break; } catch { } await wait(200); }
+  const after = (await j('/api/admin/backup')).body.lastOk;
+  assert.ok(after); assert.ok(Math.abs(new Date(after) - new Date(r.rows[0].v)) < 2000);
 });
