@@ -62,6 +62,7 @@ async function migrate() {
     create table if not exists sheet_outbox(
       id bigserial primary key, qid int not null, event text not null, tries int not null default 0,
       next_at timestamptz not null default now(), last_error text, created_at timestamptz not null default now());
+    alter table sheet_outbox add column if not exists payload jsonb;
   `);
 }
 
@@ -136,8 +137,8 @@ app.use('/api', (req, res, next) => pool || /^\/admin\/(login|logout|me)$/.test(
    Every question, reply, live mark and delete is copied to a Google Sheet (images to Google Drive)
    through an Apps Script web app, so nothing is lost if the database goes. Failures are retried. */
 let backupBusy = false;
-async function sheetRow(id) {
-  const r = await q(`select q.id, q.body, q.hidden, q.queued_at, q.live_at, q.live_url, q.reply, q.replied_at, q.created_at, s.name, c.name course, c.slug
+async function sheetRow(id, cl) {
+  const r = await (cl || pool).query(`select q.id, q.body, q.hidden, q.queued_at, q.live_at, q.live_url, q.reply, q.replied_at, q.created_at, s.name, c.name course, c.slug
     from questions q join students s on s.id=q.student_id join courses c on c.id=q.course_id where q.id=$1`, [id]);
   const x = r.rows[0]; if (!x) return null;
   return { id: x.id, at: x.created_at, course: x.course, slug: x.slug, student: x.name, body: x.body, queued: !!x.queued_at && !x.live_at && !x.reply,
@@ -145,7 +146,11 @@ async function sheetRow(id) {
 }
 // jobs live in the database (sheet_outbox), so a restart or a sleeping free instance loses nothing
 // called inside the same transaction as the change, so a change is never saved without its backup job
-async function backupTx(cl, event, id) { if (SHEETS_URL) await cl.query('insert into sheet_outbox(qid, event) values($1,$2)', [id, event]); }
+async function backupTx(cl, event, id, payload) { if (SHEETS_URL) await cl.query('insert into sheet_outbox(qid, event, payload) values($1,$2,$3)', [id, event, payload || null]); }
+async function sheetImages(id, cl) {
+  const im = await (cl || pool).query('select mime, data from images where question_id=$1 order by ord', [id]);
+  return im.rows.map((i, k) => ({ name: `q${id}-${k + 1}.${i.mime.split('/')[1]}`, mime: i.mime, data: i.data.toString('base64') }));
+}
 async function tx(fn) {
   const cl = await pool.connect();
   try { await cl.query('begin'); const out = await fn(cl); await cl.query('commit'); return out; }
@@ -156,16 +161,15 @@ async function pump() {
   if (!SHEETS_URL || !pool || backupBusy) return; backupBusy = true;
   try {
     for (;;) {
-      const r = await q('select id, qid, event, tries from sheet_outbox where next_at <= now() order by id limit 1');
+      const r = await q('select id, qid, event, tries, payload from sheet_outbox where next_at <= now() order by id limit 1');
       const job = r.rows[0]; if (!job) break;
       try {
-        const row = job.event === 'delete' ? { id: job.qid } : await sheetRow(job.qid);
+        // a delete carries its own snapshot, so a question removed before it ever reached the sheet still lands there (marked deleted)
+        const row = job.event === 'delete' ? (job.payload?.row || { id: job.qid }) : await sheetRow(job.qid);
         if (row) {
           const payload = { secret: SHEETS_SECRET, event: job.event, row };
-          if (job.event === 'question') { // images go with the question; the sheet keeps the first set of links
-            const im = await q('select mime, data from images where question_id=$1 order by ord', [job.qid]);
-            payload.images = im.rows.map((i, k) => ({ name: `q${job.qid}-${k + 1}.${i.mime.split('/')[1]}`, mime: i.mime, data: i.data.toString('base64') }));
-          }
+          if (job.event === 'question') payload.images = await sheetImages(job.qid); // the sheet keeps the first set of links
+          if (job.event === 'delete' && job.payload?.images) payload.images = job.payload.images;
           const res = await fetch(SHEETS_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), redirect: 'follow', signal: AbortSignal.timeout(60000) });
           const t = await res.text();
           if (!res.ok || !/"ok"\s*:\s*true/.test(t)) throw new Error('sheet said: ' + t.slice(0, 160));
@@ -268,7 +272,6 @@ app.post('/api/c/:slug/questions', wrap(async (req, res) => {
   }
   const used = k => (hits.get(k) || []).filter(t => Date.now() - t < 3_600_000).length;
   if (used('ask:' + s.id) >= 12 || used('askip:' + ipOf(req)) >= 200) fail(429, 'دزّيت أسئلة كثيرة بساعة وحدة. استنى شوية وجرّب.');
-  limit('ask:' + s.id, 1e9, 3_600_000); limit('askip:' + ipOf(req), 1e9, 3_600_000); // both counted only when the question goes through
   const cl = await pool.connect();
   try {
     await cl.query('begin');
@@ -281,6 +284,7 @@ app.post('/api/c/:slug/questions', wrap(async (req, res) => {
     }
     await backupTx(cl, 'question', qid);
     await cl.query('commit');
+    limit('ask:' + s.id, 1e9, 3_600_000); limit('askip:' + ipOf(req), 1e9, 3_600_000); // quotas count only questions that were saved
     res.json({ question: { id: qid, body, images: out, at: r.rows[0].created_at, live: null, reply: null, unread: false } });
     pump();
   } catch (e) {
@@ -359,10 +363,19 @@ app.patch('/api/admin/courses/:id', wrap(async (req, res) => {
   }
   if (!sets.length) fail(400, 'ماكو تغيير.');
   vals.push(id);
-  try { await q(`update courses set ${sets.join(', ')} where id=$${vals.length}`, vals); }
-  catch (e) { if (e.code === '23505') fail(409, 'اسم الرابط مستعمل لدورة ثانية.'); throw e; }
-  // a live link added after the stream goes to every question already answered on the live without one
-  if (b.live) await q('update questions set live_url=$1 where course_id=$2 and live_at is not null and live_url is null', [String(b.live).trim().slice(0, LIMITS.live), id]);
+  try {
+    await tx(async cl => {
+      const before = (await cl.query('select name, slug from courses where id=$1', [id])).rows[0] || fail(404, 'الدورة مو موجودة.');
+      await cl.query(`update courses set ${sets.join(', ')} where id=$${vals.length}`, vals);
+      // a live link added after the stream goes to every question already answered on the live without one
+      const touched = b.live ? (await cl.query('update questions set live_url=$1 where course_id=$2 and live_at is not null and live_url is null returning id', [String(b.live).trim().slice(0, LIMITS.live), id])).rows.map(x => x.id) : [];
+      const after = (await cl.query('select name, slug from courses where id=$1', [id])).rows[0];
+      const all = after.name !== before.name || after.slug !== before.slug; // course name / link are columns in the sheet too
+      const ids = all ? (await cl.query('select id from questions where course_id=$1', [id])).rows.map(x => x.id) : touched;
+      if (SHEETS_URL && ids.length) await cl.query(`insert into sheet_outbox(qid, event) select unnest($1::int[]), 'update'`, [ids]);
+    });
+  } catch (e) { if (e.code === '23505') fail(409, 'اسم الرابط مستعمل لدورة ثانية.'); throw e; }
+  pump();
   const c = await q(`${COURSE_SQL} where c.id=$1`, [id]);
   res.json({ course: courseRow(c.rows[0] || fail(404, 'الدورة مو موجودة.')) });
 }));
@@ -438,9 +451,14 @@ app.patch('/api/admin/questions/:id', wrap(async (req, res) => {
 // «إهمال»: the admin confirms, then the question and its images are deleted for good
 app.delete('/api/admin/questions/:id', wrap(async (req, res) => {
   await tx(async cl => {
-    const r = await cl.query('delete from questions where id=$1 returning id', [+req.params.id]);
+    const id = +req.params.id;
+    const row = SHEETS_URL ? await sheetRow(id, cl) : null;
+    // images are kept in the job only if the question never reached the sheet yet
+    const unsent = SHEETS_URL && (await cl.query(`select 1 from sheet_outbox where qid=$1 and event='question'`, [id])).rows[0];
+    const images = unsent ? await sheetImages(id, cl) : undefined;
+    const r = await cl.query('delete from questions where id=$1 returning id', [id]);
     if (!r.rows[0]) fail(404, 'السؤال مو موجود.');
-    await backupTx(cl, 'delete', r.rows[0].id); // the sheet row stays, marked «محذوف»
+    await backupTx(cl, 'delete', id, row ? { row, images } : null); // the sheet row stays, marked «محذوف»
   });
   res.json({ ok: true });
   pump();

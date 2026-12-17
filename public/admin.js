@@ -110,7 +110,7 @@
       el('small', { text: !bk.on ? 'Google Sheet مو مربوط بعد.' : 'كل سؤال ورد ينحفظ على Google Sheet، والصور على Google Drive.' + (when ? ` آخر حفظ: ${when}.` : '') }),
       bk.on && bk.pending ? el('small', { class: 'bk-wait', text: `${bk.pending} تحديث ينتظر يوصل للشيت.` }) : null,
       bk.on && !ok && bk.error ? el('small', { class: 'bk-err', text: 'السبب: ' + bk.error }) : null,
-      bk.on ? el('div', { class: 'row' }, btn, bk.pending ? retry : null) : null);
+      bk.on ? el('div', { class: 'row' }, btn, bk.pending || !ok ? retry : null) : null);
   }
 
   /* ---------- sheets ---------- */

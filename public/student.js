@@ -87,6 +87,12 @@
       const c0 = await api(''); course = c0.course;
       CK = 'c' + course.id; KEY = 'ask:' + CK; me = load();
       if (!me) { try { const old = JSON.parse(localStorage.getItem(LEGACY)); if (old?.token) { save(old); localStorage.removeItem(LEGACY); } } catch { } }
+      try { // drafts saved under the old link move to the course id too
+        const od = localStorage.getItem('askdraft:' + slug);
+        if (od && !localStorage.getItem('askdraft:' + CK)) { localStorage.setItem('askdraft:' + CK, od); localStorage.removeItem('askdraft:' + slug); }
+      } catch { }
+      const oldImgs = await idb('get', undefined, slug);
+      if (oldImgs && !(await idb('get'))) { await idb('put', oldImgs); await idb('delete', undefined, slug); }
       initDraft();
       if (me?.token) { const j = await api('/me'); course = j.course; me.name = j.name; questions = j.questions; enterApp(); return; }
       intro();
@@ -186,7 +192,7 @@
   function saveDraft() { clearTimeout(dT); dT = setTimeout(() => { draft.text = qInp.value; try { draft.text.trim() || picks.length ? localStorage.setItem(DKEY(), JSON.stringify(draft)) : localStorage.removeItem(DKEY()); } catch { } }, 400); }
   function clearDraft() { draft = { cid: newCid() }; try { localStorage.removeItem(DKEY()); } catch { } idb('delete'); }
   // draft images live in IndexedDB so a reloaded tab keeps them (and the same send id)
-  function idb(op, val) {
+  function idb(op, val, key = CK) {
     return new Promise(ok => {
       try {
         const r = indexedDB.open('ask-drafts', 1);
@@ -194,7 +200,7 @@
         r.onerror = () => ok(null);
         r.onsuccess = () => {
           const t = r.result.transaction('d', op === 'get' ? 'readonly' : 'readwrite').objectStore('d');
-          const q = op === 'get' ? t.get(CK) : op === 'put' ? t.put(val, CK) : t.delete(CK);
+          const q = op === 'get' ? t.get(key) : op === 'put' ? t.put(val, key) : t.delete(key);
           q.onsuccess = () => ok(q.result ?? null); q.onerror = () => ok(null);
         };
       } catch { ok(null); }

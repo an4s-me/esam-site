@@ -10,7 +10,7 @@ const DB = process.env.TEST_DATABASE_URL;
 const SCHEMA = 'test_' + Math.random().toString(36).slice(2, 8);
 const PORT = 3950 + Math.floor(Math.random() * 40);
 const B = `http://127.0.0.1:${PORT}`;
-let srv, sheet, sheetRows = [], cookie = '';
+let srv, sheet, sheetRows = [], cookie = '', sheetDown = false;
 
 const j = async (path, { method = 'GET', body, token, ck = true } = {}) => {
   const h = { 'Content-Type': 'application/json' };
@@ -25,7 +25,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
 before(async () => {
   if (!DB) throw new Error('set TEST_DATABASE_URL');
-  sheet = http.createServer((req, res) => { let b = ''; req.on('data', c => b += c); req.on('end', () => { const p = JSON.parse(b); if (p.event !== 'ping') sheetRows.push(p); res.end(p.secret === 'sheet-test' ? '{"ok":true}' : '{"ok":false,"error":"bad secret"}'); }); }).listen(PORT + 100);
+  sheet = http.createServer((req, res) => { let b = ''; req.on('data', c => b += c); req.on('end', () => { const p = JSON.parse(b); if (sheetDown) { res.statusCode = 500; return res.end('down'); } if (p.event !== 'ping') sheetRows.push(p); res.end(p.secret === 'sheet-test' ? '{"ok":true}' : '{"ok":false,"error":"bad secret"}'); }); }).listen(PORT + 100);
   srv = spawn(process.execPath, ['server.js'], { env: { ...process.env, PORT: String(PORT), DATABASE_URL: DB, PGSCHEMA: SCHEMA, ADMIN_PASSWORD: 'admin-test-pass', SESSION_SECRET: 'x'.repeat(40), SHEETS_URL: `http://127.0.0.1:${PORT + 100}/exec`, SHEETS_SECRET: 'sheet-test' }, stdio: 'ignore' });
   for (let i = 0; i < 50; i++) { try { const r = await fetch(B + '/healthz'); if ((await r.json()).db) return; } catch { } await wait(200); }
   throw new Error('server did not start');
@@ -91,4 +91,27 @@ test('delete, and every change reached the sheet in order', async () => {
   assert.equal(ev[0], 'question'); assert.equal(ev.at(-1), 'delete');
   assert.equal(sheetRows.find(r => r.event === 'question').images.length, 1);
   const st = (await j('/api/admin/backup')).body; assert.equal(st.pending, 0); assert.equal(st.verified, true);
+});
+
+test('a question deleted while the sheet is down still reaches the sheet, marked deleted, with its image', async () => {
+  sheetDown = true;
+  const a = await j('/api/c/test-two/questions', { method: 'POST', token: stu.token, ck: false, body: { body: 'سؤال ينحذف بسرعة', images: [{ data: PNG, w: 1, h: 1 }] } });
+  const id = a.body.question.id;
+  await wait(400);
+  assert.equal((await j('/api/admin/questions/' + id, { method: 'DELETE' })).status, 200);
+  sheetDown = false;
+  await j('/api/admin/backup/retry', { method: 'POST', body: {} });
+  for (let i = 0; i < 40 && !sheetRows.some(r => r.event === 'delete' && r.row.id === id); i++) await wait(250);
+  const del = sheetRows.find(r => r.event === 'delete' && r.row.id === id);
+  assert.ok(del, 'delete reached the sheet');
+  assert.equal(del.row.body, 'سؤال ينحذف بسرعة');
+  assert.equal(del.images.length, 1);
+});
+test('renaming a course or adding a stream link updates its sheet rows', async () => {
+  const s2 = (await j('/api/c/test-two/questions', { method: 'POST', token: stu.token, ck: false, body: { body: 'سؤال للاسم', images: [] } })).body.question.id;
+  for (let i = 0; i < 20 && !sheetRows.some(r => r.row.id === s2); i++) await wait(200);
+  const n0 = sheetRows.length;
+  await j('/api/admin/courses/' + course.id, { method: 'PATCH', body: { name: 'دورة التجربة الجديدة' } });
+  for (let i = 0; i < 20 && !sheetRows.slice(n0).some(r => r.row.id === s2); i++) await wait(200);
+  assert.equal(sheetRows.slice(n0).find(r => r.row.id === s2).row.course, 'دورة التجربة الجديدة');
 });

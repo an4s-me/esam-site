@@ -17,24 +17,25 @@ function doPost(e) {
   try { p = JSON.parse(e.postData.contents); } catch (err) { return out({ ok: false, error: 'bad json' }); }
   const secret = PropertiesService.getScriptProperties().getProperty('SECRET');
   if (!secret || p.secret !== secret) return out({ ok: false, error: 'bad secret' }); // checked before taking the lock
-  if (p.event === 'ping') return out({ ok: true });
+  if (p.event === 'ping') { // prove the sheet and the Drive folder are both reachable with this deployment's rights
+    try { sheet().getLastRow(); folder(); return out({ ok: true }); } catch (err) { return out({ ok: false, error: 'access: ' + err }); }
+  }
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
     const sh = sheet();
     const r = p.row || {};
     let n = findRow(sh, r.id);
-    if (p.event === 'delete') {
-      if (n) sh.getRange(n, 13, 1, 2).setValues([['محذوف', new Date()]]);
-      return out({ ok: true });
-    }
+    if (p.event === 'delete' && n) { sh.getRange(n, 13, 1, 2).setValues([['محذوف', new Date()]]); return out({ ok: true }); }
+    if (p.event === 'delete' && !r.course) return out({ ok: true }); // nothing known about it
+    // a delete for a question the sheet never saw carries a snapshot: write it, then mark it deleted
     if (!n) { sh.appendRow([r.id]); n = sh.getLastRow(); }
     let links = sh.getRange(n, 7).getValue();
     if (!links && p.images && p.images.length) links = saveImages(p.images).join('\n');
     sh.getRange(n, 1, 1, HEAD.length).setValues([[
       r.id, date(r.at), txt(r.course), txt(r.slug ? '/c/' + r.slug : ''), txt(r.student), txt(r.body), links || '',
       r.queued ? 'نعم' : '', r.live ? date(r.live) : '', txt(r.liveUrl), txt(r.reply), date(r.repliedAt),
-      r.hidden ? 'مخفي' : 'موجود', new Date(),
+      p.event === 'delete' ? 'محذوف' : r.hidden ? 'مخفي' : 'موجود', new Date(),
     ]]);
     return out({ ok: true });
   } catch (err) {
@@ -63,13 +64,13 @@ function findRow(sh, id) {
   return hit ? hit.getRow() : 0;
 }
 
-function saveImages(images) {
+function folder() {
   const it = DriveApp.getFoldersByName(FOLDER_NAME);
-  const folder = it.hasNext() ? it.next() : DriveApp.createFolder(FOLDER_NAME);
-  return images.map(im => {
-    const blob = Utilities.newBlob(Utilities.base64Decode(im.data), im.mime, im.name);
-    return folder.createFile(blob).getUrl();
-  });
+  return it.hasNext() ? it.next() : DriveApp.createFolder(FOLDER_NAME);
+}
+function saveImages(images) {
+  const f = folder();
+  return images.map(im => f.createFile(Utilities.newBlob(Utilities.base64Decode(im.data), im.mime, im.name)).getUrl());
 }
 
 function date(v) { return v ? new Date(v) : ''; }
