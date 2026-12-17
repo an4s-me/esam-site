@@ -164,11 +164,15 @@
   $('#goAsk').addEventListener('click', () => setTab('ask'));
 
   // a reply counts as read only after its card has been on screen for a moment
-  const seenQ = new Set(); let seenT;
+  const seenQ = new Set(), seenTimers = new Map(); let seenT;
   const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => {
-    es.forEach(e => { if (e.isIntersecting && e.intersectionRatio > .5) { seenQ.add(+e.target.dataset.id); io.unobserve(e.target); } });
-    clearTimeout(seenT); if (seenQ.size) seenT = setTimeout(flushSeen, 1800);
-  }, { threshold: [.5] }) : null;
+    es.forEach(e => {
+      const id = +e.target.dataset.id;
+      if (e.isIntersecting && e.intersectionRatio >= .5) {
+        if (!seenTimers.has(id)) seenTimers.set(id, setTimeout(() => { seenTimers.delete(id); seenQ.add(id); io.unobserve(e.target); clearTimeout(seenT); seenT = setTimeout(flushSeen, 300); }, 1500));
+      } else { clearTimeout(seenTimers.get(id)); seenTimers.delete(id); }
+    });
+  }, { threshold: [0, .5] }) : null;
   async function flushSeen() {
     if (tab !== 'box' || document.hidden) return;
     const ids = [...seenQ]; seenQ.clear(); if (!ids.length) return;
@@ -202,10 +206,31 @@
   let draft = (() => { try { return JSON.parse(localStorage.getItem(DKEY)) || {}; } catch { return {}; } })();
   if (!draft.cid) draft.cid = newCid();
   let dT;
-  function saveDraft() { clearTimeout(dT); dT = setTimeout(() => { draft.text = qInp.value; try { draft.text.trim() ? localStorage.setItem(DKEY, JSON.stringify(draft)) : localStorage.removeItem(DKEY); } catch { } }, 400); }
-  function clearDraft() { draft = { cid: newCid() }; try { localStorage.removeItem(DKEY); } catch { } }
+  function saveDraft() { clearTimeout(dT); dT = setTimeout(() => { draft.text = qInp.value; try { draft.text.trim() || picks.length ? localStorage.setItem(DKEY, JSON.stringify(draft)) : localStorage.removeItem(DKEY); } catch { } }, 400); }
+  function clearDraft() { draft = { cid: newCid() }; try { localStorage.removeItem(DKEY); } catch { } idb('delete'); }
+  // draft images live in IndexedDB so a reloaded tab keeps them (and the same send id)
+  function idb(op, val) {
+    return new Promise(ok => {
+      try {
+        const r = indexedDB.open('ask-drafts', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('d');
+        r.onerror = () => ok(null);
+        r.onsuccess = () => {
+          const t = r.result.transaction('d', op === 'get' ? 'readonly' : 'readwrite').objectStore('d');
+          const q = op === 'get' ? t.get(slug) : op === 'put' ? t.put(val, slug) : t.delete(slug);
+          q.onsuccess = () => ok(q.result ?? null); q.onerror = () => ok(null);
+        };
+      } catch { ok(null); }
+    });
+  }
+  function saveImgs() { const ready = picks.filter(p => !p.busy && p.data); ready.length ? idb('put', ready.map(({ data, mime, w, h }) => ({ data, mime, w, h }))) : idb('delete'); saveDraft(); }
+  idb('get').then(list => {
+    if (!Array.isArray(list) || !list.length || picks.length) return;
+    picks = list.map(p => ({ ...p, url: URL.createObjectURL(new Blob([Uint8Array.from(atob(p.data), c => c.charCodeAt(0))], { type: p.mime })) }));
+    renderPicks(); charge();
+  });
   if (draft.text) qInp.value = draft.text;
-  addEventListener('beforeunload', e => { if (!sending && (qInp.value.trim() || picks.length) && !$('#vApp').hidden) { e.preventDefault(); e.returnValue = ''; } });
+  addEventListener('beforeunload', e => { if ((qInp.value.trim() || picks.length) && !$('#vApp').hidden) { e.preventDefault(); e.returnValue = ''; } });
   function charge() {
     const n = qInp.value.trim().length;
     $('#count').textContent = n > 1700 ? `${n} / 2000` : '';
@@ -242,11 +267,12 @@
       catch (x) { picks.splice(picks.indexOf(item), 1); err.textContent = x.message || 'ما گدرت أضيف الصورة.'; }
       renderPicks(); charge();
     }
+    saveImgs();
   }
   function renderPicks() {
     $('#picks').replaceChildren(...picks.map((p, i) => el('div', { class: 'thumb pick' + (p.busy ? ' busy' : '') },
       p.url ? el('img', { src: p.url, alt: `الصورة ${i + 1}` }) : el('span', { class: 'spin', style: 'margin:30px auto' }),
-      el('button', { class: 'rm', type: 'button', 'aria-label': `شيل الصورة ${i + 1}`, onclick: () => { picks.splice(i, 1); renderPicks(); charge(); } }, svg(I.x)))));
+      el('button', { class: 'rm', type: 'button', 'aria-label': `شيل الصورة ${i + 1}`, onclick: () => { picks.splice(i, 1); renderPicks(); charge(); saveImgs(); } }, svg(I.x)))));
     $('#attachLbl').hidden = picks.length >= 4;
   }
   $('#fileInp').addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });

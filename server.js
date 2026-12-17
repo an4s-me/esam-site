@@ -123,7 +123,10 @@ app.use((req, res, next) => {
   res.status(403).json({ error: 'طلب مرفوض.' });
 });
 app.use('/api', express.json({ limit: '9mb' }));
-app.get('/healthz', (req, res) => res.json({ ok: true, db: !!pool }));
+app.get('/healthz', wrap(async (req, res) => {
+  if (!pool) return res.json({ ok: true, db: false });
+  try { await pool.query('select 1'); res.json({ ok: true, db: true }); } catch { res.status(503).json({ ok: false, db: false }); }
+}));
 app.use('/api', (req, res, next) => pool || /^\/admin\/(login|logout|me)$/.test(req.path) ? next() : res.status(503).json({ error: 'قاعدة البيانات بعدها مو مربوطة. ضيف DATABASE_URL بإعدادات الخدمة على ريندر.' }));
 
 /* ---------- student API ---------- */
@@ -163,7 +166,7 @@ app.post('/api/c/:slug/join', wrap(async (req, res) => {
 app.post('/api/c/:slug/login', wrap(async (req, res) => {
   const c = await courseBySlug(req.params.slug), code = normCode(req.body?.code);
   const blocked = k => (hits.get(k) || []).filter(t => Date.now() - t < 600_000).length;
-  if (blocked('loginbad:' + ipOf(req)) >= 25 || blocked('loginbadc:' + c.id) >= 200) fail(429, 'محاولات غلط كثيرة. جرّب بعد 10 دقايق.');
+  if (blocked('loginbad:' + ipOf(req)) >= 25 || blocked('loginbadc:' + c.id) >= 400) fail(429, 'محاولات غلط كثيرة. جرّب بعد 10 دقايق.');
   if (code.length !== 6) fail(400, 'رمز الدخول 6 حروف وأرقام.');
   const r = await q('select id, name from students where course_id=$1 and code_hash=$2', [c.id, codeHash(c.id, code)]);
   if (!r.rows[0]) { limit('loginbad:' + ipOf(req), 1e9, 600_000); limit('loginbadc:' + c.id, 1e9, 600_000); console.warn('bad code', c.slug, ipOf(req)); }
@@ -174,16 +177,16 @@ app.post('/api/c/:slug/login', wrap(async (req, res) => {
 async function questionsOf(where, params, admin, order, page = 0) {
   const r = await q(`select q.id, q.course_id, c.name course_name, q.body, q.hidden, q.queued_at, q.live_at, q.live_url, q.reply, q.replied_at, q.reply_seen_at, q.created_at, s.name,
       coalesce((select json_agg(json_build_object('id', i.id, 'w', i.w, 'h', i.h) order by i.ord) from images i where i.question_id=q.id), '[]') as images
-    from questions q join students s on s.id=q.student_id join courses c on c.id=q.course_id where ${where} order by ${order || 'q.created_at desc'}, q.id limit ${PAGE + 1} offset ${Math.max(0, page | 0) * PAGE}`, params);
+    from questions q join students s on s.id=q.student_id join courses c on c.id=q.course_id where ${where} order by ${order || 'q.created_at desc'}, q.id ${page === null ? 'limit 2000' : `limit ${PAGE + 1} offset ${Math.max(0, page | 0) * PAGE}`}`, params);
   return r.rows.map(x => ({
     id: x.id, body: x.body, images: x.images, at: x.created_at, live: x.live_at, liveUrl: x.live_at && x.live_url && isHttps(x.live_url) ? x.live_url : null, queued: !!x.queued_at && !x.live_at && !x.reply, reply: x.reply, repliedAt: x.replied_at,
-    ...(admin ? { name: x.name, hidden: x.hidden, seen: !!x.reply_seen_at, course: x.course_id, courseName: x.course_name, queuedAt: x.queued_at } : { unread: !!x.reply && !x.reply_seen_at }),
+    ...(admin ? { name: x.name, hidden: x.hidden, seen: !!x.reply_seen_at, course: x.course_id, courseName: x.course_name, queuedAt: x.queued_at, rawLiveUrl: x.live_url } : { unread: !!x.reply && !x.reply_seen_at }),
   }));
 }
 
 app.get('/api/c/:slug/me', wrap(async (req, res) => {
   const c = await courseBySlug(req.params.slug), s = await student(req, c);
-  const list = await questionsOf('q.student_id=$1 and not q.hidden', [s.id], false);
+  const list = await questionsOf('q.student_id=$1 and not q.hidden', [s.id], false, null, null);
   res.json({ course: pubCourse(c), name: s.name, questions: list });
 }));
 
@@ -315,6 +318,13 @@ app.patch('/api/admin/courses/:id', wrap(async (req, res) => {
   res.json({ course: courseRow(c.rows[0] || fail(404, 'الدورة مو موجودة.')) });
 }));
 
+const NORM = x => `translate(lower(${x}), 'أإآةىـ', 'اااهي')`;
+function searchSql(req, params) {
+  const t = String(req.query.q || '').trim().slice(0, 80).toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+  if (!t) return '';
+  params.push('%' + t.replace(/[\\%_]/g, m => '\\' + m) + '%');
+  return ` and (${NORM('s.name')} like $${params.length} or ${NORM('q.body')} like $${params.length})`;
+}
 const sendPage = (res, list) => res.json({ questions: list.slice(0, PAGE), more: list.length > PAGE });
 const FILTERS = {
   fresh: 'not q.hidden and q.live_at is null and q.reply is null and q.queued_at is null',
@@ -325,15 +335,18 @@ const FILTERS = {
 };
 app.get('/api/admin/courses/:id/questions', wrap(async (req, res) => {
   const f = FILTERS[req.query.filter] || FILTERS.all;
-  sendPage(res, await questionsOf(`q.course_id=$1 and ${f}`, [+req.params.id], true, req.query.filter === 'queue' ? 'q.queued_at asc' : null, +req.query.page || 0));
+  const params = [+req.params.id], sq = searchSql(req, params);
+  sendPage(res, await questionsOf(`q.course_id=$1 and ${f}${sq}`, params, true, req.query.filter === 'queue' ? 'q.queued_at asc' : null, +req.query.page || 0));
 }));
 // unread: every question with no reply, not answered on the live and not in the live list, across courses
 app.get('/api/admin/unread', wrap(async (req, res) => {
-  sendPage(res, await questionsOf(`not c.archived and ${FILTERS.fresh}`, [], true, 'c.created_at desc, q.created_at asc', +req.query.page || 0));
+  const params = [], sq = searchSql(req, params);
+  sendPage(res, await questionsOf(`not c.archived and ${FILTERS.fresh}${sq}`, params, true, 'c.created_at desc, q.created_at asc', +req.query.page || 0));
 }));
 // the live list: every question marked «نجاوبها بالبث», grouped by course, in the order they were marked
 app.get('/api/admin/live-queue', wrap(async (req, res) => {
-  sendPage(res, await questionsOf(`not c.archived and ${FILTERS.queue}`, [], true, 'c.created_at desc, q.queued_at asc', +req.query.page || 0));
+  const params = [], sq = searchSql(req, params);
+  sendPage(res, await questionsOf(`not c.archived and ${FILTERS.queue}${sq}`, params, true, 'c.created_at desc, q.queued_at asc', +req.query.page || 0));
 }));
 
 app.patch('/api/admin/questions/:id', wrap(async (req, res) => {
@@ -341,6 +354,12 @@ app.patch('/api/admin/questions/:id', wrap(async (req, res) => {
   const add = (sql, v) => { if (v !== undefined) { vals.push(v); sets.push(sql.replace('?', `$${vals.length}`)); } else sets.push(sql); };
   if (b.live !== undefined) add(b.live ? 'live_at=coalesce(live_at, now()), live_url=coalesce(live_url, (select live_url from courses where id=questions.course_id))' : 'live_at=null, live_url=null');
   if (b.queued !== undefined) add(b.queued ? 'queued_at=coalesce(queued_at, now())' : 'queued_at=null');
+  if (b.restore && typeof b.restore === 'object') { // undo: put back the exact earlier timestamps and stream link
+    const ts = v => v == null ? null : (isNaN(Date.parse(v)) ? fail(400, 'وقت غير صالح.') : new Date(v).toISOString());
+    const r = b.restore, u = r.liveUrl == null ? null : String(r.liveUrl).slice(0, LIMITS.live);
+    if (u && !isHttps(u)) fail(400, 'رابط غير صالح.');
+    add('queued_at=?', ts(r.queuedAt)); add('live_at=?', ts(r.liveAt)); add('live_url=?', u);
+  }
   if (b.hidden !== undefined) add('hidden=?', !!b.hidden);
   if (b.reply !== undefined) {
     const t = cleanText(b.reply, LIMITS.reply);
