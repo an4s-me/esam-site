@@ -3,9 +3,9 @@
  * كل سؤال ينكتب بسطر، وصوره تنحفظ بمجلد على Google Drive.
  * التحديثات (الرد، البث، الحذف) تعدّل نفس السطر حسب رقم السؤال.
  *
- * 1) Project Settings ← Script properties: ضيف SECRET بنفس قيمة SHEETS_SECRET على ريندر.
- * 2) Deploy ← New deployment ← Web app: Execute as = Me، Who has access = Anyone.
- * 3) انسخ رابط الـ Web app وحطه بريندر باسم SHEETS_URL.
+ * 1) Deploy ← New deployment ← Web app: Execute as = Me، Who has access = Anyone.
+ * 2) انسخ رابط الـ Web app وحطه بريندر باسم SHEETS_URL.
+ * 3) أول اتصال من الموقع يثبّت السر المشترك (SHEETS_SECRET) بخصائص السكربت تلقائياً.
  */
 const SHEET_NAME = 'الأسئلة';
 const FOLDER_NAME = 'اسأل الظاهرة - صور الأسئلة';
@@ -15,7 +15,10 @@ const HEAD = ['رقم السؤال', 'وقت السؤال', 'الدورة', 'ر�
 function doPost(e) {
   let p;
   try { p = JSON.parse(e.postData.contents); } catch (err) { return out({ ok: false, error: 'bad json' }); }
-  const secret = PropertiesService.getScriptProperties().getProperty('SECRET');
+  const props = PropertiesService.getScriptProperties();
+  let secret = props.getProperty('SECRET');
+  // first ping from the site sets the shared secret (nobody has to type it); after that it never changes from outside
+  if (!secret && p.event === 'ping' && typeof p.secret === 'string' && p.secret.length >= 20) { props.setProperty('SECRET', p.secret); secret = p.secret; }
   if (!secret || p.secret !== secret) return out({ ok: false, error: 'bad secret' }); // checked before taking the lock
   if (p.event === 'ping') { // prove the sheet and the Drive folder are both reachable with this deployment's rights
     try { sheet().getLastRow(); folder(); return out({ ok: true }); } catch (err) { return out({ ok: false, error: 'access: ' + err }); }

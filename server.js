@@ -160,6 +160,7 @@ const SHEET = { lastOk: null, lastError: null, verified: null, checkedAt: 0 };
 async function pump() {
   if (!SHEETS_URL || !pool || backupBusy) return; backupBusy = true;
   try {
+    if (SHEET.verified !== true && Date.now() - SHEET.checkedAt > 30_000) await sheetPing();
     for (;;) {
       const r = await q('select id, qid, event, tries, payload from sheet_outbox where next_at <= now() order by id limit 1');
       const job = r.rows[0]; if (!job) break;
@@ -185,6 +186,16 @@ async function pump() {
       }
     }
   } catch (e) { console.warn('pump', e.message); } finally { backupBusy = false; }
+}
+// is the web app reachable, can it open the sheet and the Drive folder, and does it accept our secret? (the first ping sets it)
+async function sheetPing() {
+  SHEET.checkedAt = Date.now();
+  try {
+    const r = await fetch(SHEETS_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ secret: SHEETS_SECRET, event: 'ping' }), redirect: 'follow', signal: AbortSignal.timeout(20000) });
+    const t = await r.text(); SHEET.verified = r.ok && /"ok"\s*:\s*true/.test(t);
+    if (!SHEET.verified) SHEET.lastError = /bad secret/.test(t) ? 'السر المشترك ما يطابق اللي بالـ Apps Script' : /access/.test(t) ? 'الـ Apps Script ما عنده صلاحية على الشيت أو Drive' : 'الـ Apps Script ما رد بشكل صحيح';
+  } catch (e) { SHEET.verified = false; SHEET.lastError = 'ما گدرنا نوصل للـ Apps Script'; }
+  return SHEET.verified;
 }
 setInterval(pump, 60_000).unref();
 
@@ -465,14 +476,7 @@ app.delete('/api/admin/questions/:id', wrap(async (req, res) => {
 }));
 
 app.get('/api/admin/backup', wrap(async (req, res) => {
-  if (SHEETS_URL && Date.now() - SHEET.checkedAt > 300_000) { // is the web app reachable and does it accept our secret?
-    SHEET.checkedAt = Date.now();
-    try {
-      const r = await fetch(SHEETS_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ secret: SHEETS_SECRET, event: 'ping' }), redirect: 'follow', signal: AbortSignal.timeout(20000) });
-      const t = await r.text(); SHEET.verified = r.ok && /"ok"\s*:\s*true/.test(t);
-      if (!SHEET.verified) SHEET.lastError = /bad secret/.test(t) ? 'SHEETS_SECRET ما يطابق SECRET بالـ Apps Script' : 'الـ Apps Script ما رد بشكل صحيح';
-    } catch (e) { SHEET.verified = false; SHEET.lastError = 'ما گدرنا نوصل للـ Apps Script'; }
-  }
+  if (SHEETS_URL && Date.now() - SHEET.checkedAt > 300_000) await sheetPing();
   const r = await q('select count(*)::int n, count(*) filter (where tries >= 3)::int bad, (array_agg(last_error order by id desc) filter (where last_error is not null))[1] err from sheet_outbox');
   res.json({ on: !!SHEETS_URL, verified: SHEET.verified, pending: r.rows[0].n, failing: r.rows[0].bad, lastOk: SHEET.lastOk, error: SHEET.lastError || r.rows[0].err || null });
 }));
