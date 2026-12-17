@@ -27,6 +27,19 @@
     left: '<path d="M15 6l-6 6 6 6"/>', right: '<path d="M9 6l6 6-6 6"/>', bad: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/>',
   };
 
+  function upload(path, body, onProgress) {
+    return new Promise((ok, no) => {
+      const x = new XMLHttpRequest();
+      x.open('POST', '/api/c/' + encodeURIComponent(slug) + path);
+      x.setRequestHeader('Content-Type', 'application/json');
+      if (me?.token) x.setRequestHeader('Authorization', 'Bearer ' + me.token);
+      x.timeout = 120000;
+      x.upload.onprogress = e => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
+      x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch { } x.status < 300 ? ok(j) : no(Object.assign(new Error(j.error || 'صار خلل. جرّب مرة ثانية.'), { status: x.status })); };
+      x.onerror = x.ontimeout = () => no(Object.assign(new Error('النت ضعيف وانقطع الإرسال. سؤالك محفوظ هنا، اضغط «دزّ السؤال» مرة ثانية.'), { status: 0 }));
+      x.send(JSON.stringify(body));
+    });
+  }
   async function api(path, opts = {}) {
     const headers = { 'Content-Type': 'application/json' };
     if (me?.token) headers.Authorization = 'Bearer ' + me.token;
@@ -150,13 +163,20 @@
   $('.seg').addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { const t = tab === 'ask' ? 'box' : 'ask'; setTab(t); $(t === 'ask' ? '#tabAsk' : '#tabBox').focus(); } });
   $('#goAsk').addEventListener('click', () => setTab('ask'));
 
-  let seenT;
+  // a reply counts as read only after its card has been on screen for a moment
+  const seenQ = new Set(); let seenT;
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => {
+    es.forEach(e => { if (e.isIntersecting && e.intersectionRatio > .5) { seenQ.add(+e.target.dataset.id); io.unobserve(e.target); } });
+    clearTimeout(seenT); if (seenQ.size) seenT = setTimeout(flushSeen, 1800);
+  }, { threshold: [.5] }) : null;
+  async function flushSeen() {
+    if (tab !== 'box' || document.hidden) return;
+    const ids = [...seenQ]; seenQ.clear(); if (!ids.length) return;
+    try { await api('/seen', { body: { ids } }); questions.forEach(x => { if (ids.includes(x.id)) x.unread = false; }); updateBadges(); } catch { ids.forEach(i => seenQ.add(i)); }
+  }
   function markSeen() {
-    clearTimeout(seenT);
-    if (!questions.some(x => x.unread)) return;
-    seenT = setTimeout(async () => {
-      try { await api('/seen', { body: {} }); questions.forEach(x => { x.wasUnread = x.unread; x.unread = false; }); updateBadges(); } catch { }
-    }, 2500);
+    document.querySelectorAll('.msg.unread').forEach(m => { if (io) io.observe(m); else seenQ.add(+m.dataset.id); });
+    if (!io) { clearTimeout(seenT); seenT = setTimeout(flushSeen, 1800); }
   }
 
   /* ---------- code sheet ---------- */
@@ -166,34 +186,47 @@
   }
   function closeSheet() { $('#codeSheet').hidden = true; if (matchMedia('(hover:hover)').matches) $('#qInp').focus({ preventScroll: true }); }
   $('#codeOk').addEventListener('click', closeSheet);
+  $('#logoutBtn').addEventListener('click', async () => {
+    if (!confirm('تطلع من هذا الجهاز؟ تگدر ترجع بنفس رمز الدخول.')) return;
+    try { await api('/logout', { body: {} }); } catch { }
+    save(null); clearDraft(); location.reload();
+  });
   $('#codeSheet').addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); if (e.key === 'Tab') { const f = [$('#copyCode'), $('#codeOk')]; if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[1].focus(); } else if (!e.shiftKey && document.activeElement === f[1]) { e.preventDefault(); f[0].focus(); } } });
   async function copy(t) { try { await navigator.clipboard.writeText(t); toast('انسخ الرمز ' + t); } catch { toast('ما گدرت أنسخ. اكتب الرمز بمكان: ' + t, true); } }
   $('#copyCode').addEventListener('click', () => copy(me.code));
   $('#codeChip').addEventListener('click', () => openCodeSheet());
 
   /* ---------- composer ---------- */
-  const qInp = $('#qInp');
+  const qInp = $('#qInp'), DKEY = 'askdraft:' + slug;
+  const newCid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2)).replace(/[^A-Za-z0-9_-]/g, '');
+  let draft = (() => { try { return JSON.parse(localStorage.getItem(DKEY)) || {}; } catch { return {}; } })();
+  if (!draft.cid) draft.cid = newCid();
+  let dT;
+  function saveDraft() { clearTimeout(dT); dT = setTimeout(() => { draft.text = qInp.value; try { draft.text.trim() ? localStorage.setItem(DKEY, JSON.stringify(draft)) : localStorage.removeItem(DKEY); } catch { } }, 400); }
+  function clearDraft() { draft = { cid: newCid() }; try { localStorage.removeItem(DKEY); } catch { } }
+  if (draft.text) qInp.value = draft.text;
+  addEventListener('beforeunload', e => { if (!sending && (qInp.value.trim() || picks.length) && !$('#vApp').hidden) { e.preventDefault(); e.returnValue = ''; } });
   function charge() {
     const n = qInp.value.trim().length;
     $('#count').textContent = n > 1700 ? `${n} / 2000` : '';
     $('#hdrBulb').style.setProperty('--glow', Math.min(1, .15 + n / 260 + picks.length * .12).toFixed(2));
     qInp.style.height = 'auto'; qInp.style.height = Math.min(qInp.scrollHeight + 2, innerHeight * .5) + 'px';
   }
-  qInp.addEventListener('input', charge);
+  qInp.addEventListener('input', () => { charge(); saveDraft(); });
 
   async function compress(file) {
     if (!/^image\//.test(file.type) && !/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name)) throw new Error('هذا الملف مو صورة.');
     let src;
     try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
     catch { src = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('ما گدرت أفتح هذه الصورة. جرّب صورة ثانية.')); im.src = URL.createObjectURL(file); }); }
-    const W = src.width, H = src.height, k = Math.min(1, 1600 / Math.max(W, H));
+    const W = src.width, H = src.height, k = Math.min(1, 1400 / Math.max(W, H));
     const c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k);
     const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(src, 0, 0, c.width, c.height);
-    let q = .82, blob;
-    for (let i = 0; i < 5; i++) {
+    let q = .78, blob;
+    for (let i = 0; i < 6; i++) { // aim for ~600 KB so weak connections can send it
       blob = await new Promise(ok => c.toBlob(ok, 'image/webp', q));
       if (!blob || blob.type !== 'image/webp') blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', q));
-      if (blob.size < 1_450_000) break; q -= .14;
+      if (blob.size < 600_000) break; q -= .1;
     }
     if (blob.size > 1_550_000) throw new Error('الصورة كبيرة كلش.');
     const data = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.readAsDataURL(blob); });
@@ -231,11 +264,13 @@
     err.textContent = ''; sending = true;
     const btn = $('#sendBtn');
     await busy(btn, async () => {
+      const prog = el('span', { class: 'prog', 'aria-live': 'polite' }); if (picks.length) btn.append(prog);
       try {
-        const j = await api('/questions', { body: { body, images: picks.map(p => ({ data: p.data, mime: p.mime, w: p.w, h: p.h })) } });
+        const j = await upload('/questions', { cid: draft.cid, body, images: picks.map(p => ({ data: p.data, mime: p.mime, w: p.w, h: p.h })) }, f => { prog.textContent = f < 1 ? `${Math.round(f * 100)}%` : ''; });
+        if (j.repeat && questions.some(x => x.id === j.question.id)) { clearDraft(); qInp.value = ''; picks = []; renderPicks(); charge(); return; }
         await fly(body);
         picks.forEach(p => p.url && URL.revokeObjectURL(p.url));
-        qInp.value = ''; picks = []; renderPicks(); charge();
+        qInp.value = ''; picks = []; renderPicks(); charge(); clearDraft();
         j.question.fresh = true; questions.unshift(j.question); renderBox();
         toast('وصل سؤالك للأستاذ. أي رد يجيك بصندوق ردودك.');
       } catch (x) {
@@ -291,6 +326,7 @@
     list.replaceChildren(...questions.map((x, i) => msgCard(x, i)));
     questions.forEach(x => { delete x.fresh; });
     updateBadges();
+    if (tab === 'box') markSeen();
   }
 
   function msgCard(x, i) {

@@ -2,7 +2,7 @@
 (() => {
   const $ = s => document.querySelector(s);
   const shell = $('#vApp');
-  let mode = 'course', coursesDrawn = false, courses = [], cur = null, filter = 'fresh', qs = [], search = '', known = new Set(), pollT;
+  let more = false, page = 0, mode = 'course', coursesDrawn = false, courses = [], cur = null, filter = 'fresh', qs = [], search = '', known = new Set(), pollT;
 
   function el(tag, attrs, ...kids) {
     const n = document.createElement(tag);
@@ -37,7 +37,7 @@
     return j;
   }
   let tt;
-  function toast(msg, bad) { const t = $('#toast'); clearTimeout(tt); t.replaceChildren(el('div', { class: bad ? 'bad' : '' }, svg(bad ? I.bad : I.check), msg)); tt = setTimeout(() => t.replaceChildren(), 3500); }
+  function toast(msg, bad, undo) { const t = $('#toast'); clearTimeout(tt); t.replaceChildren(el('div', { class: bad ? 'bad' : '' }, svg(bad ? I.bad : I.check), msg, undo ? el('button', { class: 'undo', type: 'button', onclick: () => { t.replaceChildren(); undo(); } }, 'تراجع') : null)); tt = setTimeout(() => t.replaceChildren(), undo ? 6000 : 3500); }
   function ago(iso) {
     const d = new Date(iso), s = (Date.now() - d) / 1000;
     if (s < 60) return 'هسه';
@@ -49,7 +49,7 @@
   const norm = s => (s || '').toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
 
   /* ---------- login ---------- */
-  function showLogin() { clearInterval(pollT); shell.hidden = true; $('#vLogin').hidden = false; setTimeout(() => $('#pw').focus(), 50); }
+  function showLogin() { clearTimeout(pollT); shell.hidden = true; $('#vLogin').hidden = false; setTimeout(() => $('#pw').focus(), 50); }
   $('#loginForm').addEventListener('submit', async e => {
     e.preventDefault(); const err = $('#loginErr'), btn = $('#loginBtn'); err.textContent = ''; btn.disabled = true;
     try { await api('/login', 'POST', { password: $('#pw').value }); $('#pw').value = ''; start(); }
@@ -62,12 +62,12 @@
     await loadCourses();
     const want = +new URLSearchParams(location.hash.slice(1)).get('c');
     if (location.hash === '#live') openGlobal('queue'); else if (location.hash === '#unread') openGlobal('unread'); else if (want && courses.some(c => c.id === want)) openCourse(want, true); else setView('list');
-    clearInterval(pollT); pollT = setInterval(refresh, 15000);
+    schedule();
   }
   function setView(v) { shell.dataset.view = v; if (v === 'list') { cur = null; mode = 'course'; history.replaceState(null, '', '#'); renderCourses(); $('#course').hidden = true; $('#paneEmpty').hidden = false; } }
 
   /* ---------- courses ---------- */
-  async function loadCourses() { courses = (await api('/courses')).courses; renderCourses(); }
+  async function loadCourses() { courses = (await api('/courses')).courses; lastOk = Date.now(); renderCourses(); stamp(); }
   function ccard(c, i) {
     return el('button', { class: 'ccard', type: 'button', 'aria-current': mode === 'course' && cur?.id === c.id ? 'true' : 'false', onclick: () => openCourse(c.id), style: `--n:${i}` },
       el('b', { text: c.name }), el('small', { text: '/c/' + c.slug }),
@@ -220,8 +220,10 @@
     if (!isGlobal() && !cur) return;
     const id = isGlobal() ? mode : cur.id, f = filter;
     try {
-      const j = await api(isGlobal() ? GLOBAL[mode].path : `/courses/${id}/questions?filter=${f}`);
+      if (first) page = 0;
+      const pages = await Promise.all(Array.from({ length: page + 1 }, (_, p) => api((isGlobal() ? GLOBAL[mode].path + '?' : `/courses/${id}/questions?filter=${f}&`) + 'page=' + p)));
       if ((isGlobal() ? mode : cur?.id) !== id || filter !== f) return;
+      const j = { questions: pages.flatMap(x => x.questions) }; more = pages.at(-1).more;
       const fresh = first ? new Set() : new Set(j.questions.filter(x => !known.has(x.id)).map(x => x.id));
       j.questions.forEach(x => known.add(x.id));
       qs = j.questions; renderQs(fresh, first);
@@ -229,6 +231,7 @@
   }
   function renderQs(arrived = new Set(), enter = false) {
     const box = $('#qs'); if (!box) return;
+    queueMicrotask(() => { box.querySelector(':scope > .more')?.remove(); if (more && !search.trim()) box.append(el('div', { class: 'more' }, el('button', { class: 'btn ghost sm', type: 'button', onclick: async e => { e.currentTarget.disabled = true; page++; await loadQs(false); } }, 'عرض أسئلة أكثر'))); });
     const s = norm(search.trim());
     const list = s ? qs.filter(x => norm(x.name).includes(s) || norm(x.body).includes(s)) : qs;
     if (!list.length) {
@@ -251,8 +254,8 @@
   }
   function qCard(x, i, arrived, draft, enter, num) {
     const card = el('article', { class: 'q' + (enter ? ' enter' : '') + (arrived ? ' arrived' : '') + ((x.live || x.reply) && filter === 'all' ? ' done' : ''), 'data-id': x.id, style: `--n:${Math.min(i, 10)}` });
-    const live = el('button', { class: 'act' + (x.live ? ' on' : ''), type: 'button', 'aria-pressed': x.live ? 'true' : 'false', onclick: () => patch(x, { live: !x.live }, x.live ? 'رجعت السؤال لغير مجاوب' : 'تمام، انجاوب بالبث') }, svg(x.live ? I.check : I.live), x.live ? 'انجاوبت بالبث' : 'جاوبتها بالبث');
-    const que = x.live ? null : el('button', { class: 'act' + (x.queued ? ' on' : ''), type: 'button', 'aria-pressed': x.queued ? 'true' : 'false', onclick: () => patch(x, { queued: !x.queued }, x.queued ? 'انشال من قائمة البث' : 'انضاف لقائمة أسئلة البث') }, svg(I.flag), x.queued ? (mode === 'queue' ? 'شيلها من القائمة' : 'بقائمة البث') : 'نجاوبها بالبث');
+    const live = el('button', { class: 'act' + (x.live ? ' on' : ''), type: 'button', 'aria-pressed': x.live ? 'true' : 'false', onclick: () => patch(x, { live: !x.live }, x.live ? 'رجعت السؤال لغير مجاوب' : 'تمام، انجاوب بالبث', { live: !!x.live, queued: !!x.queued }) }, svg(x.live ? I.check : I.live), x.live ? 'انجاوبت بالبث' : 'جاوبتها بالبث');
+    const que = x.live ? null : el('button', { class: 'act' + (x.queued ? ' on' : ''), type: 'button', 'aria-pressed': x.queued ? 'true' : 'false', onclick: () => patch(x, { queued: !x.queued }, x.queued ? 'انشال من قائمة البث' : 'انضاف لقائمة أسئلة البث', { queued: !!x.queued }) }, svg(I.flag), x.queued ? (mode === 'queue' ? 'شيلها من القائمة' : 'بقائمة البث') : 'نجاوبها بالبث');
     const rep = el('button', { class: 'act', type: 'button', onclick: () => editor(card, x) }, svg(I.reply), x.reply ? 'عدّل الرد' : 'رد');
     const hid = el('button', { class: 'act quiet', type: 'button', onclick: () => dismiss(x) }, svg(I.trash), 'إهمال');
     card.append(...[
@@ -297,7 +300,7 @@
       } catch (e) { err.textContent = e.message; yes.disabled = false; }
     });
   }
-  async function patch(x, body, msg) {
+  async function patch(x, body, msg, undo) {
     try {
       const j = await api('/questions/' + x.id, 'PATCH', body);
       const i = qs.findIndex(q => q.id === x.id);
@@ -307,13 +310,26 @@
         await node.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(-40px) scale(.97)' }], { duration: 380, easing: 'cubic-bezier(.16,1,.3,1)' }).finished;
       }
       if (stays) qs[i] = j.question; else qs.splice(i, 1);
-      renderQs(); toast(msg); refreshCounts();
+      renderQs(); toast(msg, false, undo ? async () => { try { await api('/questions/' + x.id, 'PATCH', undo); toast('رجع مثل ما چان'); await loadQs(false); refreshCounts(); } catch (e) { toast(e.message, true); } } : null); refreshCounts();
       return true;
     } catch (e) { toast(e.message, true); return false; }
   }
-  async function refreshCounts() { try { const j = await api('/courses'); courses = j.courses; if (cur) cur = courses.find(c => c.id === cur.id) || cur; renderCourses(); if (isGlobal()) { renderGlobalHead(); return; } const s = $('.search input'); const had = document.activeElement === s; renderHead(); if (had) { const n = $('.search input'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); } } catch { } }
+  async function refreshCounts() { try { const j = await api('/courses'); lastOk = Date.now(); stamp(); courses = j.courses; if (cur) cur = courses.find(c => c.id === cur.id) || cur; renderCourses(); if (isGlobal()) { renderGlobalHead(); return; } const s = $('.search input'); const had = document.activeElement === s; renderHead(); if (had) { const n = $('.search input'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); } } catch { } }
+  let busyRefresh = false, lastOk = 0;
+  function schedule() { clearTimeout(pollT); pollT = setTimeout(async () => { await refresh(); schedule(); }, 15000); }
+  function stamp() {
+    const s = $('#sync'); if (!s) return;
+    const age = (Date.now() - lastOk) / 1000;
+    s.dataset.state = !lastOk ? 'wait' : age > 45 ? 'stale' : 'ok';
+    s.textContent = !lastOk ? 'يتصل…' : age > 45 ? 'مو محدّث، تأكد من النت' : 'محدّث';
+  }
+  setInterval(stamp, 5000);
   async function refresh() {
-    if (document.hidden || shell.hidden) return;
+    if (document.hidden || shell.hidden || busyRefresh) return;
+    busyRefresh = true;
+    try { await doRefresh(); lastOk = Date.now(); } catch { } finally { busyRefresh = false; stamp(); }
+  }
+  async function doRefresh() {
     const before = courses.reduce((a, c) => a + c.counts.fresh, 0);
     await refreshCounts();
     const after = courses.reduce((a, c) => a + c.counts.fresh, 0);
@@ -321,7 +337,7 @@
     if (after > before) toast(after - before === 1 ? 'وصل سؤال جديد' : `وصلت ${after - before} أسئلة جديدة`);
     document.title = (after ? `(${after}) ` : '') + 'لوحة اسأل الظاهرة';
   }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh().then(schedule); });
 
   function lightbox(imgs, k) {
     const back = document.activeElement, img = el('img', { alt: '' });

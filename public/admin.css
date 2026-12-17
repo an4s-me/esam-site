@@ -150,3 +150,10 @@
 .btn.danger-fill{background:var(--pink);color:#2a0710}
 .btn.danger-fill:hover{box-shadow:0 12px 30px rgba(255,124,143,.3)}
 .del-q{margin:0;padding:12px 14px;border-inline-start:3px solid var(--pink);border-radius:12px;background:rgba(3,22,52,.6);color:var(--t2);font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
+
+.sync{margin-inline-start:auto;display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--t3)}
+.sync::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--t3)}
+.sync[data-state="ok"]::before{background:var(--green);box-shadow:0 0 0 4px rgba(123,224,166,.15)}
+.sync[data-state="stale"]{color:var(--pink)}
+.sync[data-state="stale"]::before{background:var(--pink)}
+.abar{gap:14px}

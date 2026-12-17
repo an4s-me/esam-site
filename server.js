@@ -10,10 +10,11 @@ import QRCode from 'qrcode';
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const PORT = +process.env.PORT || 3000;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
-const SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+const SECRET = process.env.SESSION_SECRET || '';
 const SCHEMA = (process.env.PGSCHEMA || 'ask').replace(/[^a-z_]/g, '') || 'ask';
 const DB_URL = process.env.DATABASE_URL || process.env.RENDER_PG_URL || '';
 
+const PAGE = 100;
 const LIMITS = { body: 2000, name: 60, reply: 3000, images: 4, imageBytes: 1_600_000, live: 300 };
 
 /* ---------- database ---------- */
@@ -51,6 +52,10 @@ async function migrate() {
     create index if not exists images_q_idx on images(question_id, ord);
     alter table questions add column if not exists queued_at timestamptz;
     alter table questions add column if not exists live_url text;
+    alter table questions add column if not exists client_id text;
+    create unique index if not exists questions_client_idx on questions(student_id, client_id) where client_id is not null;
+    alter table courses add column if not exists old_slugs text[] not null default '{}';
+    alter table sessions add column if not exists last_seen timestamptz not null default now();
   `);
 }
 
@@ -78,7 +83,7 @@ function limit(key, max, windowMs) {
   arr.push(now); hits.set(key, arr); return true;
 }
 setInterval(() => { const now = Date.now(); for (const [k, v] of hits) if (!v.some(t => now - t < 3_600_000)) hits.delete(k); }, 600_000).unref();
-const ipOf = req => (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '';
+const ipOf = req => req.ip || req.socket.remoteAddress || '';
 
 function sniff(buf) {
   if (buf.length > 3 && buf[0] === 0xFF && buf[1] === 0xD8 && buf[2] === 0xFF) return 'image/jpeg';
@@ -88,7 +93,7 @@ function sniff(buf) {
 }
 
 /* ---------- admin session (signed cookie) ---------- */
-const sign = v => crypto.createHmac('sha256', SECRET).update(v).digest('base64url');
+const sign = v => crypto.createHmac('sha256', SECRET || 'no-secret').update(v).digest('base64url');
 function adminCookie() { const exp = Date.now() + 30 * 864e5; const v = `a.${exp}`; return `${v}.${sign(v)}`; }
 function isAdmin(req) {
   const m = /(?:^|;\s*)adm=([^;]+)/.exec(req.headers.cookie || ''); if (!m) return false;
@@ -123,7 +128,7 @@ app.use('/api', (req, res, next) => pool || /^\/admin\/(login|logout|me)$/.test(
 
 /* ---------- student API ---------- */
 async function courseBySlug(slug) {
-  const r = await q('select id, slug, name, open, live_url from courses where slug=$1 and not archived', [String(slug || '').toLowerCase()]);
+  const r = await q('select id, slug, name, open, live_url from courses where (slug=$1 or $1 = any(old_slugs)) and not archived order by (slug=$1) desc limit 1', [String(slug || '').toLowerCase()]);
   return r.rows[0] || fail(404, 'هذا الرابط مو موجود أو انسد. اطلب الرابط الصحيح من الأستاذ.');
 }
 async function newSession(studentId) {
@@ -134,7 +139,7 @@ async function newSession(studentId) {
 async function student(req, course) {
   const t = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
   if (!t) fail(401, 'ادخل اسمك أول.');
-  const r = await q('select s.id, s.name from sessions x join students s on s.id=x.student_id where x.token_hash=$1 and s.course_id=$2', [sha(t), course.id]);
+  const r = await q(`update sessions x set last_seen=now() from students s where s.id=x.student_id and x.token_hash=$1 and s.course_id=$2 and x.last_seen > now() - interval '365 days' returning s.id, s.name`, [sha(t), course.id]);
   return r.rows[0] || fail(401, 'انتهت جلستك. ادخل برمز الدخول مالتك.');
 }
 const pubCourse = c => ({ name: c.name, open: c.open, live: c.live_url && isHttps(c.live_url) ? c.live_url : null });
@@ -144,7 +149,7 @@ app.get('/api/c/:slug', wrap(async (req, res) => res.json({ course: pubCourse(aw
 app.post('/api/c/:slug/join', wrap(async (req, res) => {
   const c = await courseBySlug(req.params.slug), name = cleanName(req.body?.name);
   if (name.length < 3) fail(400, 'اكتب اسمك الثلاثي.');
-  if (!limit('join:' + ipOf(req), 20, 3_600_000)) fail(429, 'محاولات كثيرة. جرّب بعد شوية.');
+  if (!limit('join:' + ipOf(req), 120, 3_600_000)) fail(429, 'محاولات كثيرة من نفس الشبكة. جرّب بعد شوية.');
   for (let i = 0; i < 6; i++) {
     const code = newCode();
     try {
@@ -157,19 +162,21 @@ app.post('/api/c/:slug/join', wrap(async (req, res) => {
 
 app.post('/api/c/:slug/login', wrap(async (req, res) => {
   const c = await courseBySlug(req.params.slug), code = normCode(req.body?.code);
-  if (!limit('login:' + ipOf(req), 10, 600_000)) fail(429, 'محاولات كثيرة. جرّب بعد 10 دقايق.');
+  const blocked = k => (hits.get(k) || []).filter(t => Date.now() - t < 600_000).length;
+  if (blocked('loginbad:' + ipOf(req)) >= 25 || blocked('loginbadc:' + c.id) >= 200) fail(429, 'محاولات غلط كثيرة. جرّب بعد 10 دقايق.');
   if (code.length !== 6) fail(400, 'رمز الدخول 6 حروف وأرقام.');
   const r = await q('select id, name from students where course_id=$1 and code_hash=$2', [c.id, codeHash(c.id, code)]);
+  if (!r.rows[0]) { limit('loginbad:' + ipOf(req), 1e9, 600_000); limit('loginbadc:' + c.id, 1e9, 600_000); console.warn('bad code', c.slug, ipOf(req)); }
   const s = r.rows[0] || fail(404, 'هذا الرمز مو لهاي الدورة. تأكد منه وجرّب مرة ثانية.');
   res.json({ token: await newSession(s.id), code, name: s.name });
 }));
 
-async function questionsOf(where, params, admin, order) {
+async function questionsOf(where, params, admin, order, page = 0) {
   const r = await q(`select q.id, q.course_id, c.name course_name, q.body, q.hidden, q.queued_at, q.live_at, q.live_url, q.reply, q.replied_at, q.reply_seen_at, q.created_at, s.name,
       coalesce((select json_agg(json_build_object('id', i.id, 'w', i.w, 'h', i.h) order by i.ord) from images i where i.question_id=q.id), '[]') as images
-    from questions q join students s on s.id=q.student_id join courses c on c.id=q.course_id where ${where} order by ${order || 'q.created_at desc'} limit 500`, params);
+    from questions q join students s on s.id=q.student_id join courses c on c.id=q.course_id where ${where} order by ${order || 'q.created_at desc'}, q.id limit ${PAGE + 1} offset ${Math.max(0, page | 0) * PAGE}`, params);
   return r.rows.map(x => ({
-    id: x.id, body: x.body, images: x.images, at: x.created_at, live: x.live_at, liveUrl: x.live_at && x.live_url && isHttps(x.live_url) ? x.live_url : null, queued: !!x.queued_at && !x.live_at, reply: x.reply, repliedAt: x.replied_at,
+    id: x.id, body: x.body, images: x.images, at: x.created_at, live: x.live_at, liveUrl: x.live_at && x.live_url && isHttps(x.live_url) ? x.live_url : null, queued: !!x.queued_at && !x.live_at && !x.reply, reply: x.reply, repliedAt: x.replied_at,
     ...(admin ? { name: x.name, hidden: x.hidden, seen: !!x.reply_seen_at, course: x.course_id, courseName: x.course_name, queuedAt: x.queued_at } : { unread: !!x.reply && !x.reply_seen_at }),
   }));
 }
@@ -182,7 +189,13 @@ app.get('/api/c/:slug/me', wrap(async (req, res) => {
 
 app.post('/api/c/:slug/seen', wrap(async (req, res) => {
   const c = await courseBySlug(req.params.slug), s = await student(req, c);
-  await q('update questions set reply_seen_at=now() where student_id=$1 and reply is not null and reply_seen_at is null', [s.id]);
+  const ids = (Array.isArray(req.body?.ids) ? req.body.ids : []).map(Number).filter(Number.isInteger).slice(0, 200);
+  if (ids.length) await q('update questions set reply_seen_at=now() where student_id=$1 and id = any($2::int[]) and reply is not null and reply_seen_at is null', [s.id, ids]);
+  res.json({ ok: true });
+}));
+app.post('/api/c/:slug/logout', wrap(async (req, res) => {
+  const t = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+  if (t) await q('delete from sessions where token_hash=$1', [sha(t)]);
   res.json({ ok: true });
 }));
 
@@ -200,11 +213,16 @@ app.post('/api/c/:slug/questions', wrap(async (req, res) => {
     const dim = v => Math.max(1, Math.min(10000, Math.round(+v || 0))) || null;
     return { buf, mime, w: dim(im.w), h: dim(im.h) };
   });
-  if (!limit('ask:' + s.id, 12, 3_600_000) || !limit('askip:' + ipOf(req), 40, 3_600_000)) fail(429, 'دزّيت أسئلة كثيرة بساعة وحدة. استنى شوية وجرّب.');
+  const cid = /^[A-Za-z0-9_-]{8,64}$/.test(req.body?.cid || '') ? req.body.cid : null;
+  if (cid) { // a retry after a lost response returns the question already saved
+    const old = await questionsOf('q.student_id=$1 and q.client_id=$2', [s.id, cid], false);
+    if (old[0]) return res.json({ question: old[0], repeat: true });
+  }
+  if (!limit('ask:' + s.id, 12, 3_600_000) || !limit('askip:' + ipOf(req), 200, 3_600_000)) fail(429, 'دزّيت أسئلة كثيرة بساعة وحدة. استنى شوية وجرّب.');
   const cl = await pool.connect();
   try {
     await cl.query('begin');
-    const r = await cl.query('insert into questions(course_id, student_id, body) values($1,$2,$3) returning id, created_at', [c.id, s.id, body]);
+    const r = await cl.query('insert into questions(course_id, student_id, body, client_id) values($1,$2,$3,$4) returning id, created_at', [c.id, s.id, body, cid]);
     const qid = r.rows[0].id, out = [];
     for (const [k, f] of files.entries()) {
       const id = crypto.randomUUID();
@@ -213,14 +231,18 @@ app.post('/api/c/:slug/questions', wrap(async (req, res) => {
     }
     await cl.query('commit');
     res.json({ question: { id: qid, body, images: out, at: r.rows[0].created_at, live: null, reply: null, unread: false } });
-  } catch (e) { await cl.query('rollback').catch(() => { }); throw e; } finally { cl.release(); }
+  } catch (e) {
+    await cl.query('rollback').catch(() => { });
+    if (e.code === '23505' && cid) { const old = await questionsOf('q.student_id=$1 and q.client_id=$2', [s.id, cid], false); if (old[0]) return res.json({ question: old[0], repeat: true }); }
+    throw e;
+  } finally { cl.release(); }
 }));
 
 app.get('/img/:id', wrap(async (req, res) => {
   if (!/^[0-9a-f-]{36}$/.test(req.params.id) || !pool) return res.status(404).end();
   const r = await q('select mime, data from images where id=$1', [req.params.id]);
   if (!r.rows[0]) return res.status(404).end();
-  res.set({ 'Content-Type': r.rows[0].mime, 'Cache-Control': 'private, max-age=31536000, immutable' }).send(r.rows[0].data);
+  res.set({ 'Content-Type': r.rows[0].mime, 'Cache-Control': 'private, max-age=604800' }).send(r.rows[0].data);
 }));
 
 /* ---------- admin API ---------- */
@@ -241,7 +263,7 @@ const courseRow = c => ({ id: c.id, slug: c.slug, name: c.name, open: c.open, li
 const COURSE_SQL = `select c.*,
   (select count(*) from questions q where q.course_id=c.id and not q.hidden) n_all,
   (select count(*) from questions q where q.course_id=c.id and not q.hidden and q.live_at is null and q.reply is null and q.queued_at is null) n_new,
-  (select count(*) from questions q where q.course_id=c.id and not q.hidden and q.live_at is null and q.queued_at is not null) n_queue,
+  (select count(*) from questions q where q.course_id=c.id and not q.hidden and q.live_at is null and q.reply is null and q.queued_at is not null) n_queue,
   (select count(*) from questions q where q.course_id=c.id and not q.hidden and q.live_at is not null) n_live,
   (select count(*) from questions q where q.course_id=c.id and not q.hidden and q.reply is not null) n_rep,
   (select count(*) from questions q where q.course_id=c.id and q.hidden) n_hid
@@ -258,6 +280,7 @@ app.post('/api/admin/courses', wrap(async (req, res) => {
   if (name.length < 2) fail(400, 'اكتب اسم الدورة.');
   let slug = cleanSlug(req.body?.slug);
   if (slug && slug.length < 3) fail(400, 'اسم الرابط لازم 3 حروف أو أكثر.');
+  if (slug && (await q('select 1 from courses where $1 = any(old_slugs)', [slug])).rows[0]) fail(409, 'اسم الرابط مستعمل لدورة ثانية.');
   for (let i = 0; i < 6; i++) {
     const s = slug || pick(SLUG_ABC, 7);
     try {
@@ -276,7 +299,12 @@ app.patch('/api/admin/courses/:id', wrap(async (req, res) => {
   if (b.open !== undefined) add('open', !!b.open);
   if (b.archived !== undefined) add('archived', !!b.archived);
   if (b.live !== undefined) { const u = String(b.live || '').trim().slice(0, LIMITS.live); if (u && !isHttps(u)) fail(400, 'رابط البث لازم يبدي بـ https://'); add('live_url', u || null); }
-  if (b.slug !== undefined) { const s = cleanSlug(b.slug); if (s.length < 3) fail(400, 'اسم الرابط لازم 3 حروف أو أكثر.'); add('slug', s); }
+  if (b.slug !== undefined) {
+    const s = cleanSlug(b.slug); if (s.length < 3) fail(400, 'اسم الرابط لازم 3 حروف أو أكثر.');
+    const taken = await q('select 1 from courses where id<>$1 and (slug=$2 or $2 = any(old_slugs))', [id, s]);
+    if (taken.rows[0]) fail(409, 'اسم الرابط مستعمل لدورة ثانية.');
+    add('slug', s); sets.push(`old_slugs=array_remove(case when slug<>$${vals.length} and not (slug = any(old_slugs)) then array_append(old_slugs, slug) else old_slugs end, $${vals.length}::text)`); // old links keep working
+  }
   if (!sets.length) fail(400, 'ماكو تغيير.');
   vals.push(id);
   try { await q(`update courses set ${sets.join(', ')} where id=$${vals.length}`, vals); }
@@ -287,24 +315,25 @@ app.patch('/api/admin/courses/:id', wrap(async (req, res) => {
   res.json({ course: courseRow(c.rows[0] || fail(404, 'الدورة مو موجودة.')) });
 }));
 
+const sendPage = (res, list) => res.json({ questions: list.slice(0, PAGE), more: list.length > PAGE });
 const FILTERS = {
   fresh: 'not q.hidden and q.live_at is null and q.reply is null and q.queued_at is null',
-  queue: 'not q.hidden and q.live_at is null and q.queued_at is not null',
+  queue: 'not q.hidden and q.live_at is null and q.reply is null and q.queued_at is not null',
   live: 'not q.hidden and q.live_at is not null',
   replied: 'not q.hidden and q.reply is not null',
   hidden: 'q.hidden', all: 'not q.hidden',
 };
 app.get('/api/admin/courses/:id/questions', wrap(async (req, res) => {
   const f = FILTERS[req.query.filter] || FILTERS.all;
-  res.json({ questions: await questionsOf(`q.course_id=$1 and ${f}`, [+req.params.id], true, req.query.filter === 'queue' ? 'q.queued_at asc' : null) });
+  sendPage(res, await questionsOf(`q.course_id=$1 and ${f}`, [+req.params.id], true, req.query.filter === 'queue' ? 'q.queued_at asc' : null, +req.query.page || 0));
 }));
 // unread: every question with no reply, not answered on the live and not in the live list, across courses
 app.get('/api/admin/unread', wrap(async (req, res) => {
-  res.json({ questions: await questionsOf(`not c.archived and ${FILTERS.fresh}`, [], true, 'c.created_at desc, q.created_at asc') });
+  sendPage(res, await questionsOf(`not c.archived and ${FILTERS.fresh}`, [], true, 'c.created_at desc, q.created_at asc', +req.query.page || 0));
 }));
 // the live list: every question marked «نجاوبها بالبث», grouped by course, in the order they were marked
 app.get('/api/admin/live-queue', wrap(async (req, res) => {
-  res.json({ questions: await questionsOf(`not c.archived and ${FILTERS.queue}`, [], true, 'c.created_at desc, q.queued_at asc') });
+  sendPage(res, await questionsOf(`not c.archived and ${FILTERS.queue}`, [], true, 'c.created_at desc, q.queued_at asc', +req.query.page || 0));
 }));
 
 app.patch('/api/admin/questions/:id', wrap(async (req, res) => {
@@ -315,7 +344,7 @@ app.patch('/api/admin/questions/:id', wrap(async (req, res) => {
   if (b.hidden !== undefined) add('hidden=?', !!b.hidden);
   if (b.reply !== undefined) {
     const t = cleanText(b.reply, LIMITS.reply);
-    if (t) { add('reply=?', t); add('replied_at=now()'); add('reply_seen_at=null'); }
+    if (t) { add('reply=?', t); add('replied_at=now()'); add('reply_seen_at=null'); add('queued_at=null'); }
     else { add('reply=null'); add('replied_at=null'); add('reply_seen_at=null'); }
   }
   if (!sets.length) fail(400, 'ماكو تغيير.');
@@ -357,6 +386,8 @@ app.use((err, req, res, next) => {
 });
 
 (async () => {
+  // codes and admin cookies are signed with SESSION_SECRET: a random one would break every login code after a restart
+  if (pool && SECRET.length < 32) { console.error('SESSION_SECRET (32+ chars) is required when DATABASE_URL is set'); process.exit(1); }
   if (pool) { await migrate(); console.log('db ready, schema', SCHEMA); } else console.warn('DATABASE_URL not set: API disabled');
   if (!ADMIN_PASSWORD) console.warn('ADMIN_PASSWORD not set: admin login disabled');
   app.listen(PORT, () => console.log('listening on', PORT));

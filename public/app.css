@@ -64,7 +64,7 @@ a{color:var(--yel)}
 
 /* toast */
 .toast{position:fixed;inset-inline:16px;bottom:max(18px,env(safe-area-inset-bottom));z-index:60;display:flex;justify-content:center;pointer-events:none}
-.toast div{display:flex;align-items:center;gap:10px;max-width:520px;padding:13px 20px;border-radius:999px;background:#fff;color:var(--navy);font-weight:600;box-shadow:0 18px 50px rgba(0,0,0,.35);
+.toast div{pointer-events:auto;display:flex;align-items:center;gap:10px;max-width:520px;padding:13px 20px;border-radius:999px;background:#fff;color:var(--navy);font-weight:600;box-shadow:0 18px 50px rgba(0,0,0,.35);
   animation:toastIn .5s var(--jelly) both}
 .toast div.bad{background:var(--pink)}
 .toast svg{width:20px;height:20px;flex:none}
@@ -97,3 +97,5 @@ button.thumb:hover{transform:translateY(-2px);border-color:var(--yel)}
 /* display type */
 h1,h2,h3,.big-code,.newb{font-family:var(--fd);font-weight:700;letter-spacing:0}
 .btn,.seg button,.chip,.act{font-weight:700}
+
+.toast .undo{margin-inline-start:6px;padding:4px 14px;border-radius:999px;border:0;background:var(--navy);color:var(--yel);font-weight:700}

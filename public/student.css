@@ -163,3 +163,5 @@ main{padding:0 max(5vw,18px) 60px;overflow-x:clip}
 .sheet-acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:8px}
 @media (min-width:700px){.sheet-wrap{align-items:center}}
 @media (max-width:380px){.big-code span{width:40px;height:52px;font-size:24px}.c-foot .send{width:100%}.count{margin-inline-start:0}}
+.prog{font-size:13px;font-variant-numeric:tabular-nums}
+.link.out{margin-top:6px;color:var(--t3);font-size:14px}
