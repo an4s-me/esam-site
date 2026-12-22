@@ -2514,7 +2514,10 @@ function startLive(root) {
   W.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { px = e.clientX / innerWidth * 2 - 1; py = e.clientY / innerHeight * 2 - 1; } }, { signal: ac.signal, passive: true });
   /* set each photo up when it is about to be seen */
   const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; const im = e.target; io.unobserve(im); if (im.complete && im.naturalWidth) make(im); else im.addEventListener('load', () => { if (alive) make(im); }, { once: true }); }), { rootMargin: '300px' });
-  $$('.fig img,.les-fig,.cta-fig,.pop img,.vp img,.vfig', root).forEach(i => io.observe(i));
+  /* the hero is on screen from the first moment, so its layers load right away */
+  const hi = $('#orr .fig img', root);
+  if (hi && (find(hi.getAttribute('src')) || {}).lay) { rigWait = true; if (hi.complete && hi.naturalWidth) make(hi); else { const pre = new Image(); pre.src = imgSrc(find(hi.getAttribute('src')).lay); hi.addEventListener('load', () => { if (alive) make(hi); }, { once: true }); hi.addEventListener('error', () => { rigWait = false; }, { once: true }); } }
+  $$('.fig img,.les-fig,.cta-fig,.pop img,.vp img,.vfig', root).forEach(i => { if (i !== hi || !rigWait) io.observe(i); });
   LIVE = { stop() { alive = false; cancelAnimationFrame(raf); io.disconnect(); ac.abort(); S.forEach(o => { o.ro.disconnect(); o.io.disconnect(); const x = o.gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); }); } };
 }
 
