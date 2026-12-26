@@ -14,8 +14,8 @@ mk({id:'react',ch:'c3',name:'رادة الحث ورادة السعة',live:1,
  draw(){const s=this.s,I=this.I(),ph=s.el==='L'?Math.PI/2:s.el==='C'?-Math.PI/2:0,a=isFinite(I)?clamp(Math.sqrt(I/2),I?.05:0,1):1,sc=s.t*1.5;let o='';
   o+=Ph('M110 210V120H190M250 120H330M390 120H450V360H110V270M310 120V58H340M400 58H430V120')+rot(110,240,-90,acS(110,240))+circS(220,120,'A')+circS(370,58,'V')+dotS(310,120)+dotS(430,120);
   o+=(s.el==='L'?coilS(360,120,5):s.el==='C'?capS(360,120):resS(360,120))+Tx(360,156,s.el==='L'?'L = '+s.L+' mH':s.el==='C'?'C = '+s.C+' µF':'R = '+s.R+' Ω','mono');
-  o+=Tx(220,160,isFinite(I)?eng(I,'A'):'فيوز!','mono'+(isFinite(I)?'':' red'))+Tx(370,26,fx(s.V,0)+' V','mono')+Tx(110,300,s.f+' Hz','mono');
-  o+=scope(500,150,250,190,'راسم الإشارة')+(s.f?wave(u=>Math.sin(u*2*TAU-sc),500,245,250,70,'ink thin')+wave(u=>a*Math.sin(u*2*TAU-sc-ph),500,245,250,70,'needle'):Ph('M500 190h250','ink thin')+Ph(`M500 ${245-70*a}h250`,'needle'));
+  o+=Tx(220,160,isFinite(I)?eng(I,'A'):'فيوز!','mono'+(isFinite(I)?'':' red'))+Tx(370,26,fx(s.V,0)+' V','mono')+Tx(80,244,s.f+' Hz','mono','end');
+  o+=scope(500,150,250,190,'راسم الإشارة')+(s.f?wave(u=>Math.sin(u*2*TAU-sc),500,245,250,70,'ps')+wave(u=>a*Math.sin(u*2*TAU-sc-ph),500,245,250,70,'needle'):Ph('M500 190h250','ps')+Ph(`M500 ${245-70*a}h250`,'needle'));
   return o+Tx(625,362,'الأزرق: الفولطية — الأحمر: التيار')},
  reads(){const s=this.s,X=this.X(),I=this.I();return [['الرادة / المقاومة',isFinite(X)?fx(X,1)+' Ω':'∞'],['قراءة الأميتر',isFinite(I)?eng(I,'A'):'∞'],['فرق الطور',s.el==='L'?'التيار يتأخر 90°':s.el==='C'?'التيار يتقدم 90°':'0° (بالطور نفسه)'],['القدرة الحقيقية',s.el==='R'?fx(I*I*s.R,2)+' W':'0 W']].map((r,i)=>i===2?[r[0],`<span style="font:500 14px var(--f-body);direction:rtl;display:block">${r[1]}</span>`]:r)},
  diag(){const s=this.s,o=[];
@@ -34,21 +34,22 @@ mk({id:'react',ch:'c3',name:'رادة الحث ورادة السعة',live:1,
 mk({id:'rlc',ch:'c3',name:'دائرة R‑L‑C والرنين',live:1,
  goal:'غيّر التردد حتى تتساوى رادة الحث ورادة السعة، وراقب المخطط الطوري والتيار.',law:'Z = √(R² + (X_L − X_C)²)',
  parts:[['osc','المذبذب الكهربائي',1,1],['res','المقاومة',1,1],['coil','الملف',1,1],['cap','المتسعة',1,1]],
- vars:[{k:'V',label:'فولطية المصدر المؤثرة',min:10,max:200,step:10,unit:'V',d:0,v:100},{k:'f',label:'التردد f',min:10,max:400,step:1,unit:'Hz',d:0,v:60},{k:'R',label:'المقاومة R',min:5,max:200,step:5,unit:'Ω',d:0,v:40},{k:'L',label:'معامل الحث L',min:10,max:500,step:10,unit:'mH',d:0,v:100},{k:'C',label:'السعة C',min:1,max:200,step:1,unit:'µF',d:0,v:20}],
+ vars:[{k:'V',label:'فولطية المصدر المؤثرة',min:10,max:200,step:10,unit:'V',d:0,v:100},{k:'f',label:'التردد f',min:10,max:400,step:.5,unit:'Hz',d:1,v:60},{k:'R',label:'المقاومة R',min:5,max:200,step:5,unit:'Ω',d:0,v:40},{k:'L',label:'معامل الحث L',min:10,max:500,step:10,unit:'mH',d:0,v:100},{k:'C',label:'السعة C',min:1,max:200,step:1,unit:'µF',d:0,v:20}],
  calc(f=this.s.f){const s=this.s,w=TAU*f,XL=w*s.L*1e-3,XC=1/(w*s.C*1e-6),Z=Math.hypot(s.R,XL-XC),I=s.V/Z;return {XL,XC,Z,I,phi:Math.atan2(XL-XC,s.R),fr:1/(TAU*Math.sqrt(s.L*1e-3*s.C*1e-6)),VR:I*s.R,VL:I*XL,VC:I*XC}},
  tick(dt){this.s.t+=dt},
- acts(){return [{t:'اضبط التردد على الرنين',pri:1,fn:()=>{this.s.f=clamp(Math.round(this.calc().fr),10,400)}}]},
+ acts(){return [{t:'اضبط التردد على الرنين',pri:1,fn:()=>{this.s.f=clamp(this.calc().fr,10,400)}}]},
  draw(){const s=this.s,c=this.calc(),sc=s.t*1.5,k=78/Math.max(c.VR,c.VL,c.VC,s.V),ox=230,oy=320;let o='';
-  o+=Ph('M120 100V56H230M290 56H370M430 56H510M570 56H680V150H120V160')+rot(120,130,-90,acS(120,130))+resS(260,56)+coilS(400,56,5)+capS(540,56);
+  o+=Ph('M120 100V56H230M290 56H370M430 56H510M570 56H680V160H120')+rot(120,130,-90,acS(120,130))+resS(260,56)+coilS(400,56,5)+capS(540,56);
   o+=Tx(260,92,'V_R = '+fx(c.VR,1)+' V','mono')+Tx(400,92,'V_L = '+fx(c.VL,1)+' V','mono')+Tx(540,92,'V_C = '+fx(c.VC,1)+' V','mono')+Tx(400,140,'I = '+fx(c.I,2)+' A','mono');
   o+=Ph(`M${ox-100} ${oy}H${ox+110}M${ox} ${oy-100}V${oy+100}`,'ghost')+Tx(ox,oy-108,'المخطط الطوري');
   o+=arrowS(ox,oy,ox+k*c.VR,oy,'ink')+arrowS(ox,oy,ox,oy-k*c.VL,'ray')+arrowS(ox+8,oy,ox+8,oy+k*c.VC,'ray')+arrowS(ox,oy,ox+k*c.VR,oy-k*(c.VL-c.VC),'redpen');
   o+=Tx(ox+k*c.VR+6,oy+16,'V_R','mono','start')+Tx(ox-8,oy-k*c.VL+4,'V_L','mono','end')+Tx(ox-2,oy+k*c.VC+4,'V_C','mono','end')+Tx(ox+k*c.VR+8,oy-k*(c.VL-c.VC)-4,'V_T','mono red','start');
-  o+=scope(450,230,290,180,'')+wave(u=>Math.sin(u*2*TAU-sc),450,320,290,70,'ink thin')+wave(u=>clamp(c.I*s.R/s.V,.05,1)*Math.sin(u*2*TAU-sc-c.phi),450,320,290,70,'needle');
+  o+=scope(450,230,290,180,'')+wave(u=>Math.sin(u*2*TAU-sc),450,320,290,70,'ps')+wave(u=>clamp(c.I*s.R/s.V,.05,1)*Math.sin(u*2*TAU-sc-c.phi),450,320,290,70,'needle');
   return o+Tx(595,432,'الأزرق: فولطية المصدر — الأحمر: التيار')},
  reads(){const s=this.s,c=this.calc();return [['الممانعة Z',fx(c.Z,1)+' Ω'],['التيار I',fx(c.I,2)+' A'],['زاوية فرق الطور φ',fx(c.phi*180/Math.PI,1)+'°'],['عامل القدرة cos φ',fx(Math.cos(c.phi),3)],['القدرة الحقيقية',fx(c.I*c.I*s.R,1)+' W'],['تردد الرنين',fx(c.fr,1)+' Hz'],['X_L',fx(c.XL,1)+' Ω'],['X_C',fx(c.XC,1)+' Ω'],['عامل النوعية',fx(Math.sqrt(s.L*1e-3/(s.C*1e-6))/s.R,2)]]},
  diag(){const s=this.s,c=this.calc(),o=[];
-  if(Math.abs(c.XL-c.XC)<.02*c.XL)o.push(N('ok','رنين: X_L = X_C فالممانعة تساوي المقاومة فقط، والتيار في أعظم مقدار له وبالطور نفسه مع الفولطية، وعامل القدرة 1.'));
+  if(c.fr>400||c.fr<10)o.push(N('warn',`تردد الرنين لهذه القيم ${fx(c.fr,1)} Hz خارج مدى المذبذب (10 إلى 400 Hz). زد L أو C ليدخل في المدى.`));
+  if(Math.abs(c.phi)<.035)o.push(N('ok','رنين: X_L = X_C فالممانعة تساوي المقاومة فقط، والتيار في أعظم مقدار له وبالطور نفسه مع الفولطية، وعامل القدرة 1.'));
   else if(c.XL>c.XC)o.push(N('info','التردد أعلى من تردد الرنين: X_L أكبر من X_C والدائرة ذات خواص حثية، فمتجه الفولطية يتقدم على التيار.'));
   else o.push(N('info','التردد أقل من تردد الرنين: X_C أكبر من X_L والدائرة ذات خواص سعوية، فمتجه الفولطية يتأخر عن التيار.'));
   if(Math.max(c.VL,c.VC)>s.V*1.05)o.push(N('warn',`فرق الجهد على ${c.VL>c.VC?'الملف':'المتسعة'} (${fx(Math.max(c.VL,c.VC),0)} V) أكبر من فولطية المصدر نفسها. هذا صحيح فيزيائياً لأن V_L و V_C متعاكستان في الطور، لكنه قد يخرق عازل المتسعة في دائرة حقيقية.`));

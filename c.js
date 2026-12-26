@@ -73,7 +73,7 @@ mk({id:'compton',ch:'c8',name:'تأثير كومبتن',
  c(){const s=this.s,t=s.th*Math.PI/180,dl=2.4263*(1-Math.cos(t)),E0=HC/s.l0,E1=HC/(s.l0+dl);return {t,dl,E0,E1,phi:s.th?Math.atan(1/((1+E0/511)*Math.tan(t/2))):0}},
  draw(){const s=this.s,c=this.c(),k=clamp(8+s.l0*.12,8,22);let o='';
   o+=wavy(120,230,392,230,k,7,'needle')+arrowS(380,230,394,230,'needle')+dotS(400,230,7)+Tx(400,262,'إلكترون')+Tx(180,206,'λ = '+s.l0+' pm','mono');
-  const x2=400+250*Math.cos(c.t),y2=230-250*Math.sin(c.t);o+=wavy(400,230,x2,y2,k*(s.l0+c.dl)/s.l0,7,'needle')+`<rect class="ink fillc" x="${fx(x2-16,1)}" y="${fx(y2-12,1)}" width="32" height="24" rx="3"/>`+Tx(x2,y2-20,"λ′ = "+fx(s.l0+c.dl,2)+' pm','mono');
+  const x2=400+188*Math.cos(c.t),y2=230-188*Math.sin(c.t);o+=wavy(400,230,x2,y2,k*(s.l0+c.dl)/s.l0,7,'needle')+`<rect class="ink fillc" x="${fx(x2-16,1)}" y="${fx(y2-12,1)}" width="32" height="24" rx="3"/>`+Tx(x2,y2-20,"λ′ = "+fx(s.l0+c.dl,2)+' pm','mono');
   if(s.th){const L=40+140*Math.sqrt((c.E0-c.E1)/c.E0);o+=arrowS(400,230,400+L*Math.cos(c.phi),230+L*Math.sin(c.phi),'ink')+Tx(400+L*Math.cos(c.phi)+10,230+L*Math.sin(c.phi)+18,'الإلكترون المرتد','lbl sm','start')}
   return o+Ph('M400 230H700','ghost')+Tx(470,222,'θ = '+s.th+'°','mono')},
  reads(){const c=this.c(),s=this.s;return [['إزاحة كومبتن Δλ',fx(c.dl,3)+' pm'],["الطول الموجي المستطار λ′",fx(s.l0+c.dl,2)+' pm'],['طاقة الفوتون الساقط',fx(c.E0,2)+' keV'],['طاقة الفوتون المستطار',fx(c.E1,2)+' keV'],['طاقة الإلكترون المرتد',fx(c.E0-c.E1,2)+' keV'],['زاوية ارتداد الإلكترون',fx(c.phi*180/Math.PI,1)+'°']]},
@@ -108,7 +108,7 @@ mk({id:'diode',ch:'c7',name:'الثنائي البلوري pn',live:1,
   if(s.burnt)o+=Ph('M452 82L488 118M488 82L452 118','redpen');
   if(s.mat==='led'&&r.I>5e-4)o+=`<circle cx="470" cy="100" r="34" fill="var(--red)" opacity="${fx(clamp(r.I/.02,.15,.8),2)}"/>`;
   const bx=250,by=230;o+=`<rect class="ink thin" x="${bx}" y="${by}" width="300" height="60" style="fill:var(--hi)" fill-opacity=".45"/><rect x="${fx(bx+150-w/2,1)}" y="${by}" width="${fx(w,1)}" height="60" fill="var(--card)" stroke="var(--red)" stroke-dasharray="3 3"/>`+Tx(bx+40,by+36,'p','sym')+Tx(bx+260,by+36,'n','sym')+Tx(bx+150,by+78,'منطقة الاستنزاف: '+(r.Vd>0?'تضيق':'تتسع'));
-  if(s.mode==='ac')o+=scope(250,340,300,90,'')+wave(u=>Math.sin(u*TAU),250,385,300,38,'ink thin',100)+wave(u=>this.solve(s.Vm*Math.sin(u*TAU)).I*(s.has.r?s.R:.5)/s.Vm,250,385,300,38,'needle',100)+Tx(400,446,'الأزرق: الداخل — الأحمر: الفولطية على المقاومة');
+  if(s.mode==='ac')o+=scope(250,340,300,90,'')+wave(u=>Math.sin(u*TAU),250,385,300,38,'ps',100)+wave(u=>this.solve(s.Vm*Math.sin(u*TAU)).I*(s.has.r?s.R:.5)/s.Vm,250,385,300,38,'needle',100)+Tx(400,446,'الأزرق: الداخل — الأحمر: الفولطية على المقاومة');
   return o},
  reads(){const s=this.s,m=this.M[s.mat],r=this.solve(this.vin());
   const a=[['فولطية الثنائي',fx(r.Vd,2)+' V'],['التيار',eng(r.I,'A')],['نوع الانحياز',rtl(r.Vd>0?'أمامي':'عكسي')],['حاجز الجهد',m.vk+' V']];
@@ -158,7 +158,7 @@ mk({id:'spectra',ch:'c8',name:'أنواع الأطياف وذرة الهيدرو
   if(s.has.gas)o+=`<rect class="ink thin fillc" x="196" y="96" width="46" height="48" rx="6"/>`+Tx(219,164,'غاز '+s.ab);
   o+=Ph('M260 170L310 70L360 170Z','ink')+Ph('M285 120L335 118L430 60M335 118L430 96M335 118L430 132','ray')+Tx(310,196,'موشور');
   const y0=44,lv=n=>y0+170*(1-1/(n*n));o+=Tx(600,26,'مستويات طاقة الهيدروجين');
-  for(let n=1;n<=7;n++){const y=220-170*(1-1/(n*n))+(n===1?0:0);o+=Ph(`M500 ${fx(y,1)}H700`,'ink thin')+(n<5?Tx(714,y+4,'n='+n,'mono','start'):'')}
+  for(let n=1;n<=7;n++){const y=220-170*(1-1/(n*n))+(n===1?0:0);o+=Ph(`M500 ${fx(y,1)}H700`,'ink thin')+(n<5?Tx(714,y+(n===4?-1:n===3?9:4),'n='+n,'mono','start'):'')}
   if(t){const ya=220-170*(1-1/(s.ni*s.ni)),yb=220-170*(1-1/(s.nf*s.nf));o+=arrowS(560+s.nf*30,ya,560+s.nf*30,yb,'redpen')}
   o+=`<rect x="80" y="262" width="640" height="96" fill="#0d1226"/>`;
   if(kd!==1)for(let i=0;i<160;i++)o+=`<rect x="${80+i*4}" y="262" width="4.1" height="96" fill="${rgb(nmRGB(400+(i+.5)*300/160))}"/>`;
@@ -192,7 +192,7 @@ mk({id:'ruth',ch:'c9',name:'استطارة رذرفورد',
  draw(){const s=this.s,D=this.D(),k=.8;let o=`<defs><clipPath id="rc"><rect x="60" y="20" width="680" height="420"/></clipPath></defs><g clip-path="url(#rc)">`;
   for(const b of[20,60,110,170,240])o+=Ph(this.path(b),'ghost')+Ph(this.path(-b),'ghost');
   o+=Ph(this.path(s.b||.001),'needle')+'</g>';
-  o+=`<circle class="ghost" cx="400" cy="230" r="${fx(D*k,1)}"/><circle cx="400" cy="230" r="${fx(Math.max(3,this.Rn()*k),1)}" fill="var(--ink)"/>`+Tx(400,230+D*k+16,'D = '+fx(D,1)+' fm','mono')+Tx(110,36,'جسيمات ألفا ←','lbl sm','start');
+  o+=`<circle class="ghost" cx="400" cy="230" r="${fx(D*k,1)}"/><circle cx="400" cy="230" r="${fx(Math.max(3,this.Rn()*k),1)}" fill="var(--ink)"/>`+Tx(400,230+D*k+16,'D = '+fx(D,1)+' fm','mono')+Tx(110,32,'جسيمات ألفا','lbl sm','start')+arrowS(190,28,232,28,'ink thin');
   return o+Ph('M60 230H740','ghost')+Tx(640,46,'زاوية الاستطارة: '+fx(this.th()*180/Math.PI,1)+'°','mono')},
  reads(){return [['زاوية الاستطارة θ',fx(this.th()*180/Math.PI,1)+'°'],['أقرب مسافة في تصادم مباشر D',fx(this.D(),1)+' fm'],['أقرب مسافة لهذا المسار',fx(this.rmin(),1)+' fm'],['نصف قطر النواة التقريبي',fx(this.Rn(),1)+' fm']]},
  diag(){const s=this.s,t=this.th()*180/Math.PI,o=[];

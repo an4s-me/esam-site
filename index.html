@@ -175,7 +175,7 @@ html.room .wc{inline-size:2.7em;block-size:2.7em}html.room .ttip{font-size:1.05e
 .scp{display:flex;flex-direction:column;gap:.35em}
 #b3scope{display:block;width:100%;height:auto;border-radius:.9em;background:var(--paper);box-shadow:var(--ring)}
 .pinrow{display:grid;grid-template-columns:1fr 1fr;gap:.4em;margin-top:.6em}.pinrow .btn{min-height:var(--tap);white-space:nowrap}.pinrow .btn:disabled{opacity:.45}.csvb{margin-top:.6em;width:100%}
-html.guess #b3leg,html.guess #b3scope{visibility:hidden}html.guess .scp{position:relative}html.guess .scp::after{content:'الإشارة مخفية حتى تكشف القراءات';position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:1em;color:var(--pencil);font-size:.92em;border-radius:.9em;box-shadow:var(--ring)}
+html.guess #b3leg,html.guess #b3scope{visibility:hidden}html.guess .tulive b,html.guess #tuPX,html.guess #tuPY,html.guess .tutbl td[dir]{color:transparent;position:relative;user-select:none}html.guess .tulive b::after,html.guess #tuPX::after,html.guess #tuPY::after,html.guess .tutbl td[dir]::after{content:'؟';position:absolute;inset:0;display:grid;place-items:center;color:var(--hi-ink)}html.guess .tuchart,html.guess .tures{visibility:hidden}html.guess .scp{position:relative}html.guess .scp::after{content:'الإشارة مخفية حتى تكشف القراءات';position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:1em;color:var(--pencil);font-size:.92em;border-radius:.9em;box-shadow:var(--ring)}
 html.guess #b3notes li:not(.err):not(.warn){display:none}html.guess #b3notes::before{content:'القراءات مخفية. اسأل الطلاب عمّا سيقرؤه كل مقياس، ثم اضغط «اكشف».';display:block;padding:.7em .9em;border-radius:.8em;box-shadow:var(--ring);color:var(--pencil)}html.guess .rtools{visibility:hidden}.rc.gs .rv b{color:var(--hi-ink,inherit)}
 #b3leg{margin:0;min-height:1.5em;font-size:.78em;color:var(--pencil);display:flex;flex-wrap:wrap;gap:.2em 1em}
 .ltabs{--i:0;position:relative;display:grid;grid-template-columns:1fr 1fr;padding:.22em;border-radius:.95em;background:var(--soft)}
@@ -237,6 +237,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-areas:
 .bhead{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
 .bhead p{margin:3px 0 0;color:var(--pencil);max-width:56ch}
 .law{font-family:var(--f-math);font-size:18px;line-height:1.5;color:var(--ok);border:1.5px dotted rgba(var(--ok-rgb),.55);padding:6px 14px;border-radius:999px;max-width:100%}
+#stage text{paint-order:stroke;stroke:var(--stage2);stroke-width:4px;stroke-linejoin:round}
 #stage,#plot{direction:ltr;display:block;width:100%;height:auto}
 #stage{border:1px solid var(--line);border-radius:14px;user-select:none;-webkit-user-select:none;background-color:var(--stage2);
   background-image:linear-gradient(var(--grid-b) 1px,transparent 1px),linear-gradient(90deg,var(--grid-b) 1px,transparent 1px),linear-gradient(var(--grid-a) 1px,transparent 1px),linear-gradient(90deg,var(--grid-a) 1px,transparent 1px);background-size:10% 17.39%,10% 17.39%,2% 3.478%,2% 3.478%}
@@ -416,7 +417,7 @@ html.galopen{overflow:hidden}
 .credit .by{font-family:var(--f-latin);color:var(--ink);font-size:13.5px}
 /* شاشة الصف: الدفتر يتسع مثل المنضدة ويأخذ الجهاز أكثر من 70% من العرض */
 @media (min-width:1500px){#nb{--bw:max(100%,min(calc(100vw - 48px),1640px));width:var(--bw);margin-inline:calc((100% - var(--bw))/2)}#nb main{grid-template-columns:minmax(0,1fr) clamp(340px,26%,420px)}#reads dd{font-size:20px}}
-@media (max-width:560px){.allx{flex:1 1 100%;justify-content:center}.hero .modes{flex:1 1 100%;justify-content:center}.hero .modes button{flex:1}}
+@media (max-width:560px){.allx{flex:1 1 100%;justify-content:center}.hero .modes{flex:1 1 100%;justify-content:center}.hero .modes button{flex:1 1 auto;padding:0 6px;font-size:13px}}
 .rpin{display:none}
 .bhead{scroll-margin-top:10px}
 #b3{scroll-margin-top:8px}
@@ -1032,6 +1033,34 @@ max-height:55vh;
 overflow:auto;
 }
 }
+/* ───── مختبر الضوء ───── */
+.lx{--ease:cubic-bezier(.16,1,.3,1);--tap:44px;--bw:max(100%,min(calc(100vw - 48px),1640px));width:var(--bw);margin-inline:calc((100% - var(--bw))/2);display:grid;grid-template-columns:clamp(310px,27%,430px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"ms ms" "p st";gap:12px;height:clamp(600px,calc(100vh - 150px),940px);font-size:clamp(14px,1vw,18px)}
+.lxms{grid-area:ms;display:flex;gap:.4em;overflow-x:auto;scrollbar-width:none}.lxms button{flex:none;min-height:var(--tap);padding:0 1.1em;border-radius:.8em;font-weight:600;color:var(--pencil);background:rgba(var(--ink-rgb),.06)}.lxms button[aria-pressed=true]{background:var(--hi);color:var(--on-hi)}
+.lxp0{grid-area:p;overflow:auto;padding:1.1em;display:flex;flex-direction:column;gap:.75em}.lxp0 h2{font-size:1.5em}.lxp0 h3{margin:.5em 0 0;font-size:1.08em}.lxp0 .goal{margin:0;color:var(--pencil)}.lxp0 .lawbig{margin:0;font-size:1.5em;direction:ltr;text-align:start;color:var(--hi-ink)}
+.lxp0 button,.lxtl button,.lxdk button,.lxscr button{transition:background-color .2s,transform .15s}.lxp0 button:active,.lxtl button:active,.lxdk button:active{transform:scale(.96)}
+.lx .btn{min-height:var(--tap);border-radius:.8em;border:0;background:rgba(var(--ink-rgb),.08);display:inline-flex;align-items:center;justify-content:center;padding:0 1em;font-size:.94em}.lx .btn.pri{background:var(--hi)}.lx .btn.quiet{color:var(--pencil)}.lx .btn:disabled{opacity:.35;pointer-events:none}
+.lxcard{border-radius:1em;background:rgba(var(--ink-rgb),.05);padding:.85em .95em;display:grid;gap:.7em}.lxcard header{display:flex;justify-content:space-between;align-items:baseline;gap:.6em;flex-wrap:wrap}.lxcard header b{font-size:1.12em}.lxcard header span{color:var(--pencil);font-size:.86em}.lxcard header i{font-style:normal}.lxcard p{margin:0}
+.var output,.lxr output{cursor:text;text-decoration:underline dotted;text-underline-offset:.3em;text-decoration-color:rgba(var(--ok-rgb),.5)}.v2 output{text-decoration:none;cursor:pointer}.numin{width:5.6em;font:inherit;color:inherit;background:var(--paper);border:1.5px solid var(--ok);border-radius:.4em;padding:.15em .4em;direction:ltr;text-align:center}
+.lxtl .tl:disabled{opacity:.4;pointer-events:none}
+.lxr{display:flex;align-items:center;justify-content:space-between;gap:.6em;flex-wrap:wrap}.lxr.rg{display:grid;grid-template-columns:1fr auto;gap:.1em .6em}.lxr.rg>div{grid-column:1/-1;display:flex;align-items:center;gap:.4em;direction:ltr}.lxr output{color:var(--ok);font-weight:600}.lxr input[type=range]{flex:1;min-width:0;height:var(--tap);accent-color:var(--hi)}.lxr .q{font-size:1.4em;color:var(--hi-ink)}
+.lxr select,.lxb input{min-height:var(--tap);border-radius:.7em;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;padding:0 .7em;max-width:100%}.lxb input{width:7.5em;direction:ltr;text-align:center}
+.lxr button,.lxscr button{min-width:var(--tap);min-height:var(--tap);border-radius:.7em;background:rgba(var(--ink-rgb),.08);font-size:1.2em}.lxr .stp{display:inline-flex;align-items:center;gap:.5em;direction:ltr}.lxr .stp b{min-width:1.6em;text-align:center;font-size:1.15em}
+.lxb{display:flex;flex-wrap:wrap;gap:.4em}
+.lxd{margin:0;display:grid;gap:.35em}.lxd div{display:flex;justify-content:space-between;gap:.8em;padding:.5em .8em;border-radius:.7em;background:rgba(var(--ink-rgb),.05)}.lxd dt{color:var(--pencil)}.lxd dd{margin:0;font-weight:700;color:var(--ok)}
+.lxp0 .nl{list-style:none;margin:0;padding:0;display:grid;gap:.45em}.lxp0 .nl li{display:block;background:none;line-height:1.75;padding-inline-start:.9em;border-inline-start:3px solid var(--ok)}.lxp0 .nl li.ok{border-color:var(--good)}.lxp0 .nl li.warn{border-color:var(--amber)}
+.lxk{list-style:none;margin:0;padding:0;display:grid;gap:.4em}.lxk li{padding-inline-start:1.9em;position:relative;line-height:1.7}.lxk li::before{content:"";position:absolute;inset-inline-start:.2em;top:.35em;width:1em;height:1em;border-radius:50%;border:2px solid var(--pencil)}.lxk li.ok{color:var(--pencil)}.lxk li.ok::before{background:var(--good);border-color:var(--good)}
+.lxt{width:100%;border-collapse:collapse}.lxt th{font-weight:600;color:var(--pencil);font-size:.86em;text-align:start;padding:.3em}.lxt td{padding:.35em .3em;border-top:1px solid var(--line);text-align:start;font-weight:600}
+.lxp{width:100%;height:auto;display:block}.lxp text{fill:var(--pencil);font-size:11px;font-family:var(--f-body)}.lxp .ax{stroke:var(--pencil);fill:none;stroke-width:1}.lxp .cu{stroke:var(--ok);fill:none;stroke-width:2}.lxp .pt{fill:var(--hi)}.lxp .nw{fill:none;stroke:var(--red);stroke-width:2}
+.lxst{grid-area:st;position:relative;border-radius:20px;overflow:hidden;background:#0a1020;min-height:0;--ink-rgb:242,245,250;--paper-rgb:10,14,28;--ink:#F2F5FA;--pencil:#A9B4CB;color:#F2F5FA}#lxC{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.lxtl{position:absolute;top:.8em;inset-inline-start:.8em;display:flex;flex-wrap:wrap;gap:.2em;padding:.3em;border-radius:1em;max-width:calc(100% - 13em)}.lxst .tl{min-height:var(--tap);color:#F2F5FA}.lxst .tl:hover{background:rgba(255,255,255,.1)}.lxst .tl[aria-pressed=true]{background:var(--hi);color:var(--on-hi)}
+.lxbig{position:absolute;top:.8em;inset-inline-end:.8em;border-radius:1em;padding:.5em 1.1em;text-align:center;display:grid;min-width:10.5em}.lxbig small{color:#A9B4CB;font-size:.82em}.lxbig b{font-size:2.3em;line-height:1.15;color:#00D9FF;font-weight:700}.lxbig i{font-style:normal;font-size:.5em;margin-inline-start:.2em}
+.lxmsg{position:absolute;inset-inline:0;margin-inline:auto;top:5.4em;width:max-content;max-width:80%;padding:.7em 1.2em;border-radius:1em;z-index:3}
+.lxbt{position:absolute;inset-inline:.8em;bottom:.8em;display:flex;gap:.7em;align-items:end;justify-content:space-between;pointer-events:none}.lxbt>*{pointer-events:auto}
+.lxscr{flex:1;min-width:0;max-width:44em;border-radius:1em;padding:.5em .6em .4em}.lxscr header{display:flex;justify-content:space-between;align-items:center;font-size:.84em;color:#A9B4CB;padding:0 .3em .3em}.lxscr header>span:last-child{display:flex;gap:.3em;direction:ltr}.lxscr button{font-size:.95em;color:#F2F5FA;padding:0 .6em}#lxS{width:100%;height:10.5em;display:block;border-radius:.6em;background:#070b16;touch-action:none;cursor:ew-resize}
+.lxdk{border-radius:1em;padding:.5em .6em;display:grid;gap:.3em;max-width:17em}.lxdk small{color:#A9B4CB;padding-inline-start:.4em}.lxdk>div{display:flex;flex-wrap:wrap;gap:.25em}.lxdk .tl{background:rgba(255,255,255,.07)}
+html.lxroom{overflow:hidden}html.lxroom #lx{position:fixed;inset:0;z-index:60;width:auto;margin:0;height:auto;padding:12px;background:var(--paper);font-size:clamp(17px,1.35vw,30px);--tap:max(52px,2.6em)}html.lxroom .lxbig b{font-size:3.4em}html.lxroom #lxS{height:11.5em}
+@media (max-width:1180px){.lxbt{flex-direction:column;align-items:stretch}.lxdk{max-width:none}.lxscr{max-width:none}#lxS{height:8em}}
+@media (max-width:860px){.lx{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;grid-template-areas:"ms" "st" "p";height:auto}.lxst{height:min(86vh,680px)}.lxp0{overflow:visible}.lxtl{max-width:calc(100% - 1.6em);flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.lxtl .tl{flex:none}.lxbig{top:4.6em;padding:.3em .8em;min-width:0}.lxbig b{font-size:1.6em}.lxmsg{top:9em}.lxdk>div{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.lxdk .tl{flex:none}}
 </style>
 </head>
 <body>
@@ -1062,6 +1091,7 @@ window.FX=(function(){var SUB='₀₁₂₃₄₅₆₇₈₉',E={'&':'&amp;','<
   <button class="skx" id="skOpen" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="7.5" height="7.5" rx="1.6"/><rect x="13" y="4.5" width="7.5" height="7.5" rx="1.6"/><rect x="3.5" y="14" width="7.5" height="6" rx="1.6"/><rect x="13" y="14" width="7.5" height="6" rx="1.6"/></svg><span>الواجهات</span></button>
   <div class="modes" role="group" aria-label="طريقة العرض">
     <button id="m3" aria-pressed="true">المنضدة ثلاثية الأبعاد</button>
+    <button id="m4" aria-pressed="false">مختبر الضوء</button>
     <button id="m2" aria-pressed="false">دفتر التجارب</button>
   </div>
 </header>
@@ -1097,14 +1127,31 @@ window.FX=(function(){var SUB='₀₁₂₃₄₅₆₇₈₉',E={'&':'&amp;','<
       <div class="help glass" id="b3help" hidden><b>طريقة الاستعمال</b><ul>
         <li>اسحب القطعة من الشريط السفلي إلى المنضدة، وحرّكها بيدك.</li>
         <li>للتوصيل: اسحب من طرف إلى طرف، أو انقر طرفاً ثم الطرف الثاني.</li>
-        <li>انقر أي قطعة لتغيير قيمها أو تدويرها أو رفعها، وانقر المفتاح لفتحه وغلقه.</li>
+        <li>انقر أي قطعة لتغيير قيمها أو تدويرها أو تكرارها أو رفعها، وانقر المفتاح لفتحه وغلقه. انقر الرقم نفسه لتكتب أي قيمة، حتى لو كانت خارج مدى المنزلق.</li>
         <li>على شاشة اللمس: إصبع واحد للقطع والأسلاك، وإصبعان لتدوير المشهد وتقريبه.</li>
         <li>«تنبّأ» (تحت «أدوات أكثر») يخفي قراءات المقاييس ليتوقعها الطلاب، و«اكشف» يظهرها.</li>
         <li>إذا ابتعد المنظر: انقر الفراغ نقرتين ليرجع. و«تثبيت القطع» يمنع تحريكها أثناء الشرح.</li>
-        <li>«تراجع» يرجّع آخر حركة، وآخر منضدة تُحفظ تلقائياً. لوحة المفاتيح: الأسهم تحرّك القطعة المختارة، R تدوّرها، Delete ترفعها.</li>
+        <li>«تراجع» يرجّع آخر حركة، وآخر منضدة تُحفظ تلقائياً. لوحة المفاتيح: الأسهم تحرّك القطعة المختارة، R تدوّرها، F تقلبها، D تكرّرها، Delete ترفعها.</li>
       </ul></div>
       <div class="ctx glass" id="b3ctx" hidden></div></div>
     <div class="dockwrap"><div class="tucap glass" id="tuCap" role="status" hidden></div><div class="wallhint glass">المس جهازاً في الخزانة لينزل إلى المنضدة، أو اسحبه إلى مكانه</div><div class="dock glass" id="b3dock" aria-label="صندوق القطع"></div></div>
+  </div>
+</section>
+<section id="lx" class="lx" aria-label="مختبر الضوء" hidden>
+  <nav class="lxms" id="lxMs" aria-label="تجارب الضوء"></nav>
+  <aside class="lxp0 sheet" id="lxP"></aside>
+  <div class="lxst" id="lxWrap">
+    <canvas id="lxC" aria-label="سكة بصرية ثلاثية الأبعاد"></canvas>
+    <div class="lxtl glass" id="lxTools" role="toolbar" aria-label="أدوات العرض">
+      <button class="tl" data-vw="main">منظر عام</button><button class="tl" data-vw="screen">الشاشة</button><button class="tl" data-vw="pol">الاهتزاز</button><button class="tl" data-vw="top">من الأعلى</button>
+      <button class="tl" id="lxVec" aria-pressed="true">أسهم الاهتزاز</button><button class="tl" id="lxPlay" aria-pressed="false">إيقاف الحركة</button><button class="tl" id="lxUndo" disabled>تراجع</button><button class="tl" id="lxRst">أعد التركيب</button><button class="tl" id="lxRoom" aria-pressed="false">عرض الصف</button>
+    </div>
+    <div class="lxbig glass" id="lxBig"></div>
+    <div class="lxmsg glass" id="lxMsg" role="status" hidden></div>
+    <div class="lxbt">
+      <div class="lxscr glass"><header><span id="lxW"></span><span id="lxZ"><button data-z="-1" aria-label="قرّب">+</button><button data-z="0">تلقائي</button><button data-z="1" aria-label="أبعد">−</button></span></header><canvas id="lxS" tabindex="0" aria-label="الشاشة عن قرب. اسحب العلامتين لقياس المسافة"></canvas></div>
+      <div class="lxdk glass"><small>أضف إلى السكة</small><div id="lxDock"></div></div>
+    </div>
   </div>
 </section>
 <div id="nb" hidden>
@@ -1150,11 +1197,14 @@ window.FX=(function(){var SUB='₀₁₂₃₄₅₆₇₈₉',E={'&':'&amp;','<
 <script src="more.js"></script>
 <script src="tutor.js"></script>
 <script src="skins.js"></script>
+<script src="optics3d.js"></script>
 <script>
 const H0=location.hash.slice(1);
 boot();
-(()=>{const m3=$('#m3'),m2=$('#m2');let up=false;
- const mode=d=>{$('#b3').hidden=!d;$('#nb').hidden=d;m3.setAttribute('aria-pressed',d);m2.setAttribute('aria-pressed',!d);if(up)B3.show(d);if(!d)ui()};
+(()=>{const m3=$('#m3'),m2=$('#m2'),m4=$('#m4');let up=false;
+ const mode=(d,x)=>{$('#b3').hidden=!d;$('#lx').hidden=!x;$('#nb').hidden=d||!!x;m3.setAttribute('aria-pressed',d);m4.setAttribute('aria-pressed',!!x);m2.setAttribute('aria-pressed',!d&&!x);if(up)B3.show(d);if(!x)LX.show(false);if(!d&&!x)ui()};
+ window.openLight=id=>{try{if(typeof TU!=='undefined'&&TU)TU.gallery(false)}catch(_){}mode(false,true);if(!LX.show(true,id)){mode(false);$('#glmsg').hidden=false;$('#glwhy').textContent='مختبر الضوء يحتاج الرسم ثلاثي الأبعاد أيضاً. تجارب الضوء الأساسية متاحة في دفتر التجارب.'}};
+ m4.onclick=()=>openLight();
  m2.onclick=()=>{mode(false);go(cur.id)};
  const lib=()=>window.THREE&&THREE.OrbitControls&&typeof B3!=='undefined',start=()=>{if(up)return true;if(lib()){try{B3.init();up=true;if(typeof TU!=='undefined'&&TU)TU.init();if(typeof SKN!=='undefined')SKN.init()}catch(e){console.error(e)}}
   try{if(typeof TU!=='undefined'&&TU)TU.boot()}catch(e){console.error(e)}
@@ -1162,7 +1212,7 @@ boot();
  m3.onclick=()=>{if(!start())return;try{history.replaceState(null,'','#bench')}catch(_){}mode(true)};
  $('#glretry').onclick=()=>{if(!lib())return location.reload();if(start())m3.onclick()};
  start();
- if(up&&!EX[H0])m3.onclick();else mode(false);
+ const lx0=/^#lx(?:-(\w+))?$/.exec(location.hash);if(lx0&&lib())openLight(lx0[1]);else if(up&&!EX[H0])m3.onclick();else mode(false);
 })();
 </script>
 </body>

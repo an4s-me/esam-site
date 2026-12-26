@@ -79,7 +79,7 @@ mk({id:'magnet',ch:'c2',name:'المغناطيس والملف',touch:'none',live
   for(let i=0;i<9;i++)o+=`<ellipse class="ink thin" cx="${178+i*14}" cy="230" rx="10" ry="56"/>`;
   o+=gauge(200,96,'الكلفانوميتر',s.emf,.02*s.N/200,eng(s.emf/10,'A'));
   const np=s.pole>0;o+=`<rect class="ink" style="fill:${np?'var(--red)':'var(--ok)'}" fill-opacity=".3" x="${mx}" y="208" width="85" height="44"/><rect class="ink" style="fill:${np?'var(--ok)':'var(--red)'}" fill-opacity=".3" x="${mx+85}" y="208" width="85" height="44" style="cursor:grab"/>`+Tx(mx+42,236,np?'N':'S','sym')+Tx(mx+127,236,np?'S':'N','sym');
-  if(on){const face=app?(np?'N':'S'):(np?'S':'N');o+=Tx(318,172,'وجه الملف: '+face,'lbl sm red','start')+arrowS(mx+85,196,mx+85+(app?-46:46),196,'redpen')+(s.emf>0?arrowS(176,150,176,112,'ray'):arrowS(176,112,176,150,'ray'))}
+  if(on){const face=app?(np?'N':'S'):(np?'S':'N');o+=Tx(318,172,'وجه الملف: '+face,'lbl sm red','start')+arrowS(mx+85,196,mx+85+(app?-46:46),196,'redpen')+(s.emf>0?arrowS(176,170,176,138,'ray'):arrowS(176,138,176,170,'ray'))}
   return o+Tx(Math.min(mx+85,680),278,'البعد عن وجه الملف: '+fx(s.x*100,1)+' cm')},
  reads(){const s=this.s;return [['ق.د.ك المحتثة ε',fx(s.emf*1e3,2)+' mV'],['الفيض خلال اللفة Φ',eng(this.phi(s.x),'Wb')],['سرعة المغناطيس',fx(s.v*100,1)+' cm/s'],['التيار المحتث (R = 10 Ω)',eng(s.emf/10,'A')]]},
  diag(){const s=this.s,o=[];
@@ -174,7 +174,7 @@ mk({id:'eddy',ch:'c2',name:'التيارات الدوّامة',live:1,
    o.push(N('info',`تقطيع الصفيحة إلى ${s.n} شرائح يضيّق مسارات التيارات الدوّامة ويزيد مقاومتها، فتضعف قوة الكبح بنحو ${s.n*s.n} مرة وتستمر الصفيحة بالاهتزاز.`));
    o.push(N('info','طاقة اهتزاز الصفيحة الكاملة لم تختفِ: تحولت إلى حرارة فيها. قوة الكبح تتناسب مع B² ومع السرعة.'))}
   return o},
- plot(){const s=this.s;return {title:'زاوية الاهتزاز مقابل الزمن',xr:[Math.max(0,s.t-12),Math.max(12,s.t)],yr:[-s.a0*1.1,s.a0*1.1],series:[{d:s.H[1],c:'ps2'},{d:s.H[0],c:'ps'}],xl:'t (s)',yl:'θ (°)',cap:'الأزرق الداكن: الصفيحة الكاملة. الأحمر: المقطّعة.'}}
+ plot(){const s=this.s;return {title:'زاوية الاهتزاز مقابل الزمن',xr:[Math.max(0,s.t-12),Math.max(12,s.t)],yr:[-s.a0*1.1,s.a0*1.1],series:[{d:s.H[1],c:'ps2'},{d:s.H[0],c:'ps'}],xl:'t (s)',yl:'θ (°)',cap:'الأزرق: الصفيحة الكاملة. الأحمر: المقطّعة.'}}
 });
 
 mk({id:'gen',ch:'c2',name:'المولّد الكهربائي',live:1,
@@ -215,7 +215,7 @@ mk({id:'rod',ch:'c2',name:'الساق المنزلقة على السكة',live:1
   o+=Ph(`M150 ${y1}H710M150 ${y2}H710M150 ${y1}V${(y1+y2)/2-30}M150 ${(y1+y2)/2+30}V${y2}`)+rot(150,(y1+y2)/2,90,resS(150,(y1+y2)/2))+Tx(112,(y1+y2)/2+4,'R','mono');
   o+=Ph(`M${fx(x,1)} ${y1-14}V${y2+14}`,'ink thick');
   const my=(y1+y2)/2;if(s.F>0)o+=arrowS(x,my,x+20+s.F*500,my,'ink')+Tx(x+30+s.F*500,my-8,'F','mono','start');
-  if(k*s.v>.002)o+=arrowS(x,my+22,x-20-k*s.v*500,my+22,'redpen')+Tx(x-30-k*s.v*500,my+16,'F_B','mono red','end');
+  const fb=Math.min(k*s.v*500,x-90);if(k*s.v>.002)o+=arrowS(x,my+22,x-20-fb,my+22,'redpen')+Tx(x-30-fb,my+16,'F_B','mono red','end');
   if(B&&s.v>.01)o+=(B>0?arrowS(x+12,y2-20,x+12,y1+20,'ray'):arrowS(x+12,y1+20,x+12,y2-20,'ray'))+Tx(x+20,y1+34,'I','mono','start');
   return o+Tx(430,440,B?'المجال '+(B>0?'داخل الصفحة ×':'خارج من الصفحة •'):'لا مجال مغناطيسي','lbl sm pencil')},
  reads(){const s=this.s,B=s.has.mg?s.B:0,e=Math.abs(B)*s.l*s.v,I=e/s.R;return [['السرعة v',fx(s.v,2)+' m/s'],['ق.د.ك الحركية ε',eng(e,'V')],['التيار المحتث I',eng(I,'A')],['القوة المغناطيسية F_B',eng(this.k()*s.v,'N')],['قدرة المقاومة I²R',eng(I*I*s.R,'W')],['قدرة قوة السحب F·v',eng(s.F*s.v,'W')]]},

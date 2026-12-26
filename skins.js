@@ -195,7 +195,7 @@ function symTex(t){if(SYT[t])return SYT[t];return SYT[t]=ctex(800,480,x=>{x.scal
   s.replace(/<text x="([\d.]+)" y="([\d.]+)">(.)<\/text>/g,(m,a,b,c)=>{x.font='700 10px "Space Grotesk",Arial,sans-serif';x.textAlign='center';x.fillText(c,+a,+b)});
   for(const cx of [4,36]){x.beginPath();x.arc(cx,12,1.25,0,7);x.fill()}if(t==='am'||t==='vm'||t==='gal'){x.font='700 7px "Space Grotesk",Arial,sans-serif';x.textAlign='center';x.fillText('+',4,7)}})}
 function symPart(p){if(p.sy||A.TY[p.t].noterm)return;const g=p.g,body=new T.Group();[...g.children].forEach(o=>{if(o.isSprite||o===p.fr||o.userData.term)return;body.add(o)});g.add(body);p.bodyG=body;
- const m=bas({map:symTex(p.t),transparent:true,depthWrite:false,opacity:0}),s=new T.Mesh(new T.PlaneGeometry(2,1.2),m);s.rotation.x=-Math.PI/2;s.position.set(0,.03,.42);s.renderOrder=2;s.userData.part=p;s.visible=false;g.add(s);p.sy=s}
+ const m=bas({map:symTex(p.t==='sw'&&p.closed?'swc':p.t),transparent:true,depthWrite:false,opacity:0}),s=new T.Mesh(new T.PlaneGeometry(2,1.2),m);s.rotation.x=-Math.PI/2;s.position.set(0,.03,.42);s.renderOrder=2;s.userData.part=p;s.visible=false;g.add(s);p.sy=s}
 const inkCol=()=>LC(hx(S[ST.id].c.ink));
 let Elbow=null;
 function elbow(a,e,b){if(!Elbow){Elbow=class extends T.Curve{constructor(a,e,b){super();this.a=a;this.e=e;this.b=b;this.d1=e.clone().sub(a).normalize();this.d2=b.clone().sub(e).normalize();this.dm=this.d1.clone().add(this.d2).normalize()}
@@ -213,7 +213,7 @@ function symApply(){if(!HAS)return;const on=ST.sym,ink=inkCol(),hi=LC(hx(S[ST.id
  A.rewire();A.relabel()}
 function setSym(v){if(!HAS||!ST.up)return;ST.sym=!!v;symApply();A.setTop(ST.sym);extras()}
 function symTick(){if(!ST.sym)return;const ink=inkCol(),hi=LC(hx(S[ST.id].c.hi)),red=LC(0xff5a5f);let dirty=false;
- for(const p of A.parts){if(A.TY[p.t].noterm)continue;if(!p.symOn){dirty=true;break}const lit=p.t==='lamp'?p.th>.35:p.t==='led'?(p.lum||0)>.15:p.t==='neon'?(p.ng||0)>.2:false;p.sy.material.color.copy(p.bad?red:lit?hi:ink)}
+ for(const p of A.parts){if(A.TY[p.t].noterm)continue;if(!p.symOn){dirty=true;break}if(p.t==='sw'&&p.sy){const mp=symTex(p.closed?'swc':'sw');if(p.sy.material.map!==mp){p.sy.material.map=mp;p.sy.material.needsUpdate=true}}const lit=p.t==='lamp'?p.th>.35:p.t==='led'?(p.lum||0)>.15:p.t==='neon'?(p.ng||0)>.2:false;p.sy.material.color.copy(p.bad?red:lit?hi:ink)}
  if(!dirty)for(const w of A.wires)if(!w.sy){dirty=true;break}if(dirty)symApply()}
 
 /* ═════ القراءات المثبّتة فوق المشهد ═════ */
@@ -250,16 +250,16 @@ function vrow(p,k,i,d){const P=presets(d);return `<div class="var v2"><div class
  ${P.length>1?`<div class="vp" data-pp="${i}|${k}">${P.map(v=>`<button type="button" data-ps="${i}|${k}|${v}" aria-pressed="${p[k]===v}">${v}</button>`).join('')}</div>`:''}</div>`}
 function vset(i,k,v){document.querySelectorAll(`[data-pp="${i}|${k}"] button`).forEach(b=>b.setAttribute('aria-pressed',+b.dataset.ps.split('|')[2]===v))}
 const AR='٠١٢٣٤٥٦٧٨٩',norm=s=>s.replace(/[٠-٩]/g,c=>AR.indexOf(c)).replace(/[٫,،]/g,'.');
-let KP=null;
+let KP=null;const lo=d=>d[6]!=null?d[6]:d[1],hi=d=>d[7]!=null?d[7]:d[2];
 function kpOpen(i,k){const p=A.parts[i];if(!p)return;const d=A.TY[p.t].vars[k];if(!d)return;kpClose();const el=document.createElement('div');el.className='kp';el.id='skKp';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','إدخال قيمة');
- el.innerHTML=`<div class="kpb"><h4>${d[5]} · ${A.TY[p.t].n}${A.nth(p)}</h4><div class="kpd"><span id="kpV"></span><small>${d[4]}</small></div><p class="kpm" id="kpM">المدى من ${d[1]} إلى ${d[2]} ${d[4]}</p>
+ el.innerHTML=`<div class="kpb"><h4>${d[5]} · ${A.TY[p.t].n}${A.nth(p)}</h4><div class="kpd"><span id="kpV"></span><small>${d[4]}</small></div><p class="kpm" id="kpM">المدى من ${lo(d)} إلى ${hi(d)} ${d[4]}</p>
  <div class="kpg">${['7','8','9','⌫','4','5','6','C','1','2','3','.','0'].map(c=>`<button type="button" data-kk="${c}"${c==='⌫'?' aria-label="امسح رقماً"':c==='C'?' aria-label="امسح الكل"':''}>${c}</button>`).join('')}<button type="button" class="ok" data-kk="ok">تطبيق</button><button type="button" data-kk="no" style="font:600 .95em var(--f-body)">إلغاء</button></div></div>`;
  $('b3wrap').appendChild(el);KP={i,k,d,s:'',el};kpShow();el.addEventListener('click',e=>{const b=e.target.closest('[data-kk]');if(b)kpKey(b.dataset.kk);else if(e.target===el)kpClose()})}
 function kpShow(){const v=$('kpV');if(v)v.textContent=KP.s||'—'}
 function kpKey(c){if(!KP)return;const d=KP.d,M=$('kpM');if(c==='no')return kpClose();if(c==='C')KP.s='';else if(c==='⌫')KP.s=KP.s.slice(0,-1);
- else if(c==='ok'){const v=parseFloat(norm(KP.s));if(!isFinite(v)){M.textContent='اكتب رقماً أولاً.';M.className='kpm bad';return}if(v<d[1]-1e-9||v>d[2]+1e-9){M.textContent=`القيمة ${KP.s} خارج المدى. المسموح من ${d[1]} إلى ${d[2]} ${d[4]}.`;M.className='kpm bad';return}A.setVar(KP.i,KP.k,v,true);return kpClose()}
+ else if(c==='ok'){const v=parseFloat(norm(KP.s));if(!isFinite(v)){M.textContent='اكتب رقماً أولاً.';M.className='kpm bad';return}if(v<lo(d)-1e-9||v>hi(d)+1e-9){M.textContent=`القيمة ${KP.s} خارج المدى. المسموح من ${lo(d)} إلى ${hi(d)} ${d[4]}.`;M.className='kpm bad';return}A.setVar(KP.i,KP.k,v,true,true);return kpClose()}
  else if(c==='.'){if(!KP.s.includes('.'))KP.s+=KP.s?'.':'0.'}else if(/^\d$/.test(c)){if(KP.s.replace('.','').length<7)KP.s+=c}
- M.textContent=`المدى من ${d[1]} إلى ${d[2]} ${d[4]}`;M.className='kpm';kpShow()}
+ M.textContent=`المدى من ${lo(d)} إلى ${hi(d)} ${d[4]}`;M.className='kpm';kpShow()}
 function kpClose(){if(KP){KP.el.remove();KP=null}}
 function valInit(){if(!HAS)return;A.HK.vrow=vrow;A.HK.vset=vset;const root=$('b3');
  root.addEventListener('click',e=>{const ps=e.target.closest('[data-ps]');if(ps){const [i,k,v]=ps.dataset.ps.split('|');A.setVar(+i,k,+v,true);return}const kp=e.target.closest('[data-kp]');if(kp){const [i,k]=kp.dataset.kp.split('|');kpOpen(+i,k)}});

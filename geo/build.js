@@ -1,5 +1,6 @@
 /* المُنشئ الحر: قائمة عمليات إنشاء (ops) تُحسب بالترتيب فتعطي شكلاً {P,pt,els} وقياسات دقيقة.
    كل عملية تعتمد على أسماء ما قبلها، فتغيير رقم واحد يعيد حساب الشكل كله. رياضيات صِرفة بلا three.js. */
+import {ask} from './ask.js';
 import {D2R,add,sub,mul,dot,cross,len,norm,dist,mid,ang,foot,footP,rot,angLP,angPP,near,nf} from './m.js';
 
 const UP=[0,1,0],E=1e-6;
@@ -102,11 +103,20 @@ export function evalOps(ops){
   else if(t==='mPP'){if(needPl(i,o.plane)&&needPl(i,o.plane2)){const v0=dihVal(PL[o.plane],PL[o.plane2]),v=v0==null?0:v0;meas.push({i,lab:'الزاوية بين $('+o.plane+')$ و $('+o.plane2+')$',val:v,u:'°',note:near(v,90,1e-4)?'متعامدان':v0==null?(Math.abs(dP(PL[o.plane2].o,PL[o.plane]))<1e-6?'منطبقان':'متوازيان'):'والمكمّلة '+nf(180-v)+'°'})}}
   else if(t==='mDP'){if(need(i,o.a)&&needPl(i,o.plane))meas.push({i,lab:'بُعد $'+o.a+'$ عن $('+o.plane+')$',val:Math.abs(dP(P[o.a],PL[o.plane])),u:''})}
   else if(t==='mAr'){const ps=o.pts||[];if(ps.length<3){err[i]='اختر ثلاث نقاط على الأقل';return}if(need(i,...ps)){if(!coplanar(ps.map(p=>P[p]))){err[i]='الرؤوس ليست في مستوٍ واحد، فلا مساحة مستوية لها';return}meas.push({i,lab:'مساحة $'+ps.join('')+'$',val:polyArea(ps.map(p=>P[p])),u:'²'})}}
+  else if(t==='ask'){const A=ask(o.text||'');if(A.st!=='ok'){err[i]=A.st==='bad'?'المعطيات متناقضة: لا يوجد شكل يحققها كلها':A.st==='empty'?'اكتب السؤال أولاً':'تعذّر بناء الشكل من هذا النص';return}
+   const X=n=>n.replace(/'/g,'′'),p=A.p,S=o.sol!=null&&A.sol?A.sol[o.sol]:null,Q=S?S.P:A.P;for(const n in A.P)if(!setP(i,X(n),A.P[n]))return;if(S)for(const n of S.pts)setP(i,X(n),Q[n]);
+   const refs=new Map(),rf=k=>{if(!k)return;if('c' in k)return;const id=k.n||k.p.map(X).join('');if(!refs.has(id))refs.set(id,k)};for(const c of p.C){rf(c.o);rf(c.w)}for(const q of p.req){rf(q.o);rf(q.w);for(const c of q.cs||[]){rf(c.o);rf(c.w)}}for(const k of p.named)rf({n:k});
+   const cen=mul(Object.values(A.P).reduce(add,[0,0,0]),1/Object.keys(A.P).length);for(const [id,k] of refs){const z=A.pl(k);if(PL[id])continue;PL[id]=mkPlane(id,k.n?footP(cen,z.o,z.n):z.o,z.n,k.p?sub(A.P[k.p[1]],A.P[k.p[0]]):[1,0,0],ci++%4);if(!k.n)PL[id].noq=1}
+   const fs=new Set();for(const f of p.faces){const id='f'+f.map(X).join('');if(fs.has(id))continue;fs.add(id);push({k:'face',id,pts:f.map(X),c:(ci++)%4})}
+   for(const [a,b] of p.segs)seg(X(a),X(b));
+   if(p.circ[0]){const z=A.pl({c:0}),oo=X(p.circ[0].o),pl=mkPlane('',z.o,z.n,[1,0,0],1);circ[oo]={o:P[oo],r:A.rad,pl};push({k:'circ',id:'ci'+oo,o:P[oo],n:pl.n,r:A.rad,c:1,fill:1})}
+   for(const c of p.C){if(c.t==='len'){push({k:'dim',id:'d'+c.a.map(X).join(''),a:X(c.a[0]),b:X(c.a[1]),lab:nf(c.v)})}else if(c.t==='ang')push({k:'ang',id:'a'+X(c.a)+X(c.b)+X(c.c),p:X(c.b),a:X(c.a),b:X(c.c),lab:'#'})}
+   if(S){for(const f of S.faces)push({k:'face',id:'s'+f.map(X).join(''),pts:f.map(X),c:2});for(const [a,b,c] of S.segs)seg(X(a),X(b),{c});for(const [a,b,c] of S.angs)push({k:'ang',id:'s'+X(a)+X(b)+X(c),p:X(b),a:X(a),b:X(c),lab:'#',c:'hi'})}}
   else err[i]='عملية غير معروفة'});
  tag(ops.length-1);
  /* رسم المستويات: مستطيل يحيط بنقاطها */
  const names=Object.keys(P);
- for(const pl of Object.values(PL)){const on=names.filter(k=>Math.abs(dP(P[k],pl))<1e-5).map(k=>[dot(sub(P[k],pl.o),pl.u),dot(sub(P[k],pl.o),pl.w)]);
+ for(const pl of Object.values(PL)){if(pl.noq)continue;const on=names.filter(k=>Math.abs(dP(P[k],pl))<1e-5).map(k=>[dot(sub(P[k],pl.o),pl.u),dot(sub(P[k],pl.o),pl.w)]);
   for(const c of Object.values(circ))if(c.pl===pl||Math.abs(Math.abs(dot(c.pl.n,pl.n))-1)<1e-6&&Math.abs(dP(c.o,pl))<1e-5){const cu=dot(sub(c.o,pl.o),pl.u),cw=dot(sub(c.o,pl.o),pl.w);on.push([cu-c.r,cw-c.r],[cu+c.r,cw+c.r])}
   let u0=-3,u1=3,w0=-2.2,w1=2.2;if(on.length){u0=Math.min(...on.map(q=>q[0]));u1=Math.max(...on.map(q=>q[0]));w0=Math.min(...on.map(q=>q[1]));w1=Math.max(...on.map(q=>q[1]));
    const m=Math.max(1,(u1-u0+w1-w0)*.09);u0-=m;u1+=m;w0-=m;w1+=m;if(u1-u0<4){const c=(u0+u1)/2;u0=c-2;u1=c+2}if(w1-w0<3){const c=(w0+w1)/2;w0=c-1.5;w1=c+1.5}}

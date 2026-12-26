@@ -2,6 +2,7 @@
 import {ALL,SECS,REASON,QUIZ,COND,defaults,byId} from './data2.js';
 import {makeKit} from './kit.js';
 import {evalOps,TOOLS,TEMPLATES,nextName,surd,recognize} from './build.js';
+import {ask,setNum,SAMPLES} from './ask.js';
 import {D2R,add,sub,mul,dot,cross,norm,dist,ang,rot,nf} from './m.js';
 
 const $=s=>document.querySelector(s),Q=new URLSearchParams(location.search),NS='geo:'+(Q.get('t')||'x')+':';
@@ -76,7 +77,7 @@ function svgFig(f,step,hi,c,T,O={}){const sel=O.sel||new Set(),LB=O.labels!==fal
  return {vb:[x0-m,y0-m,w+2*m,hh+2*m].join(' '),html:o.join('')}}
 
 /* ── بند من الفهرس ── */
-function openItem(id,push=true){const it=byId(id)||ALL[0];stopPlay();st.li=null;st.mode='item';st.it=it;st.v=defaults(it);st.step=0;st.qa={};st.qr={};st.qm={};st.qc={};st.qx={};st.score=0;st.mpts=[];st.view=null;st.ord=null;inkClear();{const ps=LS.get('pos',{})[it.id],d0=defaults(it);st.resume=ps&&(ps.s>0||Object.keys(d0).some(k=>ps.v&&isFinite(ps.v[k])&&ps.v[k]!==d0[k]))?ps:null}$('#bBuild').setAttribute('aria-pressed',false);
+function openItem(id,push=true){$('#stage').classList.remove('askMode');$('#bAsk').setAttribute('aria-pressed',false);const it=byId(id)||ALL[0];stopPlay();st.li=null;st.mode='item';st.it=it;st.v=defaults(it);st.step=0;st.qa={};st.qr={};st.qm={};st.qc={};st.qx={};st.score=0;st.mpts=[];st.view=null;st.ord=null;inkClear();{const ps=LS.get('pos',{})[it.id],d0=defaults(it);st.resume=ps&&(ps.s>0||Object.keys(d0).some(k=>ps.v&&isFinite(ps.v[k])&&ps.v[k]!==d0[k]))?ps:null}$('#bBuild').setAttribute('aria-pressed',false);
  if(kit)kit.resetView();draw();renderPanel();renderStage();if(push)history.replaceState(null,'',url({i:it.id,b:null,s:null,v:null}));$('#panel').scrollTop=0}
 const url=o=>{const q=new URLSearchParams(location.search);for(const k in o)o[k]==null?q.delete(k):q.set(k,o[k]);const s=q.toString();return location.pathname+(s?'?'+s:'')+location.hash};
 function setStep(n,anim=true){const N=(st.it.steps||[]).length;n=Math.max(0,Math.min(N,n));if(n===st.step)return;
@@ -129,7 +130,7 @@ function renderStage(){const b=st.mode==='build',c=st.mode==='item'&&st.it.cam||
  {const pop=$('#pop');pop.hidden=!st.pop;if(st.pop){pop.innerHTML=st.pop==='view'?VW.map(v=>`<button class="chip" data-view="${v[1]},${v[2]},${v[3]}" aria-pressed="${v===vc}">${v[0]}${v[3]?'<small>مسقط عمودي</small>':'<small>ثلاثي الأبعاد</small>'}</button>`).join('')+(kit?chip('inset',st.inset,'نافذة المسقط<small>من الأعلى، في ركن</small>'):''):chip('spin',st.spin,'تدوير تلقائي')+(kit?chip('lock',st.lock,'قفل المنظر<small>اللمس لا يدوّر الشكل</small>'):'');
    const a=$('#views [data-pop="'+st.pop+'"]').getBoundingClientRect(),g=$('#stage').getBoundingClientRect();pop.style.top=(a.bottom-g.top+6)+'px';pop.style.left=Math.max(8,Math.min(a.left-g.left,g.width-pop.offsetWidth-8))+'px'}}
  renderLsn();
- const hb=$('#hand'),pr=b&&B.upto!=null;hb.hidden=!b||!kit||pr;if(b)hb.innerHTML=HAND.map(([k,t])=>`<button data-hand="${k}" aria-pressed="${B.hand===k}">${t}</button>`).join('')+`<i></i><button data-ht="snap" aria-pressed="${B.snap}" title="القيم تثبت على أنصاف الوحدات وعلى مضاعفات 5°">محاذاة</button><button data-ht="lift" aria-pressed="${B.lift}" title="سحب النقطة الحرة يغيّر ارتفاعها">رفع</button><button data-ht="auto" aria-pressed="${B.auto}" title="علامات القوائم والزوايا الزوجية وزوايا الميل تلقائياً">تعرّف</button>`;
+ const hb=$('#hand'),pr=b&&B.upto!=null;hb.hidden=!b||!kit||pr;if(b)hb.innerHTML=HAND.map(([k,t])=>`<button data-hand="${k}" aria-pressed="${B.hand===k}">${t}</button>`).join('')+`<i></i><button data-ht="snap" aria-pressed="${B.snap}" title="القيم تثبت على أنصاف الوحدات وعلى مضاعفات 5°">محاذاة</button><button data-ht="lift" aria-pressed="${B.lift}" title="سحب النقطة الحرة يغيّر ارتفاعها">رفع</button><button data-ht="auto" aria-pressed="${askOp()?!!AK.all:B.auto}" title="علامات القوائم والزوايا الزوجية وزوايا الميل تلقائياً">تعرّف</button>`;
  const pl=$('#player');pl.hidden=b&&!pr;if(pr){const N=pN();pl.innerHTML=`<button class="pv" data-pgo="-1" ${B.upto<=1?'disabled':''}>السابق</button><span class="ct">الخطوة <b class="num">${B.upto}</b> من <span class="num">${N}</span></span><button class="nx" data-pgo="1" ${B.upto>=N?'disabled':''}>التالي</button><button class="pv ap" data-pgo="0" title="أنهِ العرض وارجع إلى التعديل" aria-label="أنهِ العرض">✕</button>`}
  if(!b){const N=(st.it.steps||[]).length;pl.hidden=!N&&!st.room;
   pl.innerHTML=`<button class="pv" data-go="-1" ${st.step<=0?'disabled':''}>السابق</button><span class="ct">${st.step?`الخطوة <b class="num">${st.step}</b> من <span class="num">${N}</span>`:'الشكل المعطى'}</span><button class="nx" data-go="1" ${st.step>=N?'disabled':''}>${st.step?'التالي':'ابدأ الحل'}</button>${st.room?`<button class="pv" data-tg="why" aria-pressed="${!!st.rwhy}">${st.rwhy?'أخفِ السبب':'أظهر السبب'}</button><button class="pv" data-tg="pen" aria-pressed="${INK.on}">قلم</button><button class="pv" data-tg="rpanel" aria-pressed="${!!st.rp}" title="المعطيات والمنزلقات والخطوات كلها">اللوحة</button><button class="pv ex" data-tg="roomx">إنهاء العرض</button>`:`<button class="pv ap" data-play aria-pressed="${!!st.play}" title="تشغيل الخطوات تلقائياً" aria-label="تشغيل تلقائي">${st.play?'❚❚':'▶'}</button>`}`}
@@ -153,13 +154,13 @@ function addOp(){const t=B.tool,o={t:t.t};for(const f of t.f){let v=B.form[f[0]]
    if((f[1]==='new'||f[1]==='newpl')){v=String(v||'').trim().slice(0,4);if(!v)return toast('اكتب الاسم')}if(f[1]==='pts')v=[...v];o[f[0]]=v}
  B.ops.push(o);const r=evalOps(B.ops),e=r.err[B.ops.length-1];if(e){B.ops.pop();toast(e);draw();return}bCommit();B.res=r;selTool(t.t);toast('أُضيف إلى الشكل')}
 const NUMF=Object.fromEntries(TOOLS.map(t=>[t.t,t.f.filter(f=>f[1]==='num')]));
-function opText(o){const p=o.pts?o.pts.join(''):'';switch(o.t){
+function opText(o){const p=o.pts?o.pts.join(''):'';switch(o.t){case 'ask':return 'الشكل المبني من نص السؤال';
  case'plane0':return `المستوي الأفقي $(${o.name})$`;case'pt':return `النقطة $${o.name}$`;case'ptuv':return `النقطة $${o.name}$ في $(${o.plane||'X'})$`;case'mid':return `$${o.name}$ منتصف $${o.a+o.b}$`;case'ons':return `$${o.name}$ على المستقيم $${o.a+o.b}$`;
  case'ptpl':return `$${o.name}$ في $(${o.plane})$ من $${o.a}$`;case'perp':return `$${o.a+o.name} ⊥ (${o.plane})$`;case'footP':return `$${o.name}$ أثر العمود من $${o.a}$ على $(${o.plane})$`;case'footL':return `$${o.name}$ أثر العمود من $${o.a}$ على $${o.b+o.c}$`;
  case'seg':return `القطعة $${o.a+o.b}$`;case'poly':return `المضلّع $${p}$`;case'tri':return `المثلث $${o.a+o.b+o.c}$ في $(${o.plane||'X'})$`;case'rect':return `المستطيل $${o.a+o.b+o.c+o.d}$`;case'circ':return `دائرة مركزها $${o.o}$`;case'ptc':return `$${o.name}$ على الدائرة`;
  case'plane3':return `$(${o.name})$ يمر بـ $${o.a}$ ، $${o.b}$ ، $${o.c}$`;case'planeLP':return `$(${o.name})$ يحوي $${o.a+o.b}$ ويعامد $(${o.plane})$`;case'planeAng':return `$(${o.name})$ يميل على $(${o.plane})$ حول $${o.a+o.b}$`;case'planePar':return `$(${o.name}) ∥ (${o.plane})$ ويمر بـ $${o.a}$`;case'planePerpL':return `$(${o.name}) ⊥ ${o.a+o.b}$ ويمر بـ $${o.p}$`;
  case'proj':return `إسقاط $${p}$ على $(${o.plane})$`;case'mD':return `قياس $${o.a+o.b}$`;case'mA':return `قياس $∠${o.a+o.b+o.c}$`;case'mLP':return `ميل $${o.a+o.b}$ على $(${o.plane})$`;case'mPP':return `الزاوية بين $(${o.plane})$ و $(${o.plane2})$`;case'mDP':return `بُعد $${o.a}$ عن $(${o.plane})$`;case'mAr':return `مساحة $${p}$`}return o.t}
-function renderBuilder(){if(B.upto!=null)return renderPresent();const r=B.res||(B.res=evalOps(B.ops)),t=B.tool,pts=Object.keys(r.P),pls=Object.keys(r.PL),groups=[...new Set(TOOLS.map(x=>x.g))],NT=B.auto?sortNotes(recognize(r).notes):[];
+function renderBuilder(){if(B.upto!=null)return renderPresent();const r=B.res||(B.res=evalOps(B.ops)),t=B.tool,pts=Object.keys(r.P),pls=Object.keys(r.PL),groups=[...new Set(TOOLS.map(x=>x.g))],NT=B.auto?sortNotes(quiet(recognize(r)).notes):[],ak=!!askOp(),full=!ak||AK.all;
  const fld=f=>{const k=f[0],v=B.form[k],lb=f[3]||f[2]||'';
   if(f[1]==='new'||f[1]==='newpl')return `<label class="fld"><span>${f[1]==='new'?'اسم النقطة':'اسم المستوي'}</span><input type="text" data-f="${k}" value="${esc(v)}" maxlength="4" autocomplete="off" autocapitalize="characters"></label>`;
   if(f[1]==='num')return `<div class="fld"><span>${esc(f[3]||'')}</span><div class="nrow"><button class="sb" data-fs="${k},-1">−</button><input type="number" inputmode="decimal" step="any" data-f="${k}" value="${v}"><button class="sb" data-fs="${k},1">+</button></div></div>`;
@@ -167,7 +168,9 @@ function renderBuilder(){if(B.upto!=null)return renderPresent();const r=B.res||(
   if(f[1]==='pts')return `<div class="fld"><span>${esc(f[2])}</span><button class="slot${B.slot===k?' on':''}${v.length?' set':''}" data-slot="${k}">${v.length?esc(v.join(' ')):'؟'}</button></div>`;
   if(f[1]==='pl')return `<div class="fld"><span>${esc(f[2]||'مستوٍ')}</span><div class="pick">${pls.map(n=>`<button data-pl="${k},${esc(n)}" aria-pressed="${v===n}">(${esc(n)})</button>`).join('')||'<small>لا يوجد مستوٍ بعد</small>'}</div></div>`;return ''};
  const segs=r.els.filter(e=>e.k==='seg');
- $('#panel').innerHTML=`<span class="kind">ارسم شكلاً</span><h1>ركّب الوضعية وخذ قياساتها</h1>
+ $('#panel').innerHTML=`<span class="kind">${askOp()?'اكتب السؤال':'ارسم شكلاً'}</span><h1>${askOp()?'من نص السؤال إلى شكله':'اكتب السؤال، أو ركّب الشكل بيدك'}</h1>
+ ${askHTML()}
+ ${ak?`<details class="shr mnl"${B.mnl?' open':''}><summary>أكمل الشكل بيدك، احفظه أو شاركه</summary>`:'<h2>أو ركّبه بيدك</h2>'}
  <ol class="tips"><li>اختر أداة من الشريط تحت الشكل، أو المس نقطة فتظهر أدواتها بجوارها.</li><li>المس الشكل لتضيفها، ثم اسحب النقاط والمقبض ↻ بإصبعك.</li><li>القياسات والقوائم والمبرهنات تظهر وحدها.</li></ol>
  <div class="tplr" role="group" aria-label="ابدأ من"><span>ابدأ من</span>${TEMPLATES.map(x=>`<button class="chip" data-tpl="${x.id}">${esc(x.n)}</button>`).join('')}</div>
  <div class="rowb"><button class="tb" data-b="undo" ${B.hist.length?'':'disabled'}>تراجع</button><button class="tb" data-b="redo" ${B.redo.length?'':'disabled'}>إعادة</button><button class="tb pri" data-b="present" title="اكشف عمليات الإنشاء واحدة واحدة أمام الصف">اعرض خطوة خطوة</button></div>
@@ -178,11 +181,11 @@ function renderBuilder(){if(B.upto!=null)return renderPresent();const r=B.res||(
  ${t?`<div class="form"><b>${esc(t.n)}</b>${t.f.map(fld).join('')}${t.f.some(f=>f[1]==='pt'||f[1]==='pts')?`<div class="pick" aria-label="النقاط">${pts.map(n=>`<button data-pt="${esc(n)}" aria-pressed="${formPts().includes(n)}">${esc(n)}</button>`).join('')||'<small>أضف نقاطاً أولاً</small>'}</div>`:''}<button class="tb pri" data-b="add">أضف إلى الشكل</button></div>`:''}
  ${r.meas.length?`<h2>الحسابات</h2><ul class="meas">${r.meas.map(m=>`<li><span>${tx(m.lab)}${m.note?`<span class="note">${tx(m.note)}</span>`:''}</span><span>${val(m.val,m.u==='²'?'وحدة²':m.u,3)}</span></li>`).join('')}</ul>`:''}
  ${NT.length?`<h2>ما تعرّف عليه البرنامج</h2><p class="hint" style="margin:.1rem 0 .4rem">المس ملاحظة ليضيء ما تشير إليه في الشكل. المبرهنة تمرّ على شروطها ثم نتيجتها.</p><ul class="nts" id="ntsL">${ntsHTML(NT)}</ul>`:''}
- ${r.facts.length?`<h2>علاقات يكتشفها البرنامج</h2><div class="facts">${r.facts.slice(0,28).map(f=>`<span class="${f.k}">${tx(f.s)}</span>`).join('')}</div>`:''}
- ${segs.length?`<h2>أطوال القطع</h2><ul class="meas">${segs.map(e=>`<li><span>${tx('$'+e.a+e.b+'$')}</span><span>${val(dist(r.P[e.a],r.P[e.b]),'',3)}</span></li>`).join('')}</ul>`:''}
+ ${full&&r.facts.length?`<h2>علاقات يكتشفها البرنامج</h2><div class="facts">${r.facts.slice(0,28).map(f=>`<span class="${f.k}">${tx(f.s)}</span>`).join('')}</div>`:''}
+ ${full&&segs.length?`<h2>أطوال القطع</h2><ul class="meas">${segs.map(e=>`<li><span>${tx('$'+e.a+e.b+'$')}</span><span>${val(dist(r.P[e.a],r.P[e.b]),'',3)}</span></li>`).join('')}</ul>`:''}
  <h2>خطوات الإنشاء</h2><ol class="ops">${B.ops.map((o,i)=>`<li class="${r.err[i]?'bad':''}"><span>${tx(opText(o))}</span>${i?`<button class="x" data-del="${i}" aria-label="احذف">×</button>`:'<span></span>'}
   ${NUMF[o.t]&&NUMF[o.t].length?`<div class="ed">${NUMF[o.t].map(f=>`<label>${esc(f[3]||f[0])}<input type="number" step="any" inputmode="decimal" data-op="${i},${f[0]}" value="${o[f[0]]}"></label>`).join('')}</div>`:''}${r.err[i]?`<div class="er">${esc(r.err[i])}</div>`:''}</li>`).join('')}</ol>
- <p class="hint">الإحداثيات: يمين/يسار، أمام/خلف، ثم الارتفاع عن المستوي الأفقي. النقاط المسقَطة تُسمّى تلقائياً مثل <span class="mx"><i>A</i>′</span>.</p>`}
+ <p class="hint">الإحداثيات: يمين/يسار، أمام/خلف، ثم الارتفاع عن المستوي الأفقي. النقاط المسقَطة تُسمّى تلقائياً مثل <span class="mx"><i>A</i>′</span>.</p>${ak?'</details>':''}`;$('#bAsk').setAttribute('aria-pressed',ak);$('#bBuild').setAttribute('aria-pressed',!ak)}
 function openBuild(){stopPlay();inkClear();st.li=null;st.mode='build';st.mpts=[];B.upto=null;B.pres=null;B.nsel=null;$('#bBuild').setAttribute('aria-pressed',true);B.res=evalOps(B.ops);if(kit)kit.resetView();renderBuilder();renderStage();draw();history.replaceState(null,'',url({b:1,i:null}));$('#panel').scrollTop=0}
 const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),dec=s=>JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))));
 
@@ -219,7 +222,7 @@ function openShot(){st.shot=figSVG();sheet(`<header><h2>صورة الشكل</h2>
  <div class="rowb"><button class="tb pri" id="shPng">نزّل PNG</button><button class="tb" id="shSvg" title="رسم متجهي يُكبَّر بلا تشويش، يُفتح في Illustrator و InDesign">نزّل SVG</button>${navigator.clipboard&&window.ClipboardItem?'<button class="tb" id="shCopy">انسخ الصورة</button>':''}</div>`)}
 function openCat(){const dn=LS.get('done',{});sheet(`<header><h2>الفهرس</h2><span style="margin-inline-start:auto"></span><button class="tb" data-ws-open>ورقة عمل</button><button class="tb" data-close>إغلاق</button></header>
  <input class="q" id="catQ" type="search" placeholder="ابحث: مبرهنة، إسقاط، مخروط…" aria-label="ابحث في الفهرس">
- <button class="it" data-open-build><i>أداة</i><span><b>المُنشئ الحر</b>: ركّب أي وضعية وخذ قياساتها</span></button>
+ <button class="it" data-open-ask><i>جديد</i><span><b>اكتب السؤال</b>: من نص المسألة إلى شكلها وجوابها</span></button><button class="it" data-open-build><i>أداة</i><span><b>المُنشئ الحر</b>: ركّب أي وضعية وخذ قياساتها</span></button>
  ${SECS.map(s=>{const its=ALL.filter(x=>x.sec===s.id);return its.length?`<div class="sec"><h3>${esc(s.t)} <small class="num">${its.filter(x=>dn[x.id]).length} / ${its.length}</small></h3><p>${esc(s.s||'')}</p>${its.map(x=>`<button class="it${dn[x.id]?' dn':''}" data-item="${x.id}" data-q="${esc(s.t+' '+x.n+' '+x.t.replace(/\$/g,'')+' '+(x.ref||''))}" aria-current="${st.mode==='item'&&st.it===x}"><i>${esc(x.n)}</i><span>${tx(x.t)}</span></button>`).join('')}</div>`:''}).join('')}
  <p class="hint">أرقام الصفحات مأخوذة من الحقيبة التعليمية للفصل (جامعة ديالى)، وقد تختلف عن طبعة كتابك. ما كُتب عليه «إضافي من المختبر» ليس من الكتاب.</p>`)}
 function openSkins(){sheet(`<header><h2>المظهر</h2><span style="margin-inline-start:auto"></span><button class="tb" data-close>إغلاق</button></header>
@@ -296,16 +299,18 @@ const pN=()=>B.ops.length,nk=n=>n.k+'|'+(n.hi||[]).join(),noteOf=()=>B.nsel&&B.n
  stepHi=()=>{const i=B.upto-1,R=B.res;return [...R.els.filter(e=>e.oi===i).map(e=>e.id),...Object.keys(R.P).filter(n=>(R.pt[n]||{}).oi===i)]};
 /* الشكل المعروض في المُنشئ: نتيجة العمليات + ما يضيفه التعرّف + مقابض الميل. في «عرض الخطوات» يُرسم الشكل كاملاً
    وكل عنصر يحمل رقم عمليته (at) فيظهر عند خطوته بحركة، والتعرّف يقرأ الجزء المكشوف فقط */
-function bFig(noH){const pr=B.upto!=null,R=B.res,X=B.auto?recognize(pr&&B.pres?B.pres:R):{P:{},pt:{},els:[],notes:[]},H={},HM={};B.notes=sortNotes(X.notes);
+/* شكل مبني من سؤال: لا تُعرض الزوايا والملاحظات التلقائية قبل الجواب حتى لا تكشفه، وبعده تبقى المبرهنات وحدها. زر «تعرّف» يعرضها كلها */
+function quiet(X){const o=askOp();if(!o||AK.all)return X;const sh=o.sol!=null||Object.keys(AK.rv||{}).length;let els=X.els.filter(e=>e.k==='ra'&&e.p[0]!=='·'&&e.a[0]!=='·'&&!(e.b&&e.b[0]==='·'));if(els.length>9)els=[];return {P:{},pt:{},els,notes:sh?X.notes.filter(n=>n.k==='thm'):[]}}
+function bFig(noH){const pr=B.upto!=null,R=B.res,X=quiet(B.auto?recognize(pr&&B.pres?B.pres:R):{P:{},pt:{},els:[],notes:[]}),H={},HM={};B.notes=sortNotes(X.notes);
  if(pr){const pt={};for(const n in R.P)pt[n]={...(R.pt[n]||{}),at:(R.pt[n]||{}).oi||0};return {P:{...R.P,...X.P},pt:{...pt,...X.pt},els:[...R.els.map(e=>({...e,at:e.oi||0})),...X.els]}}
  if(!noH)for(const pl of Object.values(R.PL))if(pl.half&&pl.q&&R.P[pl.half.a]&&R.P[pl.half.b]){const M=mul(add(R.P[pl.half.a],R.P[pl.half.b]),.5);H['↻'+pl.name]=add(M,mul(pl.half.side,Math.max(...pl.q.map(q=>dot(sub(q,M),pl.half.side)))));HM['↻'+pl.name]={handle:1,lab:'↻'}}
  return {P:{...R.P,...X.P,...H},pt:{...R.pt,...X.pt,...HM},els:[...R.els,...X.els]}}
 /* ملاحظة قابلة للمس: تضيء عناصرها، والمبرهنة تعرض شروطها ثم نتيجتها */
 const noteBtn=n=>{const on=noteOf()===n,p=on?B.nsel.part:-1;return `<button class="nt ${n.k}${on?' on':''}" data-note="${esc(nk(n))}" aria-pressed="${on}">${tx(n.s)}${on&&n.parts?`<span class="pp">${n.parts.map((q,i)=>`<span class="cnd${i===p?' on':''}${q.c?' c':''}">${q.c?'النتيجة: ':'الشرط '+(i+1)+': '}${tx(q.s)}</span>`).join('')}</span>`:''}</button>`},
  ntsHTML=NT=>NT.map(n=>`<li class="${n.k}">${noteBtn(n)}</li>`).join('');
-function renderNotes(){const e=$('#say'),bm=st.mode==='build',pr=bm&&B.upto!=null,list=bm&&B.auto?B.notes:[],on=bm&&(pr||list.length>0);e.classList.toggle('on',on);if(!on){if(bm)e.innerHTML='';return}
- const max=(st.room?3:4)-(pr?1:0),sel=noteOf();let show=list.slice(0,max);if(sel&&!show.includes(sel))show=[...show.slice(0,max-1),sel];
- e.innerHTML=(pr?`<div class="nt cur"><small>الخطوة ${B.upto} من ${pN()}</small>${tx(opText(B.ops[B.upto-1]))}</div>`:'')+show.map(noteBtn).join('')}
+function renderNotes(){const e=$('#say'),bm=st.mode==='build',pr=bm&&B.upto!=null,list=bm&&B.auto?B.notes:[],aq=bm&&st.room&&askOp()&&!pr?askSay():'',on=bm&&(pr||list.length>0||!!aq);$('#stage').classList.toggle('askMode',!!aq);e.classList.toggle('on',on);if(!on){if(bm)e.innerHTML='';return}
+ const max=aq?(AK.all?6:0):(st.room?3:4)-(pr?1:0),sel=noteOf();let show=list.slice(0,max);if(sel&&!show.includes(sel))show=[...show.slice(0,max-1),sel];
+ e.innerHTML=aq+(pr?`<div class="nt cur"><small>الخطوة ${B.upto} من ${pN()}</small>${tx(opText(B.ops[B.upto-1]))}</div>`:'')+show.map(noteBtn).join('')}
 function noteTap(key){const n=B.notes.find(x=>nk(x)===key);if(!n)return;const c=B.nsel&&B.nsel.key===key?B.nsel:null;
  B.nsel=!c?{key,part:-1}:n.parts&&c.part<n.parts.length-1?{key,part:c.part+1}:null;draw();const l=$('#ntsL');if(l)l.innerHTML=ntsHTML(B.notes)}
 /* ── عرض الإنشاء خطوة خطوة ── */
@@ -380,13 +385,54 @@ async function offline(){const reg=await Promise.race([Promise.resolve(swReg).th
  Object.keys(SKINS).forEach(k=>urls.push(new URL('img/sk-'+k+'.webp',location.href).href));if(!/^https?:/.test(QRSRC))urls.push(new URL(QRSRC,location.href).href);
  return new Promise((res,rej)=>{const h=e=>{if(e.data&&e.data.t==='done'){navigator.serviceWorker.removeEventListener('message',h);res(e.data)}};navigator.serviceWorker.addEventListener('message',h);reg.active.postMessage({t:'all',urls});setTimeout(()=>{navigator.serviceWorker.removeEventListener('message',h);rej(0)},90000)})}
 
+
+/* ── اكتب السؤال ── */
+const AK={txt:LS.get('ask','')},askOp=()=>B.ops[0]&&B.ops[0].t==='ask'?B.ops[0]:null,cmU=()=>{const o=askOp();return o&&/cm|سم/i.test(o.text)?'cm':''};
+const askVal=(x,u)=>u==='°'?nf(x,2)+'°':nf(x,3)+(cmU()?' cm'+(u||''):u?' وحدة'+u:'');
+function askHTML(){const o=askOp(),A=o&&ask(o.text),t=AK.txt||(o&&o.text)||'';let h=`<section class="askb"><label for="askT"><b>اكتب السؤال</b> كما في الكتاب أو الملزمة، والبرنامج يبني شكله بمقاساته ويحسب المطلوب.</label>
+ <textarea id="askT" placeholder="مثال: في المثلث ABC ، ∠A = 30° ، AB = 10 cm ، والعمود BD على مستوي المثلث طوله 5 cm . جد قياس الزاوية الزوجية D-AC-B">${esc(t)}</textarea>
+ <div class="sym" aria-label="رموز">${['⊥','∥','∈','⊂','∩','∠','°','√','′'].map(c=>`<button data-sym="${c}" aria-label="أدخل ${c}">${c}</button>`).join('')}</div>
+ <div class="gor"><button class="tb pri go" data-ask="go">ابنِ الشكل</button>${o?`<button class="tb" data-b="undo" ${B.hist.length?'':'disabled'}>تراجع</button>`:''}</div>
+ <div class="tplr" role="group" aria-label="مسائل للتجربة"><span>جرّب</span>${SAMPLES.map((x,i)=>`<button class="chip" data-smp="${i}">${esc(x.n)}</button>`).join('')}</div>`;
+ if(!A)return h+'</section>';
+ const V=(c,b,p)=>`<div class="verd ${c}" role="status"><b>${b}</b>${p||''}</div>`,rq=A.p.req,fnd=A.st==='ok'?rq.map((q,i)=>[q,A.res[i]]).filter(x=>!x[0].v):[],und=fnd.filter(x=>!x[1].det&&!x[1].two),two=fnd.filter(x=>x[1].two);
+ if(A.p.unread.length)h+=V('mb','كلمات لم يفهمها البرنامج',`<p>${A.p.unread.map(w=>'«'+esc(w)+'»').join('، ')}. إن كان فيها معطى فاكتبه برمز، مثل <span dir="ltr">AB ⊥ (X)</span>، ثم ابنِ الشكل من جديد. المتباينات والحجوم والمساحات المعطاة غير مدعومة بعد.</p>`);
+ if(A.p.notes.length)h+=V('mb','يحتاج توضيحاً',A.p.notes.map(n=>'<p>'+tx(n)+'</p>').join(''));
+ if(A.st==='bad')h+=V('no','المعطيات متناقضة',`<p>لا يوجد شكل يحققها كلها معاً.${A.bad.length?' يصير الشكل ممكناً إذا غيّرت واحداً من المعطيات المؤطّرة تحت.':''}</p>`);
+ else if(A.st!=='ok')h+=V('no','لم يُبنَ شكل',`<p>اكتب أسماء النقاط بحروف إنكليزية كبيرة، والمستوي بين قوسين مثل <span dir="ltr">(X)</span> أو <span dir="ltr">(ABC)</span>.</p>`);
+ else if(und.length)h+=V('mb','المعطيات ناقصة',`<p>${und.map(([q,r])=>tx(q.lab)+' يتغيّر من شكل إلى آخر مع بقاء المعطيات نفسها (ظهر مثلاً '+[r.all[0],r.all[r.all.length-1]].map(x=>'<span dir="ltr">'+esc(nf(x,2)+(q.u==='°'?'°':''))+'</span>').join(' و ')+')').join('، ')}. أضف معطى آخر ليصير له جواب واحد.</p>`);
+ else if(two.length)h+=V('mb','للمطلوب جوابان',`<p>المعطيات تسمح بوضعيتين مختلفتين. المعروضة هي التي تكون فيها النقاط في جهة واحدة من المستوي إن أمكن.</p>`);
+ else if(fnd.length)h+=V('ok','المعطيات كافية','<p>للمطلوب جواب واحد'+(A.p.unread.length?' حسب المعطيات المقروءة':'')+'، والشكل مرسوم بالمقاسات نفسها.</p>');
+ else if(!rq.length)h+=V('mb','لم يُذكر مطلوب','<p>الشكل جاهز. أضف في آخر السؤال «جد …» أو «برهن أن …» ليحسبه البرنامج.</p>');
+ if(A.assume.length)h+=`<p class="hint">فُرض أن ${A.assume.map(a=>tx('$'+a.p.replace(/'/g,'′')+'$')).join(' و ')} أثر العمود في المستوي لأن السؤال لم يذكره.</p>`;
+ h+=`<h2>المعطيات كما فهمها</h2><ul class="gvs">${A.p.giv.map(g=>`<li class="${A.bad.includes(g.i)?'cf':''}"><span>${tx(g.lab)}</span>${g.t!=null?`<span class="nrow"><button data-an="${g.k},-1" aria-label="أنقص">−</button><input inputmode="decimal" data-ann="${g.k}" value="${esc(g.t)}" aria-label="${esc(g.lab.replace(/\$/g,''))}"><button data-an="${g.k},1" aria-label="زد">+</button></span>`:''}</li>`).join('')}</ul>`;
+ if(A.st==='ok'&&rq.length)h+=`<h2>المطلوب</h2><div class="rqs">${rq.map((q,i)=>{const r=A.res[i],S=A.sol[i],on=o.sol===i;
+   if(q.v)return `<div class="rq"><div><span>${tx(q.lab)}</span>${on||AK.rv&&AK.rv[i]?`<b class="fb ${r.ok?'ok':'no'}">${r.ok?'متحقق':A.p.unread.length?'غير محسوم':r.some?'لا يتحقق دائماً':'غير متحقق'}</b>`:`<button class="tb" data-av="${i}">تحقّق</button>`}</div>${AK.rv&&AK.rv[i]?`<p class="hint">${r.ok?`صحيح في ${r.n} وضعيات مختلفة تحقق المعطيات نفسها. هذا تحقق بالحساب وليس برهاناً: البرهان بخطواته يُكتب من المبرهنات الظاهرة على الشكل.`:A.p.unread.length?'في السؤال كلمات لم يفهمها البرنامج، وقد يكون فيها المعطى الذي يجعل المطلوب صحيحاً. راجعها أولاً.':'وُجدت وضعية تحقق المعطيات ولا يصح فيها المطلوب. قد يكون السؤال حذف شرطاً يُفهم من الشكل، مثل أن المستويين مختلفان.'}</p>`:''}</div>`;
+   return `<div class="rq"><div><span>${tx(q.lab)}</span>${!S?'<span class="hint">غير محدد</span>':on?`<span class="an">${esc(askVal(r.v,q.u))}${q.u!=='°'&&surd(r.v)?`<small>= ${esc(surd(r.v))}</small>`:''}</span>`:`<button class="tb pri" data-asol="${i}">أظهر الجواب</button>`}</div>${on?`${r.two?`<p class="hint">الجواب الآخر: <span dir="ltr">${esc(askVal(r.all.find(z=>Math.abs(z-r.v)>1e-3),q.u))}</span></p>`:''}<ol>${S.steps.map(s=>'<li>'+tx(s)+'</li>').join('')}</ol><div class="rowb"><button class="tb" data-asol="-1">أخفِ الجواب</button></div>`:''}</div>`}).join('')}</div>`;
+ return h+'</section>'}
+function askSay(){const o=askOp(),A=ask(o.text);if(A.st!=='ok'||!A.p.req.length)return '';return `<div class="asay">${A.p.req.map((q,i)=>{const r=A.res[i],on=o.sol===i;return `<div><span>${tx(q.lab)}</span>${q.v?(AK.rv&&AK.rv[i]?`<b>${r.ok?'متحقق':A.p.unread.length?'غير محسوم':'لا يتحقق دائماً'}</b>`:`<button class="chip" data-av="${i}">تحقّق</button>`):!A.sol[i]?'<small>المعطيات ناقصة</small>':on?`<b class="num" dir="ltr">${esc(askVal(r.v,q.u))}</b>`:`<button class="chip" data-asol="${i}">أظهر الجواب</button>`}</div>${on?`<ol>${A.sol[i].steps.map(x=>'<li>'+tx(x)+'</li>').join('')}</ol>`:''}`}).join('')}</div>`}
+$('#say').addEventListener('click',e=>{const t=e.target.closest('[data-asol],[data-av]');if(!t)return;if(t.dataset.av!=null)AK.rv={...(AK.rv||{}),[t.dataset.av]:1};else askSet(askOp().text,+t.dataset.asol);renderBuilder();draw()});
+function askSet(t,sol){const o={t:'ask',text:t};if(sol!=null&&sol>=0)o.sol=sol;const keep=askOp()?B.ops.slice(1):[];B.ops=[o,...(askOp()&&askOp().text===t?keep:[])];B.tool=null;B.hsel=[];B.upto=null;bCommit();B.res=evalOps(B.ops)}
+function askGo(t,fresh=true){t=(t||'').trim();if(!t)return toast('اكتب السؤال أولاً');AK.txt=t;AK.rv={};LS.set('ask',t);askSet(t);if(kit&&fresh)kit.resetView();renderBuilder();renderStage();draw();const v=$('.verd');if(v&&fresh)v.scrollIntoView({block:'nearest'})}
+function openAsk(){if(st.mode!=='build')openBuild();const e=$('#askT');$('#panel').scrollTop=0;if(e&&!askOp())e.focus({preventScroll:true})}
+function askNum(k,v,keep){const o=askOp();if(!o||!String(v).trim()||!/^(\d+(\.\d+)?)?(√\d+(\.\d+)?)?(\/\d+)?$/.test(String(v).replace(/\s/g,'')))return;const s=o.sol,t=setNum(o.text,k,v);AK.txt=t;LS.set('ask',t);const op={t:'ask',text:t};if(s!=null)op.sol=s;B.ops=[op,...B.ops.slice(1)];B.res=evalOps(B.ops);LS.set('b',B.ops);draw();clearTimeout(AK.tm);AK.tm=setTimeout(()=>{bCommit();const a=document.activeElement,f=a&&a.dataset&&a.dataset.ann,sc=$('#panel').scrollTop;renderBuilder();$('#panel').scrollTop=sc;if(f!=null){const n=document.querySelector(`[data-ann="${f}"]`);if(n){n.focus({preventScroll:true});n.setSelectionRange(n.value.length,n.value.length)}}},keep?0:350)}
+$('#panel').addEventListener('input',e=>{if(e.target.id==='askT'){AK.txt=e.target.value;LS.set('ask',AK.txt)}else if(e.target.dataset.ann!=null)askNum(+e.target.dataset.ann,e.target.value)});
+$('#panel').addEventListener('keydown',e=>{if(e.target.id==='askT'&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();askGo(e.target.value)}});
+$('#panel').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+ if(d.ask==='go')askGo($('#askT').value);
+ else if(d.smp!=null)askGo(SAMPLES[+d.smp].t);
+ else if(d.sym){const a=$('#askT'),i=a.selectionStart,j=a.selectionEnd;a.value=a.value.slice(0,i)+d.sym+a.value.slice(j);a.focus();a.selectionStart=a.selectionEnd=i+1;AK.txt=a.value;LS.set('ask',AK.txt)}
+ else if(d.an){const [k,s]=d.an.split(',').map(Number),n=document.querySelector(`[data-ann="${k}"]`),x=parseFloat(n.value);if(!/^\d+(\.\d+)?$/.test(n.value.trim()))return toast('اكتب القيمة الجديدة في الخانة');const v=Math.max(1,+(x+s).toFixed(4));n.value=v;askNum(k,v,1)}
+ else if(d.av){AK.rv={...(AK.rv||{}),[d.av]:1};const sc=$('#panel').scrollTop;renderBuilder();$('#panel').scrollTop=sc;draw()}
+ else if(d.asol!=null){const i=+d.asol,sc=$('#panel').scrollTop;askSet(askOp().text,i<0?null:i);renderBuilder();$('#panel').scrollTop=sc;draw()}});
+
 /* ── الأحداث ── */
 $('#panel').addEventListener('input',e=>{const t=e.target;if(t.dataset.p)setPar(t.dataset.p,+t.value);else if(t.dataset.f){B.form[t.dataset.f]=t.type==='text'?t.value.trim():t.value}
  else if(t.dataset.op){const [i,k]=t.dataset.op.split(',');const x=parseFloat(t.value);if(isFinite(x)){B.ops[i][k]=x;LS.set('b',B.ops);B.res=evalOps(B.ops);draw();clearTimeout(B.tm);B.tm=setTimeout(()=>{bCommit();if(st.mode!=='build')return;const a=document.activeElement,key=a&&a.dataset.op;renderBuilder();if(key){const n=document.querySelector(`[data-op="${key}"]`);n&&n.focus()}},350)}}});
 $('#panel').addEventListener('change',e=>{if(e.target.id==='tpl'&&e.target.value){const t=TEMPLATES.find(x=>x.id===e.target.value);B.ops=JSON.parse(JSON.stringify(t.ops));B.tool=null;bCommit();B.res=evalOps(B.ops);if(kit)kit.resetView();renderBuilder();draw();toast(t.s+' · «تراجع» يعيد شكلك السابق')}
  if(e.target.id==='lImp'&&e.target.files[0])e.target.files[0].text().then(x=>{const r=lsnMerge(JSON.parse(x));openLsn();toast(r.n?'أضيفت '+r.n+' حصة':'لا جديد في الملف')}).catch(()=>toast('الملف غير صالح'))});
 $('#sheet').addEventListener('change',e=>{if(e.target.id==='lImp'&&e.target.files[0])e.target.files[0].text().then(x=>{const r=lsnMerge(JSON.parse(x));openLsn();toast(r.n?'أضيفت '+r.n+' حصة':'لا جديد في الملف')}).catch(()=>toast('الملف غير صالح'))});
-$('#panel').addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('shr'))B.shr=e.target.open},true);
+$('#panel').addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('mnl'))B.mnl=e.target.open;else if(e.target.classList&&e.target.classList.contains('shr'))B.shr=e.target.open},true);
 $('#panel').addEventListener('click',e=>{const t=e.target.closest('button,li[data-step]');if(!t)return;const d=t.dataset;
  if(d.tpl){const q=TEMPLATES.find(x=>x.id===d.tpl);if(!q)return;B.ops=JSON.parse(JSON.stringify(q.ops));B.tool=null;bCommit();B.res=evalOps(B.ops);if(kit)kit.resetView();renderBuilder();renderStage();draw();toast(q.n+' · «تراجع» يرجّع شكلك السابق');return}
  if(d.pd||d.pi){const k=d.pd||d.pi,p=st.it.par[k];setPar(k,st.v[k]+(d.pi?1:-1)*p.step)}
@@ -429,7 +475,7 @@ $('#stage').addEventListener('click',e=>{const t=e.target.closest('button');if(!
  if(d.go)stopPlay();if(d.view){const [a,b,o]=d.view.split(',');st.view=[+a,+b];kit?kit.view(+a,+b,true,o==='1'):svgDraw()}else if(d.go)setStep(st.step+ +d.go)
  else if(d.tg==='labels'){st.labels=!st.labels;kit?kit.setLabels(st.labels):svgDraw();renderStage()}else if(d.tg==='measure'){st.measure=!st.measure;st.mpts=[];renderStage();draw()}
  else if(d.hand){B.hand=d.hand;B.once=0;B.cx=null;B.hsel=[];if(d.hand!=='move'&&B.tool){B.tool=null;renderBuilder()}renderStage();draw();toast(HINT[d.hand])}
- else if(d.ht){B[d.ht]=!B[d.ht];renderStage();draw();if(d.ht==='auto')renderBuilder()}
+ else if(d.ht){if(d.ht==='auto'&&askOp()){AK.all=!AK.all;B.auto=true}else B[d.ht]=!B[d.ht];renderStage();draw();if(d.ht==='auto')renderBuilder()}
  else if(d.tg==='pen')setPen(!INK.on)
  else if(d.tg==='lock'){st.lock=!st.lock;kit&&kit.lock(st.lock);renderStage();toast(st.lock?'المنظر مقفل: اللمس لا يدوّر الشكل':'المنظر حر: اسحب لتدوير الشكل')}
  else if(d.tg==='present')present(B.upto==null?1:null)
@@ -447,13 +493,14 @@ const tPop=v=>{const p=$('#tPop'),b=$('#bMore');p.hidden=!v;b.setAttribute('aria
 $('#bMore').onclick=e=>{e.stopPropagation();tPop($('#tPop').hidden)};document.addEventListener('click',e=>{if(!$('#tPop').hidden&&!e.target.closest('#bMore'))tPop(false)});
 $('#bWs').onclick=()=>openWs();$('#bHelp').onclick=()=>openHelp();
 function openHelp(){sheet(`<header><h2>طريقة الاستعمال</h2><span style="margin-inline-start:auto"></span><button class="tb" data-close>إغلاق</button></header>
- <ol class="help"><li><b>اختر درساً</b>التعاريف والمبرهنات والأمثلة والتمارين مرتبة كما في الكتاب، مع بحث.</li><li><b>اشرح خطوة خطوة</b>«ابدأ الحل» ثم «التالي» تحت الشكل. كل خطوة تظهر بسببها، والشكل يُكمل نفسه.</li><li><b>غيّر الأعداد</b>حرّك المنزلقات في اللوحة فتتغيّر القياسات والحل معها. «أعد القيم الأصلية» يرجّع أعداد الكتاب.</li><li><b>دوّر الشكل</b>اسحبه بإصبعك. «المنظر» يعطيك الأمامي والجانبي ومن الأعلى، و«قياس» يقيس بين أي نقطتين تلمسهما.</li><li><b>ارسم شكلاً</b>شريط الأدوات تحت الشكل: نقطة، وصل، عمود، مستوٍ. أو المس أي نقطة فتظهر أدواتها بجوارها. البرنامج يتعرّف على الزوايا والمبرهنات وحده.</li><li><b>اختبر نفسك</b>يُسأل الطالب عن سبب كل خطوة. بعد أول اختيار خاطئ يظهر «أرني الشرط»: تلميح بما يبحث عنه في الشكل دون ذكر اسم المبرهنة.</li><li><b>اعرض للصف</b>الشكل يملأ الشاشة بخط كبير وأزرار كبيرة: السابق، التالي، أظهر السبب، قلم.</li><li><b>احفظ حصتك</b>من «حصصي» تحفظ الموضع باسم، وتفتحه في الصف بضغطة أو برمز QR للواجب.</li></ol>`)}
+ <ol class="help"><li><b>اختر درساً</b>التعاريف والمبرهنات والأمثلة والتمارين مرتبة كما في الكتاب، مع بحث.</li><li><b>اشرح خطوة خطوة</b>«ابدأ الحل» ثم «التالي» تحت الشكل. كل خطوة تظهر بسببها، والشكل يُكمل نفسه.</li><li><b>غيّر الأعداد</b>حرّك المنزلقات في اللوحة فتتغيّر القياسات والحل معها. «أعد القيم الأصلية» يرجّع أعداد الكتاب.</li><li><b>دوّر الشكل</b>اسحبه بإصبعك. «المنظر» يعطيك الأمامي والجانبي ومن الأعلى، و«قياس» يقيس بين أي نقطتين تلمسهما.</li><li><b>اكتب السؤال</b>اكتب نص المسألة فيُبنى شكلها بمقاساته، ويظهر هل المعطيات كافية، وتُخفى الأجوبة حتى تطلبها. غيّر أي رقم فيتغيّر الشكل والجواب.</li><li><b>ارسم شكلاً</b>شريط الأدوات تحت الشكل: نقطة، وصل، عمود، مستوٍ. أو المس أي نقطة فتظهر أدواتها بجوارها. البرنامج يتعرّف على الزوايا والمبرهنات وحده.</li><li><b>اختبر نفسك</b>يُسأل الطالب عن سبب كل خطوة. بعد أول اختيار خاطئ يظهر «أرني الشرط»: تلميح بما يبحث عنه في الشكل دون ذكر اسم المبرهنة.</li><li><b>اعرض للصف</b>الشكل يملأ الشاشة بخط كبير وأزرار كبيرة: السابق، التالي، أظهر السبب، قلم.</li><li><b>احفظ حصتك</b>من «حصصي» تحفظ الموضع باسم، وتفتحه في الصف بضغطة أو برمز QR للواجب.</li></ol>`)}
 $('#sheet').addEventListener('input',e=>{if(e.target.id!=='catQ')return;const q=e.target.value.trim();document.querySelectorAll('#sheetIn .sec').forEach(sec=>{let n=0;sec.querySelectorAll('.it').forEach(b=>{const h=q&&!q.split(/\s+/).every(w=>(b.dataset.q||b.textContent).includes(w));b.hidden=h;if(!h)n++});sec.hidden=!n})});
 $('#panel').addEventListener('focusin',e=>{if(e.target.dataset&&e.target.dataset.ai!=null)st.aFi=+e.target.dataset.ai});$('#bSkin').onclick=openSkins;$('#bRoom').onclick=()=>setRoom(!st.room);
+$('#bAsk').onclick=openAsk;
 $('#bBuild').onclick=()=>st.mode==='build'?openItem(LS.get('last','d1')):openBuild();
 $('#bFull').onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>toast('ملء الشاشة غير متاح هنا'))};
 $('#sheet').addEventListener('click',e=>{const t=e.target.closest('button');if(e.target.id==='sheet'||(t&&'close' in t.dataset))return closeSheet();if(!t)return;const d=t.dataset;
- if(d.item){closeSheet();LS.set('last',d.item);openItem(d.item)}else if('openBuild' in d){closeSheet();openBuild()}
+ if(d.item){closeSheet();LS.set('last',d.item);openItem(d.item)}else if('openAsk' in d){closeSheet();openAsk()}else if('openBuild' in d){closeSheet();openBuild()}
  else if('wsOpen' in d)openWs()
  else if(d.wsall){const b=[...document.querySelectorAll(`[data-ws][data-sec="${d.wsall}"]`)],on=b.some(x=>!x.checked);b.forEach(x=>x.checked=on)}
  else if(d.wsgo){const ids=[...document.querySelectorAll('[data-ws]:checked')].map(x=>x.dataset.ws);ids.length?showPrint(ids,d.wsgo==='key',{ab:$('#wsAB').checked,marks:Math.max(0,Math.round(+$('#wsM').value||0)),title:$('#wsT').value.trim()||'ورقة عمل'}):toast('اختر مسألة واحدة على الأقل')}
@@ -491,4 +538,4 @@ if(Q.get('b')==='1'||location.hash.startsWith('#b=')){openBuild();if(parseInt(Q.
 if(Q.get('room')==='1')setRoom(true);
 if(Q.get('demo')==='1')showDemo();
 B.cur=B.start=JSON.stringify(B.ops);if(hw>=0)openLesson(hw);
-window.GEO={st,B,kit,openItem,openBuild,setStep,setSkin,setRoom,ALL,parseAns,get LSN(){return LSN},present,variant,figSVG,showQR};
+window.GEO={ask,askGo,openAsk,st,B,kit,openItem,openBuild,setStep,setSkin,setRoom,ALL,parseAns,get LSN(){return LSN},present,variant,figSVG,showQR};

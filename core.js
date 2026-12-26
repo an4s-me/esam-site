@@ -26,7 +26,12 @@ function mk(d){return reg(Object.assign({touch:'manipulation',hint:'انقر ا�
   a.push({t:'فكّك التجربة',fn:()=>strip(this)});return a},
  reads(){return []},diag(){return []}},d))}
 /* ── أدوات الرسم على المنضدة ── */
-const Tx=(x,y,t,c='lbl sm',a='middle')=>`<text class="${c}" x="${x}" y="${y}" text-anchor="${a}">${t}</text>`;
+/* نص عربي فيه رقم ووحدة: يُرسم من اليمين، والرقم مع وحدته كتلة واحدة، فلا تنقلب ° و cm والأقواس */
+const RUN=/[−+-]?[A-Za-z0-9Α-ωϕµΩ](?:[^\u0600-\u06FF<>()،:؛—\u2066\u2069]*[A-Za-z0-9Α-ωϕµΩ°%²³₁₂₃′″])?[°%′]?/g;
+const rtlS=h=>h.replace(/<text([^>]*)>([^<]*[\u0600-\u06FF][^<]*)<\/text>/g,(m,a,t)=>/direction=/.test(a)?m:`<text direction="rtl"${a.replace(/text-anchor="(start|end)"/,(_,s)=>`text-anchor="${s==='start'?'end':'start'}"`).replace(/^(?!.*text-anchor)/,' text-anchor="end"')}>${t.replace(RUN,q=>'\u2066'+q+'\u2069')}</text>`);
+/* V_R في النص تُرسم R دليلاً سفلياً */
+const subS=t=>String(t).replace(/([A-Za-zΑ-ω])_([A-Za-z0-9]+)/g,'$1<tspan dy="3.5" font-size="78%">$2</tspan><tspan dy="-3.5">\u200b</tspan>'),subH=t=>String(t).replace(/([A-Za-zΑ-ω])_([A-Za-z0-9]+)/g,'$1<sub>$2</sub>');
+const Tx=(x,y,t,c='lbl sm',a='middle')=>`<text class="${c}" x="${x}" y="${y}" text-anchor="${a}">${subS(t)}</text>`;
 const Ph=(d,c='ink')=>`<path class="${c}" d="${d}"/>`;
 const rot=(x,y,a,h)=>`<g transform="rotate(${a} ${x} ${y})">${h}</g>`;
 const dotS=(x,y,r=4)=>`<circle class="dot" cx="${x}" cy="${y}" r="${r}"/>`;
@@ -78,16 +83,16 @@ function drawStage(){const m=missing();
  let o=Ph('M120 400H680','ink')+Tx(400,150,'المنضدة فارغة أو ناقصة','lbl')+Tx(400,180,'أضف من صندوق القطع:','lbl sm pencil');
  cur.parts.forEach((p,i)=>{const x=400+(i-(cur.parts.length-1)/2)*118,ok=cur.s.has[p[0]];o+=`<rect class="${ok?'ink fillc':'ghost'}" x="${x-54}" y="230" width="108" height="46" rx="6"/>`+Tx(x,258,p[1],ok?'lbl sm':'lbl sm pencil')});
  return o}
-function reads(){const m=missing(),R=m.length?[]:cur.reads();$('#reads').innerHTML=R.map(([l,v])=>`<div><dt>${l}</dt><dd>${v}</dd></div>`).join('')||'<div><dt>لا قراءات قبل اكتمال التركيب</dt><dd>—</dd></div>';
- const p=$('#rpin');if(p){const k=cur.pin||[];p.innerHTML=k.map(i=>R[i]).concat(R.filter((_,i)=>!k.includes(i))).filter(Boolean).map(([l,v])=>`<span><i>${l}</i><b>${v}</b></span>`).join('')}}
+function reads(){const m=missing(),R=m.length?[]:cur.reads();$('#reads').innerHTML=R.map(([l,v])=>`<div><dt>${subH(l)}</dt><dd>${v}</dd></div>`).join('')||'<div><dt>لا قراءات قبل اكتمال التركيب</dt><dd>—</dd></div>';
+ const p=$('#rpin');if(p){const k=cur.pin||[];p.innerHTML=k.map(i=>R[i]).concat(R.filter((_,i)=>!k.includes(i))).filter(Boolean).map(([l,v])=>`<span><i>${subH(l)}</i><b>${v}</b></span>`).join('')}}
 function notes(){const m=missing(),L=[...(flash?[{...flash,fl:1}]:[]),...(m.length?[N('info','ينقص التركيب: '+m.join('، ')+'.')]:cur.diag())];
  $('#notes').innerHTML=L.map(n=>`<li class="${n.type}${n.fl?' fl':''}"><b>${MARK[n.type]}</b><span>${n.text}</span></li>`).join('')}
-function plot(){const p=cur.plot();$('#plot').innerHTML=plotSVG(p);$('#cap').textContent=(p.line?'الخط المتقطع: القانون. العلامات الصفراء: قراءاتك. ':'')+p.cap;$('#ptitle').textContent=p.title}
+function plot(){const p=cur.plot();$('#plot').innerHTML=rtlS(plotSVG(p));$('#cap').textContent=(p.line?'الخط المتقطع: القانون. العلامات الصفراء: قراءاتك. ':'')+p.cap;$('#ptitle').textContent=p.title}
 function syncVars(){for(const v of cur.vars){const el=$('#v-'+v.k);if(!el)continue;
  if(v.type==='check')el.checked=!!cur.s[v.k];else el.value=cur.s[v.k];
- const out=$('#o-'+v.k);if(out)out.textContent=fx(cur.s[v.k],v.d==null?1:v.d)+' '+v.unit}}
+ const out=$('#o-'+v.k);if(out)out.textContent=(d=>{const x=+cur.s[v.k];return Math.abs(x-+x.toFixed(d))>1e-9?String(+x.toFixed(4)):fx(x,d)})(v.d==null?1:v.d)+' '+v.unit}}
 function acts(){$('#acts').innerHTML=cur.actions().map((a,i)=>`<button class="btn${a.pri?' pri':''}" data-a="${i}">${a.t}</button>`).join('')}
-function refresh(){stage.innerHTML=drawStage();syncVars();reads();notes();plot()}
+function refresh(){stage.innerHTML=rtlS(drawStage());syncVars();reads();notes();plot()}
 function ui(){
  $('#chaps').innerHTML=CH.map(c=>`<button class="tab" data-c="${c[0]}" aria-pressed="${c[0]===chap}">${c[1]}</button>`).join('');
  $('#exps').innerHTML=ORDER.filter(e=>e.ch===chap).map(e=>`<button class="chip" data-e="${e.id}" aria-pressed="${e===cur}">${e.name}</button>`).join('');
@@ -102,7 +107,12 @@ function go(id){const e=EX[id];if(!e)return;cur=e;chap=e.ch;flash=null;try{if(lo
  /* بعد اختيار تجربة: ننزل إليها حتى يظهر اسمها وجهازها وأزرارها في شاشة واحدة */
  if(go.k){const b=document.querySelector('#nb .bhead'),n=document.getElementById('nb');if(b&&n&&!n.hidden)requestAnimationFrame(()=>b.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'}))}go.k=1}
 const svgPt=e=>{const p=stage.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(stage.getScreenCTM().inverse())};
+/* كتابة القيمة بالأرقام: نقرة على الرقم نفسه تفتح خانة، والأرقام العربية مقبولة */
+function numEdit(out,val,min,max,cb){if(!out||out.querySelector('input'))return;const old=out.innerHTML,i=document.createElement('input');i.className='numin';i.inputMode='decimal';i.value=val;i.title='من '+min+' إلى '+max;i.setAttribute('aria-label','اكتب القيمة، من '+min+' إلى '+max);out.textContent='';out.appendChild(i);i.focus();i.select();let done=false;
+ const end=ok=>{if(done)return;done=true;const v=parseFloat(i.value.replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[٫،,]/g,'.').replace('−','-'));out.innerHTML=old;if(ok&&isFinite(v))cb(clamp(v,min,max),v<min||v>max)};
+ i.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')end(true);else if(e.key==='Escape')end(false)});i.addEventListener('input',e=>e.stopPropagation());i.addEventListener('change',e=>e.stopPropagation());i.addEventListener('blur',()=>end(true))}
 function boot(){
+ $('#vars').addEventListener('click',e=>{const o=e.target.closest('output');if(!o)return;e.preventDefault();const k=o.id.slice(2),v=cur.vars.find(q=>q.k===k);if(!v||v.type)return;numEdit(o,+(+cur.s[k]).toFixed(4),v.min,v.max,(x,cut)=>{flash=null;cur.set(k,x);if(cut)say('info','القيمة خارج مدى هذه التجربة ('+v.min+' إلى '+v.max+' '+v.unit+')، فأُخذت أقرب قيمة ممكنة.');acts();refresh()})});
  $('#chaps').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;const f=ORDER.find(x=>x.ch===b.dataset.c);if(f)go(f.id)});
  $('#exps').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)go(b.dataset.e)});
  $('#tray').addEventListener('click',e=>{const b=e.target.closest('.part');if(!b)return;flash=null;cur.part(b.dataset.p);ui()});
@@ -117,7 +127,7 @@ function boot(){
  window.addEventListener('hashchange',()=>{const id=location.hash.slice(1);if(EX[id]&&EX[id]!==cur)go(id)});
  let lt=0,fc=0;
  const loop=t=>{const dt=lt?Math.min((t-lt)/1000,.05):0;lt=t;
-  if(cur.tick&&!missing().length){cur.tick(dt);stage.innerHTML=cur.draw();if(++fc%12===0){reads();notes();if(cur.live)plot()}}
+  if(cur.tick&&!missing().length){cur.tick(dt);stage.innerHTML=rtlS(cur.draw());if(++fc%12===0){reads();notes();if(cur.live)plot()}}
   requestAnimationFrame(loop)};
  ORDER.forEach(x=>x.init(true));
  const hot=window.claude&&window.claude.hot,start=d=>{go(EX[location.hash.slice(1)]?location.hash.slice(1):(d&&EX[d.exp]?d.exp:ORDER.find(x=>x.ch==='c1').id));requestAnimationFrame(loop)};
