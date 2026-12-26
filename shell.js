@@ -30,12 +30,12 @@ function line(t,s,cls,btns){const k=t+'|'+s+'|'+cls+'|'+btns;if(k===st.key)retur
 const B=(a,t,p)=>`<button type="button" class="${p?'p':''}" data-d="${a}">${t}</button>`;
 function pulse(on){B3.wires.forEach(w=>{const h=on&&st.f&&st.f.w&&st.f.w.includes(w);if(h||w.dr){w.dr=h;const m=w.m.material;m.emissive.setHex(h?0xff1a1a:0);m.emissiveIntensity=h?.75+.5*Math.sin(performance.now()/160):0}})}
 function detail(){const f=st.f;if(!f||!st.open){dcx.hidden=true;return}dcx.hidden=false;const h=`<div><h4>الخطأ</h4><p>${f.what}</p></div><div><h4>السبب</h4><p>${f.why}</p></div><div><h4>الصحيح</h4><p>${f.right}</p>${f.plan&&canFix()?`<div class="da">${B('fix','صحّحه أمامي',1)}</div>`:''}</div><button type="button" class="dx" data-d="ex" aria-label="أغلق الشرح">×</button>`;if(dcx.dataset.h!==h){dcx.dataset.h=h;dcx.innerHTML=h}}
-function tick(){const nw=!lx.hidden&&typeof LX!=='undefined'?LX.S.ms.n:!$('nb').hidden&&typeof cur!=='undefined'&&cur?cur.name:B3.ms?B3.ms.n:'';if($('nowX').textContent!==nw)$('nowX').textContent=nw;if(b3.hidden||!A.ctl)return;perExp();const ph=T().st;if(st.busy)return;
- let F=[];try{F=ph===1?[]:DR.scan()}catch(e){console.error(e)}const cap=!$('tuCap').hidden,hard=F.find(f=>!f.soft)||(!cap&&ph!==2?F[0]:null);
+function tick(){const nw=!lx.hidden&&typeof LX!=='undefined'?LX.S.ms.n:!$('nb').hidden&&typeof cur!=='undefined'&&cur?cur.name:B3.ms?B3.ms.n:'';if($('nowX').textContent!==nw)$('nowX').textContent=nw;if(b3.hidden||!A.ctl)return;if(typeof BK!=='undefined'&&BK)BK.check();perExp();const ph=T().st;if(st.busy)return;
+ let F=[];try{F=ph===1?[]:DR.scan()}catch(e){console.error(e)}const cap=!$('tuCap').hidden,live=st.msg&&performance.now()<st.msg.t&&st.msg.m===B3.ms&&st.msg.h===A.hist.length,hard=F.find(f=>!f.soft)||(!cap&&ph!==2&&!live?F[0]:null);
  if((hard&&hard.id)!==(st.f&&st.f.id)){st.open=false;if(st.f&&st.f.tm)A.hint([],0)}st.f=hard||null;b3.dataset.fault=hard?1:0;
  if(hard){say.classList.remove('cap');if(hard.tm&&!A.arm)A.hint(hard.tm,2);line(hard.what,hard.soft?hard.why:'','err'+(hard.soft?' soft':''),(st.open?'':B('why','ليش هذا خطأ؟'))+B('see','وين مكانه؟')+(hard.plan&&canFix()?B('fix',hard.soft?'سوّيها عني':'صحّحه أمامي',1):''))}
  else if(cap){say.classList.add('cap');st.key='';say.dataset.k=''}
- else{say.classList.remove('cap');if(st.msg&&performance.now()<st.msg.t&&st.msg.m===B3.ms&&st.msg.h===A.hist.length)line(st.msg.a,st.msg.b,'ok',st.msg.btn);else{st.msg=null;const [a,b]=DR.summary();line(a,b,'','')}}
+ else{say.classList.remove('cap');if(live)line(st.msg.a,st.msg.b,'ok',st.msg.btn);else{st.msg=null;const [a,b]=DR.summary();line(a,b,'','')}}
  detail()}
 const wait=ms=>new Promise(r=>setTimeout(r,matchMedia('(prefers-reduced-motion:reduce)').matches?ms*.5:ms));
 /* التصحيح أمام الطلاب: خطوة تُقال ثم تُنفَّذ، وبعدها قراءة قبل وبعد */
@@ -81,4 +81,4 @@ thread(lsay,(x,W,H,dt,t)=>{if(lx.hidden||typeof LX==='undefined'||!LX.T)return;c
 setInterval(tick,260);setInterval(()=>{if(!b3.hidden)pulse(!!st.f)},50);
 /* بلا إطارات متراكبة: قياس ارتفاع اللوح للمشهد */
 let rz=0;new ResizeObserver(()=>{clearTimeout(rz);rz=setTimeout(()=>{if(A.ctl){A.resize();A.goHome()}},120)}).observe(stage);
-return {st,thr,tick,zone,fix,scan:()=>DR.scan()}})();
+return {st,thr,tell(a,b){st.msg={h:A.hist.length,m:B3.ms,t:performance.now()+30000,a,b,btn:''};st.key='';tick()},tick,zone,fix,scan:()=>DR.scan()}})();

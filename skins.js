@@ -202,9 +202,12 @@ function setWorld(id){if(!HAS||!ST.up)return;const E=A.ENV,c=Object.assign({},BA
  E.sideM.color.copy(LC(c.side[0]));E.sideM.roughness=c.side[1];E.sideM.metalness=c.side[2];E.topM.envMapIntensity=c.topEnv||1;E.topM.roughness=c.top[0];E.topM.metalness=c.top[1];
  if(E.ghost)E.ghost.material.color.copy(LC(id==='studio'?0x171619:0xffffff));E.trim.visible=!!c.trim[2];if(c.trim[2]){E.trim.color.copy(LC(c.trim[0]));E.trim.emissive.copy(LC(c.trim[0]));E.trim.emissiveIntensity=c.trim[1]}
  E.under.visible=!!c.under[0];if(c.under[0])E.under.material.color.copy(LC(c.under[1]));
- const nb=S[ST.id].light?T.NormalBlending:T.AdditiveBlending;if(E.selRing&&E.selRing.material.blending!==nb){E.selRing.material.blending=nb;E.selRing.material.needsUpdate=true}Object.assign(K.cam,{fit:0},c.cam);K.hover=c.hover;A.TG.y=c.cam.ty;A.ctl.target.y=c.cam.ty;cur=id;boardKey='';
+ const nb=S[ST.id].light?T.NormalBlending:T.AdditiveBlending;if(E.selRing&&E.selRing.material.blending!==nb){E.selRing.material.blending=nb;E.selRing.material.needsUpdate=true}Object.assign(K.cam,{fit:0},c.cam);K.hover=c.hover;A.TG.y=c.cam.ty;A.ctl.target.y=c.cam.ty;cur=id;boardKey='';if(A.space)setSky(true);
  A.paintBench();A.relabel();A.resize();A.goHome();if(id==='school')paintBoard(true)}
 
+/* الفضاء: تختفي المنضدة وغرفتها، ويبقى فراغ هادئ بلون المظهر (المظاهر الداكنة تبقى على سمائها) */
+let SKY3=null;function setSky(v){if(!HAS)return;const E=A.ENV,L=S[ST.id].light;if(SKY3)SKY3.visible=false;if(!v){setWorld(cur);return}
+ for(const k in WG)WG[k].visible=false;E.table.visible=false;E.under.visible=false;K.hover=0;E.space.visible=!L;if(L){if(!SKY3){const m=bas({map:ctex(8,512,(x,W,H)=>{const q=x.createLinearGradient(0,0,0,H);q.addColorStop(0,'#CBD3D5');q.addColorStop(.42,'#BCC6C9');q.addColorStop(.62,'#AEB9BD');q.addColorStop(1,'#97A3A8');x.fillStyle=q;x.fillRect(0,0,W,H)}),side:T.BackSide,depthWrite:false,fog:false});m.toneMapped=false;SKY3=new T.Mesh(new T.SphereGeometry(150,32,24),m);A.scene.add(SKY3)}SKY3.visible=true}}
 /* ═════ من الجهاز إلى الرمز: الدائرة نفسها برموز الكتاب ═════ */
 const SYT={};
 function symTex(t){if(SYT[t])return SYT[t];return SYT[t]=ctex(800,480,x=>{x.scale(20,20);x.lineCap=x.lineJoin='round';x.strokeStyle=x.fillStyle='#fff';const s=A.ICON[t]||'';x.lineWidth=1.7;
@@ -230,7 +233,7 @@ function symApply(){if(!HAS)return;const on=ST.sym,ink=inkCol(),hi=LC(hx(S[ST.id
  for(const p of A.parts){if(A.TY[p.t].noterm)continue;if(on)symPart(p);if(!p.sy)continue;p.sy.visible=on;p.sy.material.opacity=on?1:0;p.sy.material.color.copy(ink);p.bodyG.visible=!on;p.symOn=on;p.ls=null}
  K.wire=on?flatWire:null;for(const w of A.wires){if(on){if(w.oc==null)w.oc=w.m.material.color.getHex();w.m.material.color.copy(ink)}else if(w.oc!=null){w.m.material.color.setHex(w.oc);w.oc=null}if(w.pl)w.pl.forEach(q=>q.visible=!on);w.b.forEach(b=>{if(on){if(b.oc==null)b.oc=b.material.color.getHex();b.material.color.copy(hi)}else if(b.oc!=null){b.material.color.setHex(b.oc);b.oc=null}});w.sy=on}
  A.rewire();A.relabel()}
-function setSym(v){if(!HAS||!ST.up)return;ST.sym=!!v;symApply();A.setTop(ST.sym);extras()}
+function setSym(v){if(!HAS||!ST.up)return;if(v&&A.space)A.setSpace(false);ST.sym=!!v;symApply();A.setTop(ST.sym);extras()}
 function symTick(){if(!ST.sym)return;const ink=inkCol(),hi=LC(hx(S[ST.id].c.hi)),red=LC(0xff5a5f);let dirty=false;
  for(const p of A.parts){if(A.TY[p.t].noterm||p.t==='jn')continue;if(!p.symOn){dirty=true;break}if(p.t==='sw'&&p.sy){const mp=symTex(p.closed?'swc':'sw');if(p.sy.material.map!==mp){p.sy.material.map=mp;p.sy.material.needsUpdate=true}}const lit=p.t==='lamp'?p.th>.35:p.t==='led'?(p.lum||0)>.15:p.t==='neon'?(p.ng||0)>.2:false;p.sy.material.color.copy(p.bad?red:lit?hi:ink)}
  if(!dirty)for(const w of A.wires)if(!w.sy){dirty=true;break}if(dirty)symApply()}
@@ -359,6 +362,7 @@ function init(){if(!HAS)return;ST.up=true;const s=S[ST.id];valInit();readInit();
  cv.addEventListener('pointermove',e=>{if(cur!=='cabinet'||e.pointerType==='touch'||e.buttons)return;const n=performance.now();if(n-hvT<70)return;hvT=n;const r=cv.getBoundingClientRect(),rc=new T.Raycaster();rc.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-((e.clientY-r.top)/r.height)*2+1},A.cam);
   const h=rc.intersectObjects(wallItems.map(w=>w.g),true).find(q=>!q.object.isSprite);let it=null;if(h){let o=h.object;while(o&&!it){it=wallItems.find(w=>w.g===o);o=o.parent}}
   if(it!==hv){hv=it;if(wh)wh.textContent=it?it.n+': المسه لينزل إلى المنضدة، أو اسحبه إلى مكانه':WH0;cv.style.cursor=it?'pointer':''}});
+ A.HK.space=v=>{if(v&&ST.sym)setSym(false);setSky(v)};
  A.HK.part=p=>{if(lastWall&&cur==='cabinet'&&p&&p.t===lastWall.t&&p.g){if(!lastWall.drag)p.g.position.set(lastWall.x,lastWall.y,lastWall.z);A.setSel(null)}lastWall=null};
  let fc=0,armK=null;
  let tA=0,tB=0,tC=0;A.HK.load=()=>{boardKey='';rdKey='';tA=tB=0};

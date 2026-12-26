@@ -186,9 +186,9 @@ function foot(){const m=B3.ms,N=NS(m);
   return '<button class="btn" data-t="go" data-s="4">أعد التركيب النموذجي</button>'+(m.lab&&(T.rows.length||(T.old||[]).length)?'<button class="btn quiet" data-t="clr">امسح القراءات</button>':'')}
  return ''}
 function render(){const m=B3.ms;if(!m)return;const on=!!T.st,q=PR[m.id]||{},dn=[0,q.w,q.g,q.s,q.l],app=$('b3'),ls=app.querySelector('.lesson');
- app.dataset.tu=T.st;app.dataset.lab=T.st===4&&m.lab?1:0;ls.classList.toggle('tu',on);$('tuStep').hidden=!on;$('tuBody').hidden=!on;
- if(on){$('tuStep').innerHTML=[1,2,3,4].map(s=>`<button role="tab" data-s="${s}" aria-selected="${T.st===s}" class="${dn[s]?'dn':''}" title="${STG[s][1]}"><i>${dn[s]&&T.st!==s?'✓':ar(s)}</i><span>${STG[s][0]}</span></button>`).join('');
-  $('tuBody').innerHTML=body();$('b3acts').innerHTML=foot();if(T.st===4&&m.lab&&(T.rows.length||(T.old||[]).some(r=>r.length)))$('tuBody').insertAdjacentHTML('beforeend','<button class="btn csvb" data-t="csv" title="ملف يفتحه Excel: كل القراءات المسجّلة">نزّل القراءات (CSV)</button>')}
+ app.dataset.tu=T.st;app.dataset.lab=T.st===4&&m.lab?1:0;ls.classList.toggle('tu',on);const stp=on||!T.off&&m.sol.length>0;$('tuStep').hidden=!stp;$('tuBody').hidden=!on;
+ if(stp)$('tuStep').innerHTML=[1,2,3,4].map(s=>`<button role="tab" data-s="${s}" aria-selected="${T.st===s}" class="${dn[s]?'dn':''}" title="${STG[s][1]}"><i>${dn[s]&&T.st!==s?'✓':ar(s)}</i><span>${STG[s][0]}</span></button>`).join('');
+ if(on){$('tuBody').innerHTML=body();$('b3acts').innerHTML=foot();if(T.st===4&&m.lab&&(T.rows.length||(T.old||[]).some(r=>r.length)))$('tuBody').insertAdjacentHTML('beforeend','<button class="btn csvb" data-t="csv" title="ملف يفتحه Excel: كل القراءات المسجّلة">نزّل القراءات (CSV)</button>')}
  const cap=$('tuCap');if(T.st===1){const si=T.k?stepInfo(m,T.k-1):null;cap.hidden=false;cap.innerHTML=T.k>=NS(m)?'<b>اكتمل التركيب</b>':si?`<b>${si.title}</b><span>${si.why}</span>`:'<b>اضغط «شغّل العرض»</b><span>سأركّب التجربة أمامك خطوة بخطوة.</span>'}
  else if(T.st===2&&!T.done){const si=stepInfo(m,T.k);cap.hidden=false;cap.innerHTML=`<b>${si.title}</b>`+(T.fb?`<span class="bad">${T.fb}</span>`:'')}
  /* على الموبايل: القراءة وزر التسجيل يبقيان فوق المنضدة، فلا يغيب الجهاز عن العين عند القياس */
@@ -261,5 +261,6 @@ function act(x){const t=x.dataset.t;T.fb=t==='rec'||t==='ser'||t==='hint'?T.fb:n
  else if(t==='rec')rec();else if(t==='ser')rec(1);else if(t==='noser'){T.ask=null;render()}else if(t==='row')selRow(+x.dataset.i);else if(t==='redo'){delete pr(B3.ms.id).d;store();enter(4,true)}
  else if(t==='del'){T.rows.splice(+x.dataset.i,1);T.selr=-1;if(!T.rows.length)T.sig=null;saveD();render()}else if(t==='clr'){T.rows=[];T.old=[];T.sig=null;T.selr=-1;T.ask=null;saveD();render()}
  else if(t==='ans')answer(+x.dataset.q,+x.dataset.o);else if(t==='open')open(x.dataset.id);else if(t==='gal')gallery(true)}
-return {init,boot,items,open,enter,gallery,match,schem,tick,frame:()=>HK.frame(),get T(){return T},get PR(){return PR},steps:m=>[...Array(NS(m)).keys()].map(k=>stepInfo(m,k)),auto:gAuto,next:wNext,rec,answer,reset(){PR={};store()}}
+function leave(){T.st=0;T.id=B3.ms.id;T.play=0;T.fin=0;A.lock=false;A.ghost=null;A.hint([],0);A.ui3()}
+return {init,boot,items,open,enter,leave,gallery,match,schem,tick,frame:()=>HK.frame(),get T(){return T},get PR(){return PR},steps:m=>[...Array(NS(m)).keys()].map(k=>stepInfo(m,k)),auto:gAuto,next:wNext,rec,answer,reset(){PR={};store()}}
 })();
