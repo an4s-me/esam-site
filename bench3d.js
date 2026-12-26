@@ -695,7 +695,7 @@ function setTab(t){tab=t;el('b3tabs').style.setProperty('--i',t==='exp'?0:1);doc
 function ui3(){el('b3pick').innerHTML=[...new Set(MS.map(m=>m.ch))].map(c=>`<optgroup label="${c}">`+MS.filter(m=>m.ch===c).map(m=>`<option value="${m.id}"${m===ms?' selected':''}>${m.n}</option>`).join('')+'</optgroup>').join('');el('b3ch').textContent=ms.ch;
  el('b3name').textContent=ms.n;el('b3goal').textContent=ms.goal;
  el('b3steps').innerHTML=(ms.steps||[]).map(x=>`<li>${x}</li>`).join('');el('b3steps').hidden=!ms.steps;
- el('b3concl').textContent=ms.concl||'';el('b3concl').hidden=!ms.concl;el('b3law').innerHTML=ms.law?(window.FX?FX(ms.law):ms.law):'';el('b3law').hidden=!ms.law;
+ el('b3concl').innerHTML=typeof niceH==='function'?niceH(ms.concl||''):ms.concl||'';el('b3concl').hidden=!ms.concl;el('b3law').innerHTML=ms.law?(window.FX?FX(ms.law):ms.law):'';el('b3law').hidden=!ms.law;
  dockUI();
  el('b3acts').innerHTML=ms.sol.length?`<button class="btn pri" data-x="unw">ابدأ بلا أسلاك</button><button class="btn" data-x="hint">تلميح</button><button class="btn" data-x="sol">الحل</button>`:'<span class="hint">منضدة حرة: اسحب ما تشاء من القطع وصِلها.</span><button class="btn" data-x="clr">أفرغ المنضدة</button>';
  tools();panel();ctx();if(HK.ui)HK.ui();notes3();board()}
