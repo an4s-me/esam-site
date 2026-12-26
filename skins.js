@@ -11,6 +11,11 @@ const ab=Math.abs,cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 /* ── تعريف المظاهر الثمانية ── */
 const DARK_TAG=(bg,line,name,val,meter,hot)=>({bg,line,name,val,meter,hot});
 const S={
+ zahira:{n:'استوديو الظاهرة',line:'خلفية رمادية هادئة للعين وأجهزة على ألواح سوداء، والأصفر علامة صغيرة على المهم فقط.',sig:'هادئة للعين، واضحة من آخر الصف',world:'studio',read:'lcd',light:1,front:1,
+  c:{paper:'#E4E8E8',card:'#F5F7F6',ink:'#1D2226',pencil:'#535B60',hi:'#1D2226',hiInk:'#1D2226',onHi:'#F5F7F6',ok:'#1F5FA8',stage:'#EEF1F0',stage2:'#F8F9F9',cardHi:'#EBEFEE',halo:'rgba(255,255,255,0)'},
+  f:{d:'Alexandria',b:'IBM Plex Sans Arabic',m:'Lexend',dg:0.64,ch:'Alexandria'},
+  base:{plate:0x1b1a1e,face:0x26252a,foot:0x0c0c0e,ink:'#FFFFFF',neg:0x2a2f3a,post:0xa9adb4,body:0xc6cac8},wpal:[0xf2a900,0x169c55,0x171619,0x8447d6,0xf0641e,0x009fc2],
+  tag:DARK_TAG('rgba(29,34,38,.94)','rgba(29,34,38,0)','#CFD5D7','#F5F7F6','#EBCB55','#EBCB55'),pv:['#AEB9BD','#1D2226']},
  madar:{n:'مدار',line:'منضدة تسبح في الفضاء بين الكوكب والمدارات.',sig:'هوية فضائية كاملة',world:'orbit',read:'lcd',
   c:{paper:'#0A0E1C',card:'#121A2E',ink:'#F2F5FA',pencil:'#9AA3B8',hi:'#FCD904',hiInk:'#FCD904',onHi:'#0A0E1C',ok:'#00D9FF',stage:'#070b18',stage2:'#0b1224',cardHi:'#17213a',halo:'rgba(5,32,70,.95)'},
   f:{d:'Readex Pro',b:'Readex Pro',m:'Readex Pro',dg:0.66,ch:'Readex Pro'},
@@ -44,7 +49,7 @@ const S={
   f:{d:'Changa',b:'Changa',m:'Oxanium',dg:0.6,ch:'Changa'},
   tag:DARK_TAG('rgba(13,10,26,.82)','rgba(255,79,216,.5)','#A79FC9','#F4F0FF','#4DF3FF','#FF4FD8'),pv:['#0D0A1A','#1B1340']}
 };
-const ORDER=['madrasa','wizari','khizana','fadaa','madar','sabbura','mukhattat','neon'];
+const ORDER=['zahira','madrasa','wizari','khizana','fadaa','madar','sabbura','mukhattat','neon'];
 
 /* ── الهوية: اسم المدرّس من الرابط يظهر على اللوحة والسبّورة والترويسة ── */
 const HON=/^(الأستاذة|الاستاذة|الأستاذ|الاستاذ|الدكتورة|الدكتور|المدرّسة|المدرّس|المدرسة|المدرس|الست|أ\.|د\.|م\.)\s*/;
@@ -73,8 +78,9 @@ function engine(s){if(!HAS)return;const b=brand(),fb=`"${s.f.b}","Readex Pro",Ta
  Object.assign(K.tag,s.tag,{fb,fd:`"${s.f.d}",`+fb,fc:`"${s.f.ch}",`+fb,fm:`"${s.f.m}","STIX Two Text",`+fb});
  Object.assign(K.brand,{title:b.title,teacher:b.teacher,logo:b.logo,batt:b.batt});
  Object.assign(K.sc,{grid:`rgba(${rgb(s.c.ok).join(',')},.14)`,axis:`rgba(${rgb(s.c.pencil).join(',')},.6)`,am:s.c.hiInk,vm:s.c.ok,gal:s.light?'#5B3FD6':'#B9A6FF'});
+ K.tag.front=!!s.front;
  K.thumbBg=s.light?hx(s.c.cardHi==='#FFFFFF'?'#EFE9DC':s.c.cardHi):hx(s.id==='madar'?'#1a2545':s.c.cardHi);
- K.bench=s.world==='orbit'?null:(PAINT[s.world]||null)}
+ Object.assign(K.base,s.base||{plate:0xc6c9bd,face:0xdcdfd5,foot:0x292d30,ink:'#052046',neg:0x1c1e23,post:0xc49a55,body:0x202c34});if(A.ENV.pal)A.ENV.pal(s.wpal||[0xfcd904,0x3ddc97,0xf2f5fa,0xb58cff,0xff9f43,0x35d4f0]);K.bench=s.world==='orbit'?null:(PAINT[s.world]||null)}
 
 /* ── رسّامو سطح المنضدة لكل عالم (قماش 2048×1024 يغطي 16×8 وحدة) ── */
 function strip(x,W,H,o){const B=K.brand;if(o.bg){x.fillStyle=o.bg;x.fillRect(24,H-178,W-48,154)}x.strokeStyle=o.line;x.lineWidth=3;x.beginPath();x.moveTo(24,H-178);x.lineTo(W-24,H-178);x.stroke();
@@ -92,6 +98,14 @@ function plate(x,W,H,bg,ink,rim,rr){const B=K.brand,w=760,h=132,px=W-70-w,py=H-1
  x.textAlign='center';x.textBaseline='alphabetic';x.fillStyle=ink;let fs=54;x.font=`700 ${fs}px `+K.tag.fd;while(x.measureText(B.title).width>w-120&&fs>30){fs-=3;x.font=`700 ${fs}px `+K.tag.fd}x.fillText(B.title,px+w/2,py+66);x.font='500 28px '+K.tag.fb;x.globalAlpha=.8;x.fillText(B.teacher,px+w/2,py+108);x.globalAlpha=1;
  x.textAlign='left';x.fillStyle='rgba(40,25,10,.55)';x.font='600 30px "Space Grotesk",sans-serif';x.fillText('SPACE EYE',70,H-70)}
 const PAINT={
+ /* لوح العمل: سطح فاتح بشبكة سنتيمترية ومسطرة على الحافة، والاسم والشعار بحبر أسود */
+ studio(x,W,H,rr){x.fillStyle='#A8AEAC';x.fillRect(0,0,W,H);seed=4;for(let i=0;i<5200;i++){x.fillStyle=rnd()>.5?'rgba(255,255,255,.4)':'rgba(84,96,100,.10)';x.fillRect(rnd()*W,rnd()*H,1+rnd()*2,1+rnd()*2)}
+  grid(x,W,H,'rgba(23,22,25,.045)','rgba(23,22,25,.12)',32);x.fillStyle='#171619';for(let i=1;i<64;i++){const h=i%8===0?30:i%4===0?20:11;x.fillRect(i*32-1.5,0,3,h);x.fillRect(i*32-1.5,H-h,3,h)}
+  const B=K.brand,pe=document.querySelector('#lg-esam path'),ps=document.querySelector('#lg-se path');x.textAlign='right';x.textBaseline='alphabetic';let X=W-56;
+  if(pe&&B.logo==='esam'){x.save();x.translate(W-150,H-138);x.scale(.92,.92);x.fillStyle='#171619';x.fill(new Path2D(pe.getAttribute('d')));x.restore();X=W-172}
+  x.fillStyle='#171619';x.font='800 50px '+K.tag.fd;x.fillText(B.title,X,H-84);x.font='500 28px '+K.tag.fb;x.fillStyle='#5D5A52';x.fillText(B.teacher,X,H-46);
+  if(ps){x.save();x.translate(56,H-128);x.scale(.86,.86);x.fillStyle='#171619';x.fill(new Path2D(ps.getAttribute('d')),'evenodd');x.restore()}
+  x.textAlign='left';x.fillStyle='#171619';x.font='500 36px "Space Grotesk",sans-serif';x.fillText('SPACE EYE',158,H-70)},
  school(x,W,H,rr){wood(x,W,H,'#D2A86C','92,52,16','255,236,196',8);x.strokeStyle='rgba(70,40,12,.55)';x.lineWidth=10;x.strokeRect(5,5,W-10,H-10);plate(x,W,H,'#F6F1E2','#173C33','#B58A2A',rr)},
  cabinet(x,W,H,rr){wood(x,W,H,'#DDC29A','120,84,44','255,246,224',6);x.strokeStyle='rgba(96,62,28,.5)';x.lineWidth=10;x.strokeRect(5,5,W-10,H-10);plate(x,W,H,'#2B241D','#F4E9D6','#C9A46A',rr)},
  void(x,W,H){x.clearRect(0,0,W,H)},
@@ -121,6 +135,7 @@ const bx=(w,h,d,m,x,y,z,sh)=>{const k=new T.Mesh(new T.BoxGeometry(w,h,d),m);k.p
 const pln=(w,h,m,x,y,z,rx)=>{const k=new T.Mesh(new T.PlaneGeometry(w,h),m);k.position.set(x,y,z);if(rx)k.rotation.x=rx;k.receiveShadow=true;return k};
 const BASE={table:1,space:1,bg:0x070b18,hemi:[0xbcd0ff,0x0a0e1c,.38],sun:[0xfff2d8,1.75,[6,13,7]],rim:[0x00d9ff,.55],exp:1.08,side:[0x0a0e1c,.4,.3],top:[.55,.12],trim:[0xfcd904,.9,1],under:[1,0xffffff],cam:{dist:1,elev:0,ty:0},hover:0};
 const CFG={orbit:{},
+ studio:{space:0,env:'studio',bg:0xaeb9bd,hemi:[0xffffff,0xcfd6d8,.2],topEnv:.22,sun:[0xfff6e6,1.85,[5.5,13,7.5]],rim:[0xffffff,.22],exp:.98,side:[0x171619,.5,.1],top:[.9,0],trim:[0,0,0],under:[0],cam:{dist:1,elev:-3,ty:.1,fit:1}},
  school:{space:0,bg:0xe9e2d0,hemi:[0xffffff,0xa39579,.82],sun:[0xfff3dc,1.25,[-7,14,9]],rim:[0xfff0d0,.12],exp:1,side:[0x7a5230,.75,0],top:[.62,.02],trim:[0,0,0],under:[0],cam:{dist:1.06,elev:12,ty:1.5}},
  cabinet:{space:0,bg:0xe6dccb,hemi:[0xffffff,0xa89a84,.86],sun:[0xfff6e6,1.15,[6,14,10]],rim:[0xfff0d0,.1],exp:1,side:[0x8a6a44,.75,0],top:[.6,.02],trim:[0,0,0],under:[0],cam:{dist:1.08,elev:10,ty:2.2}},
  void:{table:0,space:0,bg:0x060f1e,hemi:[0x9fc4ff,0x050a18,.55],sun:[0xe4ecff,1.25,[5,12,8]],rim:[0x5ee6c8,.8],exp:1.1,under:[0],cam:{dist:1,elev:0,ty:0},hover:.42},
@@ -154,6 +169,10 @@ function paintBoard(force){if(!boardC||!B3.ms)return;const m=B3.ms,rows=doc.data
  if(rows.length){chalk(x,'القراءة الآن',70,84,'700 52px '+fb,'rgba(246,243,231,.8)','left');x.direction='ltr';const rf=rows.length>2?92:112;rows.forEach((r,i)=>chalk(x,r,70,(rows.length>2?184:206)+i*(rows.length>2?112:136),'600 '+rf+'px '+fm,i?'#F6F3E7':'#9BE8D4','left'));x.direction='inherit'}
  chalk(x,K.brand.title,W-70,H-40,'400 46px '+fb,'rgba(246,243,231,.72)','right');boardT.needsUpdate=true}
 const WB={
+ /* خلفية تصوير بلا زوايا: أصفر الشعار نفسه لا يمسّه ضوء ولا معالجة لون، وتحت المنضدة ظلّها فقط */
+ studio(g){const sky=ctex(8,512,(x,W,H)=>{const q=x.createLinearGradient(0,0,0,H);q.addColorStop(0,'#C6CFD1');q.addColorStop(.3,'#BDC7CA');q.addColorStop(.5,'#B1BCC0');q.addColorStop(.62,'#A3AFB3');q.addColorStop(1,'#93A0A5');x.fillStyle=q;x.fillRect(0,0,W,H)}),dm=bas({map:sky,side:T.BackSide,depthWrite:false,fog:false});dm.toneMapped=false;g.add(new T.Mesh(new T.SphereGeometry(150,32,24),dm));
+  const sh=ctex(512,320,(x,W,H)=>{const q=x.createRadialGradient(W/2,H/2,10,W/2,H/2,W/2);q.addColorStop(0,'rgba(28,38,44,.5)');q.addColorStop(.55,'rgba(40,52,58,.26)');q.addColorStop(1,'rgba(60,72,78,0)');x.fillStyle=q;x.scale(1,H/W);x.fillRect(0,0,W,W)}),m=bas({map:sh,transparent:true,depthWrite:false});m.toneMapped=false;const p=pln(30,17,m,0,-2.6,1.6,-Math.PI/2);p.receiveShadow=false;g.add(p);
+  const k=std({color:0x171619,roughness:.55,metalness:.1});for(const X of[-6.2,6.2])g.add(bx(.5,2.2,6.6,k,X,-1.5,.8));g.add(bx(16.06,.07,8.06,std({color:0xd8b43c,roughness:.6}),0,-.43,.8))},
  school(g){room(g,{floor:'#CFC8B6',grout:'rgba(120,110,95,.5)',wall:0xEEE8D9,tile:.72,rail:0x8b6238,body:'#3F6A5E',bodyLine:'rgba(15,40,34,.6)',knob:'#D8C08A',bodySide:0x35594f});
   const fr=std({color:0x8b6238,roughness:.6});g.add(bx(12.8,3.6,.14,fr,0,2.78,-5.16));boardC=document.createElement('canvas');boardC.width=2048;boardC.height=528;boardT=new T.CanvasTexture(boardC);boardT.encoding=T.sRGBEncoding;boardT.anisotropy=8;
   g.add(pln(12.4,3.2,std({map:boardT,roughness:.95}),0,2.78,-5.08));g.add(bx(12.4,.09,.3,fr,0,1.1,-4.98));for(const [cx,c] of [[-4.6,0xf6f3e7],[-4.1,0xffd86b],[4.9,0x9be8d4]])g.add(bx(.42,.07,.07,std({color:c,roughness:.9}),cx,1.18,-4.95));
@@ -178,12 +197,12 @@ const WB={
 };
 function setWorld(id){if(!HAS||!ST.up)return;const E=A.ENV,c=Object.assign({},BASE,CFG[id]||{}),sc=A.scene;
  for(const k in WG)WG[k].visible=false;if(WB[id]){if(!WG[id]){WG[id]=new T.Group();WB[id](WG[id]);sc.add(WG[id])}WG[id].visible=true}
- E.table.visible=!!c.table;E.space.visible=!!c.space;sc.background=LC(c.bg);
+ if(E.env)E.env(c.env||null);E.table.visible=!!c.table;E.space.visible=!!c.space;sc.background=LC(c.bg);
  E.hemi.color.setHex(c.hemi[0]);E.hemi.groundColor.setHex(c.hemi[1]);E.hemi.intensity=c.hemi[2];E.sun.color.setHex(c.sun[0]);E.sun.intensity=c.sun[1];E.sun.position.set(...c.sun[2]);E.rim.color.copy(LC(c.rim[0]));E.rim.intensity=c.rim[1];A.ren.toneMappingExposure=c.exp;
- E.sideM.color.copy(LC(c.side[0]));E.sideM.roughness=c.side[1];E.sideM.metalness=c.side[2];E.topM.roughness=c.top[0];E.topM.metalness=c.top[1];
- E.trim.visible=!!c.trim[2];if(c.trim[2]){E.trim.color.copy(LC(c.trim[0]));E.trim.emissive.copy(LC(c.trim[0]));E.trim.emissiveIntensity=c.trim[1]}
+ E.sideM.color.copy(LC(c.side[0]));E.sideM.roughness=c.side[1];E.sideM.metalness=c.side[2];E.topM.envMapIntensity=c.topEnv||1;E.topM.roughness=c.top[0];E.topM.metalness=c.top[1];
+ if(E.ghost)E.ghost.material.color.copy(LC(id==='studio'?0x171619:0xffffff));E.trim.visible=!!c.trim[2];if(c.trim[2]){E.trim.color.copy(LC(c.trim[0]));E.trim.emissive.copy(LC(c.trim[0]));E.trim.emissiveIntensity=c.trim[1]}
  E.under.visible=!!c.under[0];if(c.under[0])E.under.material.color.copy(LC(c.under[1]));
- const nb=S[ST.id].light?T.NormalBlending:T.AdditiveBlending;if(E.selRing&&E.selRing.material.blending!==nb){E.selRing.material.blending=nb;E.selRing.material.needsUpdate=true}Object.assign(K.cam,c.cam);K.hover=c.hover;A.TG.y=c.cam.ty;A.ctl.target.y=c.cam.ty;cur=id;boardKey='';
+ const nb=S[ST.id].light?T.NormalBlending:T.AdditiveBlending;if(E.selRing&&E.selRing.material.blending!==nb){E.selRing.material.blending=nb;E.selRing.material.needsUpdate=true}Object.assign(K.cam,{fit:0},c.cam);K.hover=c.hover;A.TG.y=c.cam.ty;A.ctl.target.y=c.cam.ty;cur=id;boardKey='';
  A.paintBench();A.relabel();A.resize();A.goHome();if(id==='school')paintBoard(true)}
 
 /* ═════ من الجهاز إلى الرمز: الدائرة نفسها برموز الكتاب ═════ */
@@ -194,7 +213,7 @@ function symTex(t){if(SYT[t])return SYT[t];return SYT[t]=ctex(800,480,x=>{x.scal
   s.replace(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" rx="([\d.]+)"\/>/g,(m,a,b,c,d,r)=>{x.beginPath();x.rect(+a,+b,+c,+d);x.stroke()});
   s.replace(/<text x="([\d.]+)" y="([\d.]+)">(.)<\/text>/g,(m,a,b,c)=>{x.font='700 10px "Space Grotesk",Arial,sans-serif';x.textAlign='center';x.fillText(c,+a,+b)});
   for(const cx of [4,36]){x.beginPath();x.arc(cx,12,1.25,0,7);x.fill()}if(t==='am'||t==='vm'||t==='gal'){x.font='700 7px "Space Grotesk",Arial,sans-serif';x.textAlign='center';x.fillText('+',4,7)}})}
-function symPart(p){if(p.sy||A.TY[p.t].noterm)return;const g=p.g,body=new T.Group();[...g.children].forEach(o=>{if(o.isSprite||o===p.fr||o.userData.term)return;body.add(o)});g.add(body);p.bodyG=body;
+function symPart(p){if(p.sy||A.TY[p.t].noterm||p.t==='jn')return;const g=p.g,body=new T.Group();[...g.children].forEach(o=>{if(o.isSprite||o===p.fr||o.userData.term)return;body.add(o)});g.add(body);p.bodyG=body;
  const m=bas({map:symTex(p.t==='sw'&&p.closed?'swc':p.t),transparent:true,depthWrite:false,opacity:0}),s=new T.Mesh(new T.PlaneGeometry(2,1.2),m);s.rotation.x=-Math.PI/2;s.position.set(0,.03,.42);s.renderOrder=2;s.userData.part=p;s.visible=false;g.add(s);p.sy=s}
 const inkCol=()=>LC(hx(S[ST.id].c.ink));
 let Elbow=null;
@@ -213,7 +232,7 @@ function symApply(){if(!HAS)return;const on=ST.sym,ink=inkCol(),hi=LC(hx(S[ST.id
  A.rewire();A.relabel()}
 function setSym(v){if(!HAS||!ST.up)return;ST.sym=!!v;symApply();A.setTop(ST.sym);extras()}
 function symTick(){if(!ST.sym)return;const ink=inkCol(),hi=LC(hx(S[ST.id].c.hi)),red=LC(0xff5a5f);let dirty=false;
- for(const p of A.parts){if(A.TY[p.t].noterm)continue;if(!p.symOn){dirty=true;break}if(p.t==='sw'&&p.sy){const mp=symTex(p.closed?'swc':'sw');if(p.sy.material.map!==mp){p.sy.material.map=mp;p.sy.material.needsUpdate=true}}const lit=p.t==='lamp'?p.th>.35:p.t==='led'?(p.lum||0)>.15:p.t==='neon'?(p.ng||0)>.2:false;p.sy.material.color.copy(p.bad?red:lit?hi:ink)}
+ for(const p of A.parts){if(A.TY[p.t].noterm||p.t==='jn')continue;if(!p.symOn){dirty=true;break}if(p.t==='sw'&&p.sy){const mp=symTex(p.closed?'swc':'sw');if(p.sy.material.map!==mp){p.sy.material.map=mp;p.sy.material.needsUpdate=true}}const lit=p.t==='lamp'?p.th>.35:p.t==='led'?(p.lum||0)>.15:p.t==='neon'?(p.ng||0)>.2:false;p.sy.material.color.copy(p.bad?red:lit?hi:ink)}
  if(!dirty)for(const w of A.wires)if(!w.sy){dirty=true;break}if(dirty)symApply()}
 
 /* ═════ القراءات المثبّتة فوق المشهد ═════ */
@@ -270,9 +289,10 @@ function valInit(){if(!HAS)return;A.HK.vrow=vrow;A.HK.vset=vset;const root=$('b3
  root.addEventListener('click',e=>{if(held&&e.target.closest('.pm')){held=false;e.stopPropagation()}},true);
  window.addEventListener('keydown',e=>{if(!KP)return;e.stopImmediatePropagation();const k=norm(e.key);if(/^\d$/.test(k)||k==='.')kpKey(k);else if(e.key==='Backspace')kpKey('⌫');else if(e.key==='Enter')kpKey('ok');else if(e.key==='Escape')kpKey('no');else return;e.preventDefault()},true);
  /* بطاقة القطعة المختارة تفتح بجانبها لا في زاوية بعيدة */
- const cx=$('b3ctx'),wrap=$('b3wrap');wrap.appendChild(cx);cx.classList.add('float');new MutationObserver(()=>ctxPos()).observe(cx,{attributes:true,attributeFilter:['hidden'],childList:true})}
+ if(UI2())return;const cx=$('b3ctx'),wrap=$('b3wrap');wrap.appendChild(cx);cx.classList.add('float');new MutationObserver(()=>ctxPos()).observe(cx,{attributes:true,attributeFilter:['hidden'],childList:true})}
 let tapXY=null;
-function ctxPos(){const cx=$('b3ctx'),wrap=$('b3wrap');if(!cx||cx.hidden)return;
+const UI2=()=>doc.classList.contains('ui2');
+function ctxPos(){if(UI2())return;const cx=$('b3ctx'),wrap=$('b3wrap');if(!cx||cx.hidden)return;
  if(!cx.querySelector('.cxx')){const x=document.createElement('button');x.type='button';x.className='cxx';x.setAttribute('aria-label','أغلق لوحة القطعة');x.textContent='×';x.addEventListener('click',()=>A.cmd('dismiss'));cx.insertBefore(x,cx.firstChild)}
  if(ST.room&&innerWidth>860){if(cx.parentNode!==$('b3'))$('b3').appendChild(cx);cx.style.left=cx.style.top='';return}if(cx.parentNode!==wrap)wrap.appendChild(cx);const R=wrap.getBoundingClientRect(),w=cx.offsetWidth,h=cx.offsetHeight,sel=A.sel;let px,py;
  if(sel&&!sel.w){const i=A.parts.indexOf(sel);if(i<0)return;const s=B3.scr(i);px=s[0]-R.left;py=s[1]-R.top}else if(tapXY){px=tapXY[0]-R.left;py=tapXY[1]-R.top}else{px=R.width/2;py=R.height/2}
@@ -290,7 +310,7 @@ function extras(){if(!HAS)return;const box=$('b3tools');if(!box||!box.firstChild
  const set=(s,on,lb,tip,hide)=>{const b=box.querySelector(`[data-s="${s}"]`);if(!b)return;b.setAttribute('aria-pressed',!!on);b.querySelector('.lb').textContent=lb;b.title=tip||lb;b.setAttribute('aria-label',tip||lb);b.hidden=!!hide};
  set('sym',ST.sym,ST.sym?'الأجهزة':'رمز الدائرة',ST.sym?'ارجع إلى الأجهزة الحقيقية':'اعرض الدائرة برموز الكتاب');set('room',ST.room,ST.room?'خروج':'عرض الصف',ST.room?'اخرج من عرض الصف':'عرض الصف: للشاشة اللمسية الكبيرة');
  set('side',false,'بدّل الجهة','انقل الأدوات إلى الجهة الأخرى من الشاشة',!ST.room);set('fault',!!ST.fault,'اكشف الخلل','تحدٍّ: عطل واحد في الدائرة، جِده وأصلحه')}
-function setRoom(v){ST.room=!!v;rdKey='';boardKey='';doc.classList.toggle('room',ST.room);doc.classList.toggle('side-l',ST.room&&ST.side==='l');if(HAS&&ST.up){K.tagK=ST.room?1.22:1;A.resize()}if(ST.room)window.scrollTo(0,0);extras();setTimeout(()=>{if(HAS&&ST.up)A.resize();ctxPos()},60)}
+function setRoom(v){ST.room=!!v;rdKey='';boardKey='';doc.classList.toggle(UI2()?'room2':'room',ST.room);doc.classList.toggle('side-l',!UI2()&&ST.room&&ST.side==='l');{const r=$('roomX');if(r){r.textContent=ST.room?'إنهاء العرض':'عرض الصف';r.setAttribute('aria-pressed',ST.room)}}if(UI2())try{if(ST.room&&!document.fullscreenElement)doc.requestFullscreen().catch(()=>{});else if(!ST.room&&document.fullscreenElement)document.exitFullscreen()}catch(_){}if(HAS&&ST.up){K.tagK=ST.room?1.22:1;A.resize()}if(ST.room)window.scrollTo(0,0);extras();setTimeout(()=>{if(HAS&&ST.up)A.resize();ctxPos()},60)}
 function setSide(s){ST.side=s;try{localStorage.setItem('lab:side',s)}catch(_){}doc.classList.toggle('side-l',ST.room&&s==='l');setTimeout(()=>{if(HAS&&ST.up)A.resize()},60)}
 
 /* ═════ اكشف الخلل: عطل واحد مقصود، والطالب يجده بالقراءات ويصلحه ═════ */
@@ -315,7 +335,7 @@ function show(open){const box=$('skShow');if(!box)return;if(!open){box.hidden=tr
   <div class="skname"><label for="skN">اسم المدرّس على الواجهة</label><input id="skN" type="text" maxlength="40" placeholder="مثال: أحمد الجبوري" autocomplete="off" value="${esc(ST.esam?'':clean(ST.name))}"><button type="button" data-sk="esam">نسخة الأستاذ عصام</button></div>
   <div class="skgrid">${ORDER.map(id=>`<button type="button" class="skc" data-sk="${id}" aria-current="${id===ST.id}">${prev(id)}<span class="skm"><i>${S[id].sig}</i><b>${S[id].n}</b><span>${S[id].line}</span></span></button>`).join('')}</div>
   <div class="sklink"><span>رابط هذه الواجهة للمدرّس وطلابه</span><code id="skL">${esc(link())}</code><button type="button" data-sk="copy">انسخ الرابط</button></div>${/claude/.test(location.hostname)?'':'<div class="sklink"><span>لمدرّسي الرياضيات: مختبر الهندسة الفضائية بستة مظاهر</span><a href="geo/?demo=1" style="margin-inline-start:auto;padding:.6em 1.1em;border-radius:999px;border:1px solid currentColor;color:inherit;text-decoration:none;white-space:nowrap">افتح مختبر الهندسة الفضائية</a></div>'}</div>`;
- box.hidden=false;box.scrollTop=0;const inp=$('skN');inp.addEventListener('input',()=>{ST.name=inp.value;ST.esam=!clean(ST.name)&&ST.id==='madar'&&ST.esam0;if(clean(ST.name))ST.esam=false;box.querySelectorAll('.skc').forEach(c=>{const b=brandFor(c.dataset.sk);c.querySelector('.tt').innerHTML=esc(b.title)+'<small>'+esc(b.teacher)+'</small>'});$('skL').textContent=link();rebrand()})}
+ box.hidden=false;box.scrollTop=0;const inp=$('skN');inp.addEventListener('input',()=>{ST.name=inp.value;ST.esam=!clean(ST.name)&&ST.id==='zahira'&&ST.esam0;if(clean(ST.name))ST.esam=false;box.querySelectorAll('.skc').forEach(c=>{const b=brandFor(c.dataset.sk);c.querySelector('.tt').innerHTML=esc(b.title)+'<small>'+esc(b.teacher)+'</small>'});$('skL').textContent=link();rebrand()})}
 function brandFor(){return brand()}
 function rebrand(){header();if(HAS){engine(S[ST.id]);if(ST.up){A.reprint();A.paintBench();boardKey='';if(cur==='school')paintBoard(true)}}urlSync()}
 function urlSync(){if(!ST.demo&&!Q.has('skin')&&!Q.has('n'))return;try{const u=new URL(location.href),p=u.searchParams;p.set('skin',ST.id);const nm=clean(ST.name);if(nm&&!ST.esam)p.set('n',nm);else p.delete('n');history.replaceState(null,'',u.pathname+'?'+p.toString()+u.hash)}catch(_){}}
@@ -327,7 +347,7 @@ function apply(id,quiet){const s=S[id]||S.madar;ST.id=S[id]?id:'madar';css(s);he
  if(!quiet)urlSync()}
 for(const k in S)S[k].id=k;
 /* من الرابط */
-{const t=(Q.get('t')||'').toLowerCase(),sk=Q.get('skin'),nm=clean(Q.get('n'));ST.demo=Q.has('demo');ST.name=nm;ST.esam=!nm&&(t==='esam'||!t);ST.esam0=ST.esam;ST.id=S[sk]?sk:'madar';try{ST.side=localStorage.getItem('lab:side')==='l'||Q.get('side')==='l'?'l':'r'}catch(_){}
+{const t=(Q.get('t')||'').toLowerCase(),sk=Q.get('skin'),nm=clean(Q.get('n'));ST.demo=Q.has('demo');ST.name=nm;ST.esam=!nm&&(t==='esam'||!t);ST.esam0=ST.esam;ST.id=S[sk]?sk:ST.esam?'zahira':'madar';try{ST.side=localStorage.getItem('lab:side')==='l'||Q.get('side')==='l'?'l':'r'}catch(_){}
  apply(ST.id,true)}
 function init(){if(!HAS)return;ST.up=true;const s=S[ST.id];valInit();readInit();
  A.HK.down=e=>{tapXY=[e.clientX,e.clientY];if(cur!=='cabinet'||!WG.cabinet||A.lock)return false;const hit=A.ray.intersectObjects(wallItems.map(w=>w.g),true).find(h=>!h.object.isSprite);if(!hit)return false;const near=A.ray.intersectObjects(A.parts.map(p=>p.g).concat(A.wires.map(w=>w.m)),true).find(h=>!h.object.isSprite);if(near&&near.distance<hit.distance)return false;let o=hit.object,it=null;while(o&&!it){it=wallItems.find(w=>w.g===o);o=o.parent}if(!it)return false;
@@ -358,8 +378,8 @@ function init(){if(!HAS)return;ST.up=true;const s=S[ST.id];valInit();readInit();
 function boot(){const b=$('skOpen'),box=$('skShow');if(b){b.hidden=!ST.demo;b.addEventListener('click',()=>show(true))}
  if(box)box.addEventListener('click',e=>{const x=e.target.closest('[data-sk]');if(!x)return;const k=x.dataset.sk;if(k==='x')return show(false);
   if(k==='copy'){const t=link();const done=()=>{x.textContent='نُسخ الرابط';setTimeout(()=>{x.textContent='انسخ الرابط'},1600)};try{navigator.clipboard.writeText(t).then(done,()=>{})}catch(_){}return}
-  if(k==='esam'){ST.name='';ST.esam=true;ST.esam0=true;apply('madar');rebrand();return show(false)}
-  if(S[k]){if(k!=='madar'&&ST.esam&&!clean(ST.name)){ST.esam=false}apply(k);rebrand();show(false);const s=$('b3');if(s&&!s.hidden)s.scrollIntoView({block:'start'})}});
+  if(k==='esam'){ST.name='';ST.esam=true;ST.esam0=true;apply('zahira');rebrand();return show(false)}
+  if(S[k]){if(k!=='zahira'&&k!=='madar'&&ST.esam&&!clean(ST.name)){ST.esam=false}apply(k);rebrand();show(false);const s=$('b3');if(s&&!s.hidden)s.scrollIntoView({block:'start'})}});
  if(ST.demo&&Q.get('demo')==='1')setTimeout(()=>show(true),600)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 return {init,apply,show,setSym,setRoom,setSide,faultStart,faultEnd,S,ST,ORDER,link,get world(){return cur},paintBoard,kpOpen,kpKey,get wall(){return wallItems}};

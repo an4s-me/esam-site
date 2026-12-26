@@ -31,6 +31,10 @@ const RUN=/[−+-]?[A-Za-z0-9Α-ωϕµΩ](?:[^\u0600-\u06FF<>()،:؛—\u2066\u2
 const rtlS=h=>h.replace(/<text([^>]*)>([^<]*[\u0600-\u06FF][^<]*)<\/text>/g,(m,a,t)=>/direction=/.test(a)?m:`<text direction="rtl"${a.replace(/text-anchor="(start|end)"/,(_,s)=>`text-anchor="${s==='start'?'end':'start'}"`).replace(/^(?!.*text-anchor)/,' text-anchor="end"')}>${t.replace(RUN,q=>'\u2066'+q+'\u2069')}</text>`);
 /* V_R في النص تُرسم R دليلاً سفلياً */
 const subS=t=>String(t).replace(/([A-Za-zΑ-ω])_([A-Za-z0-9]+)/g,'$1<tspan dy="3.5" font-size="78%">$2</tspan><tspan dy="-3.5">\u200b</tspan>'),subH=t=>String(t).replace(/([A-Za-zΑ-ω])_([A-Za-z0-9]+)/g,'$1<sub>$2</sub>');
+/* الشيء نفسه لنص HTML: كل مقطع لاتيني أو رياضي كتلة واحدة، مع أقواسه إن كانت متوازنة، والدليل السفلي <sub> */
+const niceH=h=>String(h).split(/(<[^>]*>)/).map(t=>t[0]==='<'||!/[\u0600-\u06FF]/.test(t)&&!/_/.test(t)?t:subH(t.replace(/[^\u0600-\u06FF<>،؛:—\u2066\u2069]+/g,q=>{let a=0,b=q.length;const bad=()=>{let d=0;for(let i=a;i<b;i++){if(q[i]==='(')d++;else if(q[i]===')'&&--d<0)return 1}return d?2:0};
+ while(a<b&&/[\s.,!?؟»«]/.test(q[a]))a++;while(b>a&&/[\s.,!?؟»«=+−×·]/.test(q[b-1]))b--;for(let k=bad();k&&a<b;k=bad()){if(k===1&&q[b-1]===')')b--;else if(k===2&&q[a]==='(')a++;else return q;while(a<b&&/\s/.test(q[a]))a++;while(b>a&&/[\s.]/.test(q[b-1]))b--}
+ return /[A-Za-z0-9Α-ω]/.test(q.slice(a,b))?q.slice(0,a)+'\u2066'+q.slice(a,b)+'\u2069'+q.slice(b):q}))).join('');
 const Tx=(x,y,t,c='lbl sm',a='middle')=>`<text class="${c}" x="${x}" y="${y}" text-anchor="${a}">${subS(t)}</text>`;
 const Ph=(d,c='ink')=>`<path class="${c}" d="${d}"/>`;
 const rot=(x,y,a,h)=>`<g transform="rotate(${a} ${x} ${y})">${h}</g>`;
@@ -86,8 +90,8 @@ function drawStage(){const m=missing();
 function reads(){const m=missing(),R=m.length?[]:cur.reads();$('#reads').innerHTML=R.map(([l,v])=>`<div><dt>${subH(l)}</dt><dd>${v}</dd></div>`).join('')||'<div><dt>لا قراءات قبل اكتمال التركيب</dt><dd>—</dd></div>';
  const p=$('#rpin');if(p){const k=cur.pin||[];p.innerHTML=k.map(i=>R[i]).concat(R.filter((_,i)=>!k.includes(i))).filter(Boolean).map(([l,v])=>`<span><i>${subH(l)}</i><b>${v}</b></span>`).join('')}}
 function notes(){const m=missing(),L=[...(flash?[{...flash,fl:1}]:[]),...(m.length?[N('info','ينقص التركيب: '+m.join('، ')+'.')]:cur.diag())];
- $('#notes').innerHTML=L.map(n=>`<li class="${n.type}${n.fl?' fl':''}"><b>${MARK[n.type]}</b><span>${n.text}</span></li>`).join('')}
-function plot(){const p=cur.plot();$('#plot').innerHTML=rtlS(plotSVG(p));$('#cap').textContent=(p.line?'الخط المتقطع: القانون. العلامات الصفراء: قراءاتك. ':'')+p.cap;$('#ptitle').textContent=p.title}
+ $('#notes').innerHTML=L.map(n=>`<li class="${n.type}${n.fl?' fl':''}"><b>${MARK[n.type]}</b><span>${niceH(n.text)}</span></li>`).join('')}
+function plot(){const p=cur.plot();$('#plot').innerHTML=rtlS(plotSVG(p));$('#cap').innerHTML=niceH((p.line?'الخط المتقطع: القانون. العلامات الصفراء: قراءاتك. ':'')+p.cap);$('#ptitle').textContent=p.title}
 function syncVars(){for(const v of cur.vars){const el=$('#v-'+v.k);if(!el)continue;
  if(v.type==='check')el.checked=!!cur.s[v.k];else el.value=cur.s[v.k];
  const out=$('#o-'+v.k);if(out)out.textContent=(d=>{const x=+cur.s[v.k];return Math.abs(x-+x.toFixed(d))>1e-9?String(+x.toFixed(4)):fx(x,d)})(v.d==null?1:v.d)+' '+v.unit}}

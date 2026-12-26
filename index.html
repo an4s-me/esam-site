@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>مختبر ظاهرة الفيزياء</title>
+<meta name="description" content="منضدة ثلاثية الأبعاد لتجارب فيزياء السادس الإعدادي: ركّب الدائرة بيدك، شاهد القراءات الحيّة، واعرف الخطأ وسببه وتصحيحه.">
+<meta name="theme-color" content="#E4E8E8">
+<link rel="icon" type="image/svg+xml" href="img/fav.svg"><link rel="apple-touch-icon" href="img/fav-180.png">
+<meta property="og:type" content="website"><meta property="og:title" content="مختبر ظاهرة الفيزياء"><meta property="og:description" content="منضدة ثلاثية الأبعاد لتجارب فيزياء السادس الإعدادي: ركّب الدائرة بيدك، شاهد القراءات الحيّة، واعرف الخطأ وسببه وتصحيحه.">
+<meta property="og:url" content="https://esam-lab.onrender.com/"><meta property="og:image" content="https://esam-lab.onrender.com/img/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 
 
 <link rel="stylesheet" href="fonts/fonts.css">
@@ -1062,6 +1067,7 @@ html.lxroom{overflow:hidden}html.lxroom #lx{position:fixed;inset:0;z-index:60;wi
 @media (max-width:1180px){.lxbt{flex-direction:column;align-items:stretch}.lxdk{max-width:none}.lxscr{max-width:none}#lxS{height:8em}}
 @media (max-width:860px){.lx{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;grid-template-areas:"ms" "st" "p";height:auto}.lxst{height:min(86vh,680px)}.lxp0{overflow:visible}.lxtl{max-width:calc(100% - 1.6em);flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.lxtl .tl{flex:none}.lxbig{top:4.6em;padding:.3em .8em;min-width:0}.lxbig b{font-size:1.6em}.lxmsg{top:9em}.lxdk>div{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.lxdk .tl{flex:none}}
 </style>
+<link rel="stylesheet" href="shell.css">
 </head>
 <body>
 <script>/* مفتاح التخزين لكل مدرّس: تقدّم طلاب مدرّس لا يختلط بطلاب مدرّس آخر */try{var q0=new URLSearchParams(location.search),t0=(q0.get("t")||"").replace(/[^a-z0-9_-]/gi,"").slice(0,24).toLowerCase();window.LABNS=t0&&t0!=="esam"?"b3:"+t0:"b3"}catch(e){window.LABNS="b3"}
@@ -1180,6 +1186,7 @@ window.FX=(function(){var SUB='₀₁₂₃₄₅₆₇₈₉',E={'&':'&amp;','<
 
 <footer class="credit">
   <div class="se"><svg viewBox="-4 -4 108 108" role="img" aria-label="SPACE EYE" style="color:#F2F5FA"><use href="#lg-se"/></svg><div><strong>SPACE EYE</strong><span>VISION BEYOND ORBIT</span></div></div>
+  <p>لا يطلب المختبر حساباً ولا يجمع بيانات الطلاب. التقدّم والإعدادات تُحفظ في متصفح هذا الجهاز فقط.</p>
   <p class="by">Produced by SPACE EYE Group، رؤية تتجاوز المدار. <span dir="ltr">@space.e.g</span></p>
   <p>الثوابت: ثوابت العزل وقوة العزل (Engineering ToolBox)، دوال الشغل (HyperPhysics)، خطوط الطيف وطاقات القشرة K ‏(NIST)، h c = 1239.84 eV·nm، طول موجة كومبتن 2.4263 pm، ثابت ريدبرغ 1.09678×10⁷ m⁻¹.</p>
 </footer>
@@ -1198,6 +1205,8 @@ window.FX=(function(){var SUB='₀₁₂₃₄₅₆₇₈₉',E={'&':'&amp;','<
 <script src="tutor.js"></script>
 <script src="skins.js"></script>
 <script src="optics3d.js"></script>
+<script src="doctor.js"></script>
+<script src="shell.js"></script>
 <script>
 const H0=location.hash.slice(1);
 boot();
