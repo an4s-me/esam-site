@@ -22,7 +22,9 @@ const pic = u => __PATHS__ && u.startsWith('img/') ? '/' + u : u;
 const imgSrc = im => (im && (im.src ? pic(im.src) : im.id ? '/_blob/' + im.id : '')) || '';
 /* smaller copies made at build time: IMGV['img/hero.webp'] = [[720,'img/v/hero-720.webp'], …] */
 const imgAt = (im, w) => { const v = im && typeof IMGV !== 'undefined' && IMGV[im.src]; if (!v) return imgSrc(im); const f = v.find(x => x[0] >= w); return f ? pic(f[1]) : imgSrc(im); };
-const srcset = (im, sizes) => { const v = im && typeof IMGV !== 'undefined' && IMGV[im.src]; return v ? ` srcset="${v.map(x => `${esc(pic(x[1]))} ${x[0]}w`).join(', ')}, ${esc(imgSrc(im))} ${im.w}w" sizes="${sizes}"` : ''; };
+/* above 1800px the whole page grows with the screen, so a size given in px grows with it */
+const wideSizes = s => s.replace(/(\d+)px$/, (m, n) => `(min-width:1800px) calc(${(n * .04875).toFixed(1)}vw + ${Math.round(n * .125)}px), ${m}`);
+const srcset = (im, sizes) => { const v = im && typeof IMGV !== 'undefined' && IMGV[im.src]; return v ? ` srcset="${v.map(x => `${esc(pic(x[1]))} ${x[0]}w`).join(', ')}, ${esc(imgSrc(im))} ${im.w}w" sizes="${wideSizes(sizes)}"` : ''; };
 const years = list => Array.from(new Set(list.map(i => String(i.year || '')).filter(Boolean))).sort((a, b) => b - a);
 const waIntl = n => { let d = String(n || '').replace(/\D/g, ''); if (!d) return ''; if (d.startsWith('00')) d = d.slice(2); if (d.startsWith('0')) d = '964' + d.slice(1); if (!d.startsWith('964') && d.length === 10) d = '964' + d; return d; };
 const waLocal = n => { const d = waIntl(n); if (!d) return ''; const l = '0' + d.slice(3); return l.replace(/^(\d{4})(\d{3})(\d+)$/, '$1 $2 $3'); };
