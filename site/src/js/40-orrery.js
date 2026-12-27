@@ -67,7 +67,7 @@ function startOrrery() {
     el.style.setProperty('--pw', pw + 'px');
     el.style.setProperty('--dw', (2 * rx * 1.22 / w * 100) + '%');
     el.style.setProperty('--dh', (2 * rx * k * 1.3 / h * 100) + '%');
-    el.style.setProperty('--dy', (cy / h * 100) + '%');
+    el.style.setProperty('--dy', (cy / h * 100) + '%'); el.classList.add('set');
     const sty = 'fill="none" stroke="#FCD904" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="0 7"';
     back.setAttribute('viewBox', `0 0 ${w} ${h}`);
     back.innerHTML = `<g ${sty} stroke-opacity=".5">${geo.orbs.map(o => ell(cx, cy, o)).join('')}</g>`;

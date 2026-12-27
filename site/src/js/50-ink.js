@@ -10,6 +10,35 @@ function smooth(p, k = 6) {
   }
   return s;
 }
+/* a drawn path as points, with the length up to each one (S) and at the end of each command (E). Asking the browser for one point at a time is a hundred times slower */
+function flat(d) {
+  const P = [], S = [], E = []; let x = 0, y = 0;
+  const add = (a, b) => { const n = P.length; S.push(n ? S[n - 1] + Math.hypot(a - P[n - 1][0], b - P[n - 1][1]) : 0); P.push([a, b]); };
+  const many = (len, f) => { const n = clamp(3, Math.ceil(len / 6), 48); for (let i = 1; i <= n; i++) add(...f(i / n)); };
+  d.replace(/([MLCQA])([^MLCQAZ]*)/g, (_, c, t) => {
+    const v = (t.match(/-?[\d.]+/g) || []).map(Number), w = { M: 2, L: 2, C: 6, Q: 4, A: 7 }[c];
+    for (let i = 0; i + w <= v.length; i += w) {
+      const q = v.slice(i, i + w), ex = q[w - 2], ey = q[w - 1], X = x, Y = y;
+      if (w === 2) add(ex, ey);
+      else if (c === 'C') many(Math.hypot(q[0] - X, q[1] - Y) + Math.hypot(q[2] - q[0], q[3] - q[1]) + Math.hypot(ex - q[2], ey - q[3]), u => { const m = 1 - u, a = m * m * m, b = 3 * m * m * u, e = 3 * m * u * u, g = u * u * u; return [a * X + b * q[0] + e * q[2] + g * ex, a * Y + b * q[1] + e * q[3] + g * ey]; });
+      else if (c === 'Q') many(Math.hypot(q[0] - X, q[1] - Y) + Math.hypot(ex - q[0], ey - q[1]), u => { const m = 1 - u; return [m * m * X + 2 * m * u * q[0] + u * u * ex, m * m * Y + 2 * m * u * q[1] + u * u * ey]; });
+      else {
+        let rx = q[0], ry = q[1]; const a = (X - ex) / 2, b = (Y - ey) / 2, k = Math.sqrt(a * a / (rx * rx) + b * b / (ry * ry)); if (k > 1) { rx *= k; ry *= k; }
+        const den = rx * rx * b * b + ry * ry * a * a, m = Math.sqrt(Math.max(0, (rx * rx * ry * ry - den) / den)) * (q[3] === q[4] ? -1 : 1), cx = m * rx * b / ry, cy = -m * ry * a / rx;
+        const t0 = Math.atan2((b - cy) / ry, (a - cx) / rx); let dt = Math.atan2((-b - cy) / ry, (-a - cx) / rx) - t0; if (q[4] && dt < 0) dt += 2 * Math.PI; if (!q[4] && dt > 0) dt -= 2 * Math.PI;
+        many(Math.abs(dt) * (rx + ry) / 2, u => [cx + (X + ex) / 2 + rx * Math.cos(t0 + dt * u), cy + (Y + ey) / 2 + ry * Math.sin(t0 + dt * u)]);
+      }
+      x = ex; y = ey; E.push(S[S.length - 1]);
+    }
+    return '';
+  });
+  return { P, S, E, L: S.length ? S[S.length - 1] : 0 };
+}
+const along = (F, s) => {
+  const { P, S } = F; let a = 0, b = S.length - 1; if (s <= 0) return P[0]; if (s >= F.L) return P[b];
+  while (b - a > 1) { const m = (a + b) >> 1; if (S[m] <= s) a = m; else b = m; }
+  const k = (s - S[a]) / ((S[b] - S[a]) || 1); return [P[a][0] + (P[b][0] - P[a][0]) * k, P[a][1] + (P[b][1] - P[a][1]) * k];
+};
 const mv = p => `M${f1(p[0])} ${f1(p[1])}`;
 const curve = p => mv(p[0]) + smooth(p);
 const lines = p => p.map(q => `L${f1(q[0])} ${f1(q[1])}`).join('');
@@ -119,10 +148,10 @@ function startHome(seen) {
       s.ps.forEach((p, i) => {
         const d = r.d[i] || '', isN = r.nm && i >= r.nm[0] && i < r.nm[1]; p.setAttribute('d', d); s.gs[i].setAttribute('d', d); p.parentNode.setAttribute('class', isN ? 'wr' : r.nm && i === r.nm[0] - 1 ? 'ld' : '');
         if (!d) return;
-        const L = p.getTotalLength(), tb = [], n = clamp(24, Math.round(L / 22), 160); let my = -1e9;
-        if (s.kind !== 'hero') for (let k = 0; k <= n; k++) { my = Math.max(my, p.getPointAtLength(L * k / n).y); tb.push(my); }
+        const F = flat(d), L = F.L, tb = [], n = clamp(24, Math.round(L / 22), 160); let my = -1e9;
+        if (s.kind !== 'hero') for (let k = 0; k <= n; k++) { my = Math.max(my, along(F, L * k / n)[1]); tb.push(my); }
         if (isN && !nameAt) nameAt = [total, 0];
-        segs.push({ s, i, p, g: s.gs[i], L, at: total, tb, shown: -1, v: isN ? 640 : s.kind === 'hero' ? 1500 : 4200, nm: isN }); total += L; if (s.kind === 'hero') heroL = total;
+        segs.push({ s, i, p, g: s.gs[i], F, L, at: total, tb, shown: -1, v: isN ? 640 : s.kind === 'hero' ? 1500 : 4200, nm: isN }); total += L; if (s.kind === 'hero') heroL = total;
         if (isN) nameAt[1] = total;
       });
     }
@@ -162,7 +191,7 @@ function startHome(seen) {
       if (v > 0) head = z;
     }
     if (head && !still) {
-      const pt = head.p.getPointAtLength(Math.max(0, cur - head.at)); now = { z: head, x: pt.x, y: pt.y };
+      const [x, y] = along(head.F, cur - head.at), pt = { x, y }; now = { z: head, x, y };
       pen.style.transform = `translate(${f1(pt.x * q)}px,${f1(head.s.top - main.offsetTop + pt.y * q)}px)`; pen.classList.toggle('dark', head.s.kind === 'cta'); pen.classList.toggle('over', head.s.kind === 'cent'); pen.classList.add('on');
     }
   };

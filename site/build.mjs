@@ -74,7 +74,7 @@ ${lost ? '' : `<link rel="canonical" href="${url}">`}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest">
 ${lost ? '' : `<meta property="og:type" content="website"><meta property="og:site_name" content="${esc(s.name)}"><meta property="og:locale" content="ar_IQ"><meta property="og:title" content="${esc(m.t)}"><meta property="og:description" content="${esc(m.d)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${og}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(m.t)}"><meta name="twitter:card" content="summary_large_image">`}
 <script>${EARLY}</script>
-<link rel="preload" href="${ar}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="${ar}" as="font" type="font/woff2" crossorigin><link rel="preload" href="${la}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${css}">
 <script src="${dat}" defer></script><script src="${app}" defer></script>
 ${LD[r] ? `<script type="application/ld+json">${lit(LD[r])}</script>` : ''}

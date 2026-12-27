@@ -14,7 +14,7 @@ function ringing(svg, paths, near) {
   const N = 180, u = new Float32Array(N + 1), v = new Float32Array(N + 1), box = svg.parentElement, ac = new AbortController();
   let P = null, base = '', q = 1, raf = 0, last = 0, hold = -1, alive = true;
   const put = d => paths.forEach(p => p.setAttribute('d', d));
-  const read = d => { base = d; q = unit(); const p = paths[0], L = p.getTotalLength(); P = Array.from({ length: N + 1 }, (_, i) => { const a = p.getPointAtLength(L * i / N), b = p.getPointAtLength(Math.min(L, L * i / N + 1)), c = p.getPointAtLength(Math.max(0, L * i / N - 1)), m = Math.hypot(b.x - c.x, b.y - c.y) || 1; return [a.x, a.y, -(b.y - c.y) / m, (b.x - c.x) / m]; }); u.fill(0); v.fill(0); };
+  const read = d => { base = d; q = unit(); const F = flat(d); P = Array.from({ length: N + 1 }, (_, i) => { const s = F.L * i / N, a = along(F, s), b = along(F, s + 1), c = along(F, s - 1), m = Math.hypot(b[0] - c[0], b[1] - c[1]) || 1; return [a[0], a[1], -(b[1] - c[1]) / m, (b[0] - c[0]) / m]; }); u.fill(0); v.fill(0); };
   const tick = tm => {
     raf = 0; if (!alive || !P) return; const dt = Math.min(.05, last ? (tm - last) / 1000 : .016), n = Math.max(1, Math.ceil(dt / .0012)), h = dt / n; last = tm; let e = 0;
     if (hold < 0) for (let s = 0; s < n; s++) { for (let i = 1; i < N; i++) v[i] += h * (190000 * (u[i - 1] - 2 * u[i] + u[i + 1]) + 60 * (v[i - 1] - 2 * v[i] + v[i + 1]) - 2.6 * v[i]); for (let i = 1; i < N; i++) u[i] += h * v[i]; }
@@ -100,10 +100,10 @@ function startCourse() {
   stopCourse();
   const box = $('#path'); if (!box) return;
   const sec = $('#course'), svg = $('svg', box), [b0, g0, p0] = $$('path', svg), li = $$('li', box), as = $$('a', box);
-  let alive = true, shown = RM.matches, at = [];
+  let alive = true, shown = RM.matches, at = [], all = 0;
   const upto = () => { const s = (store.get(SEEN) || {})[sec.dataset.track] || []; let k = -1; as.forEach((a, i) => { const on = s.includes(a.dataset.id); a.classList.toggle('seen', on); if (on) k = i; }); return k; };
   const paint = () => {
-    const k = upto(), L = p0.getTotalLength(), end = !shown ? 0 : k < 0 || k === as.length - 1 ? L : at[k];
+    const k = upto(), L = all, end = !shown ? 0 : k < 0 || k === as.length - 1 ? L : at[k];
     sec.classList.toggle('going', k >= 0); [p0, g0].forEach(p => { p.style.strokeDasharray = `${f1(end)} ${f1(L + 20)}`; });
     const f = $('#path-f'); f.hidden = k < 0; if (k >= 0) $('span', f).textContent = k === as.length - 1 ? 'خلصت الفصل كله.' : `وصلت للمحاضرة ${$('.bead', as[k]).textContent}: ${$('.lt-t', as[k]).textContent}.`;
   };
@@ -120,8 +120,7 @@ function startCourse() {
       ix.push(p.length); p.push(a);
     });
     svg.setAttribute('viewBox', `0 0 ${f1(w)} ${f1(b.height / q)}`);
-    [b0, g0, p0].forEach(n => n.setAttribute('d', curve(p)));
-    at = ix.map(i => { p0.setAttribute('d', i ? curve(p.slice(0, i + 1)) : mv(p[0])); return i ? p0.getTotalLength() : 0; }); p0.setAttribute('d', curve(p)); paint();
+    const d = curve(p), F = flat(d); [b0, g0, p0].forEach(n => n.setAttribute('d', d)); all = F.L; at = ix.map(i => F.E[i]); paint();
   };
   const ro = new ResizeObserver(build); ro.observe(box); build();
   if (D.fonts && D.fonts.ready) D.fonts.ready.then(build);

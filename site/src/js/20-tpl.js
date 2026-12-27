@@ -103,7 +103,7 @@ const sampleNote = col => (__EDITOR__ && showSamples() && !vis(data()[col]).leng
 function phero(r, title, lede, extra = '') {
   const vt = UI.vt === r ? ' style="view-transition-name:planet"' : '';
   const lean = r === 'contact' && data().site.lean && imgSrc(data().site.lean);
-  const big = lean ? `<span class="pop"><span class="pc"></span><span class="pm"><img src="${esc(lean)}"${srcset(data().site.lean, '(max-width:760px) 190px, 340px')} alt="" decoding="async"></span></span>`
+  const big = lean ? `<span class="pop"><span class="pc"></span><span class="pm"><img src="${esc(lean)}"${srcset(data().site.lean, '(max-width:760px) 190px, (max-width:1500px) 23vw, 18vw')} alt="" decoding="async"></span></span>`
     : `<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#pl-${r}"/></svg>`;
   return `<section class="phero${lean ? ' has-pop' : ''}" aria-labelledby="h-${r}"><div class="sky"></div>
 <svg class="ink ink-page" data-page="${r}" aria-hidden="true"><path class="ink-g"/><path class="ink-p"/></svg>
@@ -294,7 +294,7 @@ function magGroups(list) {
 }
 function ctaBand(d, ink) {
   const s = d.site, fig = s.lean && imgSrc(s.lean), yt = vis(d.links).find(l => l.kind === 'youtube' && safeUrl(l.url));
-  return `<section class="cta-band"${ink ? ' data-ink="cta"' : ''}>${ink ? inkSvg() : ''}<div class="wrap cta-in"><div class="cta-t">${nm('cta', 'h2')}<p>${s.nick ? `ادرس ويا ${esc(s.nick)}: ` : ''}${(s.areas || []).length ? `دوام حضوري ب${esc(s.areas[0])}، ` : ''}وشرح كامل على يوتيوب.</p><div class="ctas"><a class="btn n" data-mag href="${lk('contact', 'regf')}" data-goto="regf">سجّل ويانا</a>${yt ? `<a class="btn ln" href="${esc(safeUrl(yt.url))}" target="_blank" rel="noopener">${ic('youtube')}قناة اليوتيوب</a>` : ''}</div></div>${fig ? `<img class="cta-fig" src="${esc(fig)}"${srcset(s.lean, '(max-width:999px) 60vw, 360px')} alt="" loading="lazy" decoding="async">` : ''}</div></section>`;
+  return `<section class="cta-band"${ink ? ' data-ink="cta"' : ''}>${ink ? inkSvg() : ''}<div class="wrap cta-in"><div class="cta-t">${nm('cta', 'h2')}<p>${s.nick ? `ادرس ويا ${esc(s.nick)}: ` : ''}${(s.areas || []).length ? `دوام حضوري ب${esc(s.areas[0])}، ` : ''}وشرح كامل على يوتيوب.</p><div class="ctas"><a class="btn n" data-mag href="${lk('contact', 'regf')}" data-goto="regf">سجّل ويانا</a>${yt ? `<a class="btn ln" href="${esc(safeUrl(yt.url))}" target="_blank" rel="noopener">${ic('youtube')}قناة اليوتيوب</a>` : ''}</div></div>${fig ? `<img class="cta-fig" src="${esc(fig)}"${srcset(s.lean, '(max-width:999px) 290px, 350px')}${s.lean.w ? ` width="${s.lean.w}" height="${s.lean.h}"` : ''} alt="" loading="lazy" decoding="async">` : ''}</div></section>`;
 }
 function pBooklets(d) {
   const all = vis(d.booklets), six = all.filter(b => !isMag(b)), mags = all.filter(isMag);

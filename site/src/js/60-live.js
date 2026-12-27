@@ -31,7 +31,7 @@ const RIG_FS = '#version 300 es\nprecision highp float;in vec2 v;out vec4 o;unif
 function startLive(root) {
   stopLive();
   if (RM.matches || (navigator.deviceMemory && navigator.deviceMemory < 3)) return;
-  const S = [], ac = new AbortController(); let raf = 0, alive = true, last = 0, last30 = 0, px = 0, py = 0, mx = 0, my = 0, wr = 0;
+  const S = [], ac = new AbortController(); let raf = 0, alive = true, ft = 16, fn = 0, lvl = 0, last = 0, last30 = 0, px = 0, py = 0, mx = 0, my = 0, wr = 0;
   const st = data().site, find = src => Object.values(st).find(v => v && v.rig && imgSrc(v) === src);
   /* only as many pixels as this screen can show */
   const layUrl = (it, w) => imgAt(it.lay, w * Math.min(2, devicePixelRatio || 1) * .92);
@@ -136,19 +136,26 @@ function startLive(root) {
   };
   const mount = (o, nw, nh) => {
     const { img, cv, gl } = o;
-    const size = () => { const w = Math.min(nw, Math.round((cv.clientWidth || img.clientWidth || 300) * Math.min(2, devicePixelRatio || 1))); if (Math.abs(w - cv.width) > 2) { cv.width = w; cv.height = Math.round(w * nh / nw); gl.viewport(0, 0, cv.width, cv.height); draw(o, performance.now() / 1000); } };
+    const size = () => { const w = Math.min(nw, Math.round((cv.clientWidth || img.clientWidth || 300) * Math.min(lvl ? 1 : 2, devicePixelRatio || 1))); if (Math.abs(w - cv.width) > 2) { cv.width = w; cv.height = Math.round(w * nh / nw); gl.viewport(0, 0, cv.width, cv.height); draw(o, performance.now() / 1000); } };
     cv.width = Math.min(nw, Math.max(300, Math.round((img.clientWidth || 300) * Math.min(2, devicePixelRatio || 1)))); cv.height = Math.round(cv.width * nh / nw); gl.viewport(0, 0, cv.width, cv.height);
     draw(o, performance.now() / 1000); img.after(cv); img.classList.add('lv-src');
     o.ro = new ResizeObserver(size); o.ro.observe(cv); o.io = new IntersectionObserver(e => { o.on = e[0].isIntersecting; if (o.on) wake(); }, { rootMargin: '60px' }); o.io.observe(cv);
     cv.addEventListener('webglcontextlost', () => { cv.remove(); img.classList.remove('lv-src'); o.dead = true; }, { once: true });
+    o.size = size; o.drop = () => { cv.remove(); img.classList.remove('lv-src'); o.dead = true; const s = $('#orr .spark'); if (s && img.closest('#orr')) s.style.translate = ''; };
     S.push(o);
   };
+  /* a weak device: first fewer pixels, then half the frames, then the photo simply stands still */
+  const pace = now => {
+    const d = now - last; if (!last || d > 260) return;
+    ft += (d - ft) * .07; if (++fn < 40 || ft < 34 || lvl > 2) return;
+    lvl++; fn = 0; ft = 20; if (lvl === 1) S.forEach(o => { if (!o.dead) o.size(); }); else if (lvl === 3) S.forEach(o => { if (!o.dead) o.drop(); });
+  };
   const tick = now => {
-    raf = 0; if (!alive) return;
+    raf = 0; if (!alive) return; pace(now);
     const dt = Math.min(.1, (now - last) / 1000), slow = now - last30 > 30; last = now; const e = 1 - Math.exp(-3.2 * dt); mx += (px - mx) * e; my += (py - my) * e;
     const w = INK && INK.writing && INK.writing() ? 1 : 0; wr += (w - wr) * (1 - Math.exp(-(w ? 9 : 4) * dt));
     if (slow) last30 = now;
-    for (const o of S) if (o.on && !o.dead && (o.rig || slow)) draw(o, now / 1000);
+    for (const o of S) if (o.on && !o.dead && ((o.rig && lvl < 2) || slow)) draw(o, now / 1000);
     if (S.some(o => o.on && !o.dead)) raf = requestAnimationFrame(tick);
   };
   const wake = () => { if (!raf && alive) raf = requestAnimationFrame(tick); };

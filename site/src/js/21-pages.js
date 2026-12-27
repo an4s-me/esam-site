@@ -21,7 +21,7 @@ const DOODLE = {
 const doodleOf = v => /متسع|الأول/.test(v.title) ? 'cap' : /الثاني|حث/.test(v.title) ? 'coil' : /100/.test(v.title) ? 'hundred' : 'wave';
 function vthumb(v, mode) {
   const url = ytUrl(v), th = v.thumb && imgSrc(v.thumb), fig = mode === 'bare' && !th && data().site.pill2 && imgSrc(data().site.pill2), d = v.dur ? durTxt(v.dur) : '';
-  return `<a class="vthumb${th ? ' has-img' : ''}${mode === 'bare' ? ' bare' : ''}${fig ? ' has-fig' : ''}" href="${esc(url)}" target="_blank" rel="noopener" aria-label="شاهد على يوتيوب: ${esc(v.title)}${d ? '، ' + d : ''}">${th ? imgTag(v.thumb, '', '') : ''}${fig ? `<span class="vsun" aria-hidden="true"></span><img class="vfig" src="${esc(fig)}"${srcset(data().site.pill2, '(max-width:999px) 60vw, 420px')} alt="" loading="lazy" decoding="async">` : ''}${!th && mode !== 'bare' ? `<svg class="dood" viewBox="0 0 200 124" aria-hidden="true"><path pathLength="1" d="${DOODLE[doodleOf(v)]}"/></svg>` : ''}${mode === 'bare' ? '' : `<span class="tt">${esc(v.title)}</span>${d ? `<span class="du">${esc(d)}</span>` : ''}`}<span class="play">${ic('play', 'f')}</span>${v.hidden ? '<span class="hid-mk">مخفي</span>' : ''}</a>`;
+  return `<a class="vthumb${th ? ' has-img' : ''}${mode === 'bare' ? ' bare' : ''}${fig ? ' has-fig' : ''}" href="${esc(url)}" target="_blank" rel="noopener" aria-label="شاهد على يوتيوب: ${esc(v.title)}${d ? '، ' + d : ''}">${th ? imgTag(v.thumb, '', '') : ''}${fig ? `<span class="vsun" aria-hidden="true"></span><img class="vfig" src="${esc(fig)}"${srcset(data().site.pill2, '(max-width:999px) 44vw, (max-width:1500px) 25vw, 19vw')} alt="" loading="lazy" decoding="async">` : ''}${!th && mode !== 'bare' ? `<svg class="dood" viewBox="0 0 200 124" aria-hidden="true"><path pathLength="1" d="${DOODLE[doodleOf(v)]}"/></svg>` : ''}${mode === 'bare' ? '' : `<span class="tt">${esc(v.title)}</span>${d ? `<span class="du">${esc(d)}</span>` : ''}`}<span class="play">${ic('play', 'f')}</span>${v.hidden ? '<span class="hid-mk">مخفي</span>' : ''}</a>`;
 }
 function emptyHTML(col, msg) {
   if (editing() && (col === 'stars' || col === 'results')) {
@@ -79,7 +79,7 @@ function homeLesson(d, fv) {
 <a class="les-play" id="les-play" href="${esc(url)}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">${ic('play', 'f')}</a>
 <div class="les-b"><a class="btn y" href="${esc(url)}" target="_blank" rel="noopener">${ic('play', 'f')}شاهد على يوتيوب</a><a class="more" href="${lk('lessons')}">كل الدروس${ic('left')}</a></div>
 <p class="les-h"><span>الخط وتر، المسه يهتز.</span><button class="snd" type="button" data-act="snd" aria-pressed="false">${ic('mute')}<span>شغّل صوته</span></button></p></div>
-${fig ? `<img class="les-fig" src="${esc(fig)}"${srcset(fg, '(max-width:999px) 92vw, 620px')} alt=""${fg.w ? ` width="${fg.w}" height="${fg.h}"` : ''} loading="lazy" decoding="async">` : ''}</section>`;
+${fig ? `<img class="les-fig" src="${esc(fig)}"${srcset(fg, '(max-width:699px) 87vw, (max-width:999px) 49vw, (max-width:1700px) 43vw, 33vw')} alt=""${fg.w ? ` width="${fg.w}" height="${fg.h}"` : ''} loading="lazy" decoding="async">` : ''}</section>`;
 }
 /* write your name: the same marker line passes through it on its way to the 100 */
 const namerHTML = () => `<form class="namer" id="namer" novalidate><label class="sr" for="nm-in">اكتب اسمك الأول والأستاذ يكتبه بقلمه</label>
@@ -98,7 +98,7 @@ function pHome(d) {
 <p class="slogan">${mark100(d.site.slogan)}</p><p class="sub">${esc(d.site.sub)}</p>
 <div class="ctas"><a class="btn y" data-mag href="${lk('contact', 'regf')}" data-goto="regf">سجّل ويانا</a><a class="btn g" href="${lk('stars')}">شوف الأوائل</a></div>${namerHTML()}</div>
 <nav class="orr${hp ? ' has-fig' : ''}" id="orr" aria-label="صفحات الموقع كمنظومة شمسية"><svg class="orbits back" aria-hidden="true"></svg><div class="disc"></div><div class="glow"></div>
-${hp ? `<span class="sunc" aria-hidden="true"></span><div class="sym" aria-hidden="true"></div><span class="fig"><img src="${esc(hp)}"${srcset(im, '(max-width:699px) 96vw, (max-width:999px) 60vw, 46rem')} alt="${esc(d.site.name)} يكتب بالقلم على سبورة زجاجية" width="${im.w || ''}" height="${im.h || ''}" decoding="async" fetchpriority="high"></span><svg class="orbits front" aria-hidden="true"></svg>${d.site.heroFace && d.site.heroFace.tx ? '<span class="spark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M20 2C21.6 13.2 26.8 18.4 38 20 26.8 21.6 21.6 26.8 20 38 18.4 26.8 13.2 21.6 2 20 13.2 18.4 18.4 13.2 20 2Z"/></svg></span>' : ''}`
+${hp ? `<span class="sunc" aria-hidden="true"></span><div class="sym" aria-hidden="true"></div><span class="fig"><img src="${esc(hp)}"${srcset(im, '(max-width:699px) 81vw, (max-width:1100px) 56vw, (max-width:1700px) 49vw, 41vw')} alt="${esc(d.site.name)} يكتب بالقلم على سبورة زجاجية" width="${im.w || ''}" height="${im.h || ''}" decoding="async" fetchpriority="high"></span><svg class="orbits front" aria-hidden="true"></svg>${d.site.heroFace && d.site.heroFace.tx ? '<span class="spark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M20 2C21.6 13.2 26.8 18.4 38 20 26.8 21.6 21.6 26.8 20 38 18.4 26.8 13.2 21.6 2 20 13.2 18.4 18.4 13.2 20 2Z"/></svg></span>' : ''}`
     : `<a class="sun" href="${lk('about')}" aria-label="عن الأستاذ"><svg viewBox="0 0 285.67 285.67" aria-hidden="true"><use href="#e-icon"/></svg></a>`}
 ${Object.keys(PL).map((k, i) => `<a class="pl" href="${lk(k)}" data-pl="${k}" style="--i:${i}"><span class="pb"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#pl-${k}"/></svg></span><span class="pll">${ROUTES[k]}</span></a>`).join('')}
 ${hp ? `<button class="pen-btn" id="pen-btn" type="button" data-act="pen" aria-pressed="false">${ic('edit')}<span>ارسم على السبورة</span></button>` : ''}</nav>
@@ -141,7 +141,7 @@ ${!vids.length && !yt ? emptyHTML('lessons', 'الدروس راح تنضاف ه�
 /* ---------- about, contact, privacy, not found ---------- */
 function pAbout(d) {
   const s = d.site, pills = [s.pill1, s.pill2, s.pill3, s.pill4];
-  const strip = pills.some(p => p && imgSrc(p)) ? `<div class="vars">${pills.map((p, i) => `<figure class="vp v${i}" data-tilt><svg class="vl" viewBox="0 0 285.67 285.67" aria-hidden="true"><use href="#e-icon"/></svg>${p && imgSrc(p) ? imgTag(p, '', i === 0 ? s.name : '', '(max-width:999px) 46vw, 300px') : ''}</figure>`).join('')}</div>` : '';
+  const strip = pills.some(p => p && imgSrc(p)) ? `<div class="vars">${pills.map((p, i) => `<figure class="vp v${i}" data-tilt><svg class="vl" viewBox="0 0 285.67 285.67" aria-hidden="true"><use href="#e-icon"/></svg>${p && imgSrc(p) ? imgTag(p, '', i === 0 ? s.name : '', '(max-width:699px) 47vw, (max-width:1500px) 23vw, 17vw') : ''}</figure>`).join('')}</div>` : '';
   const kv = (t, h) => `<div><h2>${t}</h2>${h}</div>`, pillsOf = (l, i) => `<div class="pills">${l.map(a => `<span class="pill">${i ? ic(i) : ''}${esc(a)}</span>`).join('')}</div>`;
   return phero('about', 'الأستاذ', `${s.full || s.name}، ${s.nick ? s.nick + '، ' : ''}مدرّس فيزياء السادس العلمي.`) +
     `<section class="band"><div class="wrap">${strip}<div class="about">
@@ -166,7 +166,11 @@ function pContact(d) {
 <label class="fld"><span id="rg-notel">ملاحظة، إذا عندك</span><textarea class="inp" id="rg-note" maxlength="600" aria-describedby="rg-note-e"></textarea>${err('rg-note')}</label>
 <p class="note">معلوماتك تبقى بهذا المتصفح لحد ما تسده، وما توصل للأستاذ إلا إذا إنت دزيت الرسالة. <a href="${lk('privacy')}">الخصوصية</a></p></form>
 <div class="ticket"><div class="th"><svg viewBox="0 0 415.43 164.42" role="img" aria-label="عصام الشمري"><use href="#e-hlock"/></svg><span id="rg-kindl">رسالة تسجيل</span></div><pre id="rg-msg">مرحبا أستاذ عصام،
-أريد أسجل ويا حضرتك بالفيزياء.</pre>
+أريد أسجل ويا حضرتك بالفيزياء.
+
+الاسم: …
+المنهج: اعتيادي، المنهج العربي
+الدوام: ${(s.areas || []).length ? `حضوري، ${esc(s.areas[0])}` : 'إلكتروني، أونلاين'}</pre>
 <div class="acts"><a class="btn n" id="rg-send" href="https://wa.me/${wa}" target="_blank" rel="noopener">${ic('whatsapp')}افتحها بالواتساب</a><button class="btn ln" type="button" data-act="copy-msg">${ic('copy')}انسخ الرسالة</button></div>
 <p class="rg-st" id="rg-st" role="status"></p><p class="note">توصل على الرقم <bdi class="lt nw">${esc(waLocal(wa))}</bdi></p></div></div>`
     : (editing() ? `<p class="banner" style="margin-top:40px">${ic('whatsapp')}ضيف رقم واتساب من «معلومات الأستاذ» حتى يطلع فورم التسجيل هنا.</p>` : '');
