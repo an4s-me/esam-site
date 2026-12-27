@@ -14,7 +14,7 @@
 :root{--f-ui:'Readex Pro','IBM Plex Sans Arabic',system-ui,sans-serif;--f-head:var(--f-ui);--f-math:'STIX Two Text','Times New Roman',serif;--f-num:var(--f-ui);
  --bg:#0b1422;--bg2:#17263f;--panel:#101b2d;--card:#16243a;--line:#26364f;--tx:#eaf0f9;--mut:#93a3bd;--acc:#ffb547;--acc-tx:#231503;--ok:#5fd08a;--bad:#ff7b7b;
  --p0:#3fc8d8;--p1:#f26ca7;--p2:#a3d95c;--p3:#9a8cff;--lab:#ffffff;--lab-bg:rgba(8,14,24,.62);--r:14px;--pw:430px;--ease:cubic-bezier(.16,1,.3,1);--fs:16px}
-[data-skin=nahar]{--bg:#e6ebf1;--bg2:#f8fafc;--panel:#ffffff;--card:#f2f5f9;--line:#d5dce6;--tx:#17202c;--mut:#5b6879;--acc:#d6336c;--acc-tx:#fff;--ok:#1d8f52;--bad:#c62828;
+[data-skin=nahar]{--bg:#e6ebf1;--bg2:#f8fafc;--panel:#ffffff;--card:#f2f5f9;--line:#d5dce6;--tx:#17202c;--mut:#5b6879;--acc:#c22a5f;--acc-tx:#fff;--ok:#177245;--bad:#c62828;
  --p0:#1389bd;--p1:#e07a12;--p2:#2b9a5d;--p3:#7c55c7;--lab:#17202c;--lab-bg:rgba(255,255,255,.78)}
 [data-skin=waraq]{--f-head:'Noto Naskh Arabic',serif;--f-ui:'IBM Plex Sans Arabic','Readex Pro',sans-serif;--bg:#f7f4ea;--bg2:#fdfcf7;--panel:#fdfcf7;--card:#f3efe2;--line:#d9d2bd;--tx:#1b1a17;--mut:#6a6455;--acc:#b3122c;--acc-tx:#fff;--ok:#2c7a45;--bad:#b3122c;
  --p0:#3f6fae;--p1:#b88a1c;--p2:#4f8f58;--p3:#8f559a;--lab:#1b1a17;--lab-bg:rgba(253,252,247,.8);--r:6px}
@@ -31,6 +31,11 @@ html.room{--fs:20px;--pw:min(36vw,640px)}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.rad{display:inline-flex;align-items:stretch;vertical-align:baseline;white-space:nowrap;line-height:1.05;margin-inline:.04em}
+.rsg{position:relative;flex:none;width:.62em;overflow:hidden;-webkit-text-fill-color:transparent}
+.rsg::before{content:"";position:absolute;inset:0;background:currentColor;--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 62 120' preserveAspectRatio='none'%3E%3Cpath d='M3 76 16 66 32 112 56 4H64' fill='none' stroke='%23000' stroke-width='8' stroke-linejoin='round'/%3E%3C/svg%3E");-webkit-mask:var(--m) 0 0/100% 100% no-repeat;mask:var(--m) 0 0/100% 100% no-repeat}
+.rdc{border-top:.078em solid currentColor;padding:.07em .14em 0 .06em;margin-inline-start:-.03em}
+.eqv,.nw{white-space:nowrap}.mx.lg{white-space:normal}.sx .mx.lg{display:block;width:fit-content;max-width:100%;margin:.12em 0;line-height:1.6}.sx .pq0{display:none}.op{font-family:var(--f-math)}
 .mx{font-family:var(--f-math);unicode-bidi:isolate;white-space:nowrap;font-size:1.12em;line-height:1}.mx i{font-style:italic}.mx .up{font-style:normal}
 .num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
 
@@ -189,7 +194,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 .sk{border-radius:var(--r);border:1px solid var(--line);overflow:hidden;text-align:start;background:var(--card);transition:transform .15s var(--ease),border-color .2s}
 .sk:active{transform:scale(.97)}.sk[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
 .sk .sw{height:74px;display:flex;align-items:flex-end;gap:5px;padding:9px}.sk .sw i{flex:1;height:26px;border-radius:4px;opacity:.9}.sk .sw i:nth-child(2){height:40px}.sk .sw i:nth-child(3){height:18px}
-.sk b{display:block;padding:.4rem .7rem 0}.sk small{display:block;padding:0 .7rem .55rem;color:var(--mut);font-size:.8rem;line-height:1.5}
+.sk b{display:block;padding:.4rem .7rem 0;color:var(--tx)}.sk small{display:block;padding:0 .7rem .55rem;color:var(--mut);font-size:.8rem;line-height:1.5}
 .demo{position:fixed;inset:0;z-index:30;background:var(--bg);overflow-y:auto;padding:clamp(1rem,4vw,3rem)}
 .demo h1{font-size:clamp(1.6rem,4vw,2.6rem);margin:0 0 .4rem}.demo>p{color:var(--mut);max-width:60ch;margin:0 0 1.5rem}
 .dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
@@ -242,7 +247,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation-duration:.01ms!important}}
 
 /* ── الجولة 8: وضوح للمدرّس ── */
-.chip.mn::after{content:"▾";margin-inline-start:.35em;opacity:.7;font-size:.8em}.chip small{display:block;font-size:.72em;opacity:.7;font-weight:400}
+.chip.mn::after{content:"▾";margin-inline-start:.35em;opacity:.7;font-size:.8em}.chip small{display:block;font-size:.78em;color:var(--mut);font-weight:400}.chip[aria-pressed=true] small{color:inherit}
 .pop{position:absolute;z-index:7;display:flex;flex-direction:column;gap:.35rem;padding:.5rem;border-radius:var(--r);background:var(--panel);border:1px solid var(--line);box-shadow:0 14px 34px rgba(0,0,0,.38);min-width:11.5rem}.pop[hidden]{display:none}
 .cxm{position:absolute;z-index:8;display:flex;flex-wrap:wrap;align-items:center;gap:.3rem;padding:.35rem;border-radius:999px;background:var(--panel);border:1px solid var(--line);box-shadow:0 12px 30px rgba(0,0,0,.4);max-width:calc(100% - 16px)}.cxm[hidden]{display:none}.cxm b{font-size:.86rem;color:var(--mut);font-weight:600;padding:0 .7rem 0 .3rem;white-space:nowrap}.cxm button{min-height:44px;padding:.2rem .95rem;border-radius:999px;border:1px solid var(--line);background:var(--bg2);color:inherit;font:inherit;font-weight:600;white-space:nowrap;cursor:pointer}.cxm button:hover{border-color:var(--acc)}.cxm button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}.cxm button.dg{color:var(--bad)}html.room .cxm button{min-height:52px;font-size:1.1rem}@media(max-width:640px){.cxm{border-radius:var(--r);max-width:calc(100% - 16px)}.cxm b{flex-basis:100%;padding:.2rem .5rem 0}}
 .pop .chip{border-radius:calc(var(--r) - 2px);text-align:start;padding:.4rem .8rem;min-height:46px;line-height:1.25}
@@ -395,10 +400,7 @@ min-width:4.5rem;
 .panel .mx,
 .sheet .mx,
 .say:not(.on) .mx {
-display:inline-block;
-max-width:100%;
 white-space:normal;
-overflow-wrap:anywhere;
 }
 
 .panel .rowb,
@@ -796,9 +798,88 @@ bottom:114px;
 .tb.ask{border-color:var(--acc);color:var(--acc)}.tb.ask[aria-pressed=true]{background:var(--acc);color:var(--acc-tx)}
 .asay{display:grid;gap:.4rem;pointer-events:auto}.asay>div{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}.asay b{color:var(--acc);font-size:1.5em}.asay ol{margin:0;padding-inline-start:1.4em;line-height:1.8}
 .asay>div:not(:first-child){border-top:1px solid var(--line);padding-top:.5rem}
-@media (min-width:861px){.room .stage.askMode #gl,.room .stage.askMode #ink{width:auto;inset-inline:min(37vw,620px) 0}.room .stage.askMode #say.on{inset-block:5rem auto;inset-inline:1rem auto;margin:0;width:calc(min(37vw,620px) - 1.6rem);height:auto;max-height:calc(100% - 11.5rem);overflow:auto;pointer-events:auto;font-size:1.35rem}}
-@media (max-width:860px){.room .stage.askMode #say.on{display:block!important;inset-block:auto 6rem;inset-inline:.6rem;margin:0;width:auto;height:auto;max-height:38%;overflow:auto;font-size:1.05rem;pointer-events:auto}}
+@media (min-width:861px) and (max-width:999px){.room .stage.askMode #gl,.room .stage.askMode #ink{width:auto;inset-inline:min(37vw,620px) 0}.room .stage.askMode #say.on{inset-block:5rem auto;inset-inline:1rem auto;margin:0;width:calc(min(37vw,620px) - 1.6rem);height:auto;max-height:calc(100% - 11.5rem);overflow:auto;pointer-events:auto;font-size:1.35rem}}
+@media (max-width:860px){.room .stage.askMode{--ask:46%}.room .stage.askMode :is(#gl,#ink){height:calc(100% - var(--ask) - 5rem)!important;inset-block:0 auto!important}.room .stage.askMode #say.on{display:block!important;inset-block:auto 5rem;inset-inline:0;margin:0;width:auto;height:var(--ask);max-height:none;border-radius:var(--r) var(--r) 0 0;overflow:auto;font-size:1.05rem;pointer-events:auto}}
 .mnl>summary{min-height:48px}.mnl[open]>summary{margin-bottom:.8rem}
+/* ───── الجولة 12: عمود الشرح في عرض الصف، تدوير بالأزرار، الحساب والاختبار ───── */
+.par .row{direction:ltr}.par .row input[type=range]{direction:ltr;flex:1;min-width:0}
+.par label{align-items:center}.par output{direction:rtl;color:var(--acc);font-size:.95rem}
+.pn{display:inline-flex;align-items:center;gap:.25rem;font-weight:600;color:var(--acc);font-family:var(--f-num)}.pn i{font-style:normal;font-size:.92em}
+.panel .pn input:not([type=checkbox]),.pn input{width:4.3rem;min-width:0;min-height:44px;padding:0 .4rem;text-align:center;border-radius:var(--r);border:1px solid var(--line);background:var(--panel);color:var(--acc);font:inherit;font-size:1.08rem}
+.prb{gap:.5rem;margin-bottom:.5rem}#pReset{margin:0}
+.calc{border:1px solid var(--line);border-radius:var(--r);background:var(--card);padding:0 .8rem;margin:.2rem 0 .8rem}.calc>summary{min-height:50px;display:flex;align-items:center;cursor:pointer;font-weight:600;list-style:none}.calc>summary::after{content:"";margin-inline-start:auto;width:.55rem;height:.55rem;border:solid var(--mut);border-width:0 2px 2px 0;rotate:45deg;transition:rotate .2s}.calc[open]>summary::after{rotate:-135deg}.calc[open]{padding-bottom:.8rem}.calc .ansr{background:none;border:0;padding:.2rem 0}
+.steps .sx{line-height:1.85}.steps .tip{margin:.35rem 0 0;padding:.3rem .7rem;border-inline-start:3px solid var(--p0);color:var(--mut);font-size:.93rem;line-height:1.7;background:color-mix(in srgb,var(--p0) 9%,transparent)}
+ol.steps .why{color:color-mix(in srgb,var(--tx) 82%,var(--mut));font-size:.95rem}ol.steps .why.off{color:var(--bad)}ol.steps li.fut{opacity:.8}
+.steps li.qed{counter-increment:none;list-style:none;cursor:default;font-weight:700;color:var(--ok);padding:.3rem .8rem;text-align:end}.steps li.qed::before{display:none}
+.steps li.vl .chip{margin-inline-start:.3rem}
+.qz .qh{font-size:1rem;color:var(--acc)}.qz button.no{opacity:1;border-color:var(--bad);color:var(--tx);background:color-mix(in srgb,var(--bad) 12%,transparent)}.qz button.yes{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,transparent)}
+.qz .wy{margin:.1rem 0 0;padding:.5rem .8rem;border-inline-start:3px solid var(--bad);background:color-mix(in srgb,var(--bad) 9%,transparent);line-height:1.75;font-size:.95rem}
+.gw dd[data-giv]>div{padding-block:.05rem}
+@media (min-width:861px) and (min-height:521px){.panel>.gw{position:sticky;top:-1rem;z-index:3;box-shadow:0 8px 14px -8px rgba(0,0,0,.35)}}
+.rot{position:absolute;z-index:4;inset-inline-end:.7rem;inset-block-start:4.1rem;display:grid;gap:.4rem}.rot[hidden]{display:none}.rot button{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;color:var(--tx);transition:transform .15s var(--ease)}.rot button:active{transform:scale(.94)}.rot svg{width:22px;height:22px}
+.dragTip{position:absolute;z-index:4;inset-inline:0;margin-inline:auto;width:max-content;max-width:88%;inset-block-end:5.6rem;padding:.4rem 1rem;border-radius:999px;background:var(--tx);color:var(--panel);font-size:.92rem;pointer-events:none}.dragTip[hidden]{display:none}
+.sayT{display:block;font-size:1.05em}.say .sx{line-height:1.7}
+.gl-pt span{white-space:nowrap}
+/* المُنشئ */
+.ops .inf{grid-column:1/-1;color:var(--mut);font-size:.92rem;line-height:1.7}.ops .er[hidden]{display:none}input[aria-invalid=true]{border-color:var(--bad)!important;box-shadow:0 0 0 1px var(--bad)}.nt.inf{color:var(--mut)}
+.rqs,.rq{grid-template-columns:minmax(0,1fr)}.rq ol.steps{display:grid;grid-template-columns:minmax(0,1fr)}
+.stage:not(.lessonMode):not(.askMode) .rot{inset-inline:.7rem auto}
+.mtool>b,.nt.tl>b{color:var(--acc)}.nt.tl{padding-block:.3rem;line-height:1.7}
+.nt.more{color:var(--mut);font-size:.9em;text-decoration:underline;text-underline-offset:.25em;text-decoration-color:color-mix(in srgb,var(--mut) 55%,transparent)}
+@media (max-width:900px){.hand button{padding:0 .66rem}.hand{gap:.24rem}}
+@media (max-width:560px){.hand button{padding:0 .8rem;min-height:46px}}
+@media (max-width:560px){.inkbar{flex-wrap:wrap;justify-content:center;border-radius:var(--r);width:auto;inset-inline:.6rem}}
+.hand.ov{-webkit-mask-image:linear-gradient(to right,transparent,#000 54px);mask-image:linear-gradient(to right,transparent,#000 54px)}
+/* اكتب السؤال */
+.askb textarea{min-height:5.6rem;overflow-y:auto;line-height:1.95}.askb .gvs{margin-bottom:.4rem}.bk{margin-bottom:.7rem;max-width:100%;white-space:normal;text-align:start;line-height:1.5;padding-block:.3rem}
+.rq ol.steps{padding:0;gap:.2rem}.rq ol.steps li{cursor:default;padding-block:.35rem}.rq .an{font-size:1.2rem}.rq.on{box-shadow:inset -3px 0 var(--acc)}.gvs .nrow input{width:5rem}
+.askMode #say .rq>div:first-child{font-size:1.1em}.askMode #say .nt{display:none}
+.qt{font-size:1.16rem;line-height:1.95}
+/* العمود */
+html.colv{--sw:clamp(380px,35vw,720px)}
+.colv .stage:is(.lessonMode,.askMode) :is(#gl,#ink){inset-block:0;inset-inline:var(--sw) 0;width:auto;height:auto}
+.colv .stage:is(.lessonMode,.askMode) #say{display:block;position:absolute;inset-block:0;inset-inline:0 auto;width:var(--sw);max-width:none;max-height:none;height:auto;margin:0;padding:0 1.1rem 1.2rem;border-radius:0;border:0;border-inline-end:1px solid var(--line);background:var(--panel);overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;text-align:start;font-size:1.1rem;line-height:1.75;scrollbar-width:thin}
+.colv .stage:is(.lessonMode,.askMode) :is(#player,.inkbar,.dragTip){inset-inline:var(--sw) 0;max-width:calc(100% - var(--sw) - 1.2rem)}
+.colv .stage:is(.lessonMode,.askMode) .lsn{inset-inline-start:calc(var(--sw) + .7rem)}
+.colv .stage:is(.lessonMode,.askMode) .inset{inset-inline-start:calc(var(--sw) + .7rem);bottom:5.8rem}
+.colv .ch{position:sticky;top:0;z-index:3;background:var(--panel);padding:.8rem 0 .6rem;margin-bottom:.4rem;border-bottom:1px solid var(--line)}
+.colv .ch h2{margin:0 0 .45rem;font-size:1.16rem;line-height:1.55;font-family:var(--f-head,inherit);display:block}.colv .ch h2 small{color:var(--acc);font-size:1em;font-weight:600}.colv .ch h2 small::after{content:": "}
+.colv .ch .gw{display:block;margin:0;padding:.45rem .8rem;font-size:1.04rem;line-height:1.75}.colv .ch .gw :is(dt,dd,dd>div){display:inline}.colv .ch .gw dt{font-size:.95rem;font-weight:600;color:var(--acc)}.colv .ch .gw dt::after{content:": "}.colv .ch .gw dd>div:not(:last-child)::after{content:" ، "}.colv .ch .gw dd::after{content:"";display:block}
+.colv .cst{font-size:1.32rem;line-height:1.95;margin:.6rem 0 1rem}.colv .cst[hidden]{display:none}
+.colv .cpr{margin:.5rem 0 0;display:grid;gap:.35rem}.colv .cpr[hidden]{display:none}.colv .cpr .par{margin:0;padding:.35rem .7rem}
+.colv ol.cs li{cursor:default;padding-inline-start:3.1rem;font-size:1.08rem}.colv ol.cs li::before{width:1.8rem;height:1.8rem;top:.6rem;font-size:1rem}
+.colv ol.cs li.done{color:color-mix(in srgb,var(--tx) 84%,var(--mut))}.colv ol.cs li.cur{font-size:1.44rem;line-height:1.8;padding-block:.75rem}.colv ol.cs li.cur .why{font-size:1.12rem;margin-top:.25rem}.colv ol.cs li.cur .tip{font-size:1.02rem}
+.colv .cs .qz button,.colv .ctl .qz button{font-size:1.15rem;min-height:60px;line-height:1.55;padding:.5rem 1rem}.colv .qz .qh{font-size:1.2rem}.colv .qz :is(.wy,.cnd){font-size:1.08rem}
+.colv .askMode #say .rqs{gap:.8rem;margin-top:.7rem}.colv .askMode #say .rq{font-size:1.12rem}.colv .askMode #say .rq .an{font-size:1.7rem}.colv .askMode #say ol.steps li{font-size:1.16rem;line-height:1.85}
+.colv .ctl .fb{font-size:1.15rem;line-height:1.8}
+.colv .toast{inset-block:auto auto;top:9.4rem;inset-inline:var(--sw) 0}
+.room .toast{font-size:1.1rem}
+.player .ap{padding:0 1rem}.room .player .pv[aria-pressed=true]{background:var(--card);color:var(--tx);box-shadow:inset 0 0 0 2px var(--acc)}.colv #player{flex-wrap:nowrap}.colv #player button{padding:0 clamp(.6rem,1.1vw,1.3rem)}
+.stage.two #hand{inset-block-end:5.6rem}
+@media screen and (max-width:900px) and (min-height:521px),screen and (max-width:900px) and (orientation:portrait){.brand{display:flex;flex-direction:row;align-items:baseline;gap:.5rem;line-height:1.6;flex:1 1 100%;min-width:0}.brand b{flex:none;font-size:1rem}.brand small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+@media screen and (max-width:900px){.rot{display:none}.dragTip{inset-block-end:4.9rem}.par .row input[type=range]{min-height:44px}.room .toast{top:9rem;bottom:auto}}
+@media screen and (max-width:1000px) and (max-height:520px){.rot{display:none}}
+/* النوافذ: المشاركة، الفهرس، ورقة العمل */
+.sp{margin-inline-start:auto}.sheet header.hs{display:block;padding-bottom:.4rem;box-shadow:0 10px 12px -12px rgba(0,0,0,.6)}.sheet .hr{display:flex;align-items:center;gap:.6rem;margin-bottom:.6rem}.sheet header.hs .q{margin:0}
+.it .pg{display:inline-block;margin-inline-start:.5rem;color:var(--mut);font-size:.82em;white-space:nowrap}.nor{font-size:1rem;margin:.8rem 0}.cat0[hidden]{display:none}
+.wsbar{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center}.wsbar span{margin-inline-start:auto;color:var(--mut);font-size:.92rem}.fx{display:none;color:var(--mut);font-size:.84em}.ab .fx{display:block}.ck[hidden]{display:none!important}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:.4rem;margin:.2rem 0 .9rem}.seg button{display:grid;gap:.1rem;text-align:start;padding:.65rem .85rem;border-radius:var(--r);border:1px solid var(--line);background:var(--card);min-height:62px}.seg button small{color:var(--mut);font-size:.84rem;line-height:1.5}.seg button[aria-checked=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.lnk{display:flex;flex-wrap:wrap;gap:.45rem;margin-bottom:.7rem}.lnk input{flex:1 1 180px;min-width:0;min-height:48px;padding:0 .8rem;border-radius:var(--r);border:1px solid var(--line);background:var(--card);color:var(--tx);font-size:.9rem;text-overflow:ellipsis}.shn{margin:.1rem 0 .6rem;font-size:1.02rem;line-height:1.7}#shQr .qr{max-width:250px}
+/* الورقة المطبوعة */
+.rqa{margin:0}.rqa input{min-height:46px}.rqa .fb{align-self:center}
+.pq h3.q1{font-weight:500;line-height:1.85}.pq .pg1{margin:1.5mm 0 0;font-weight:600}
+.pq svg{margin:0 5mm 2mm 0}.pq .rad,.pq .mx{color:#111}.pq .pt{margin-top:2mm}.pw>b{display:block;margin-bottom:1mm}.pw>span{display:inline-block;margin:3mm 0 0 8mm}.pa{clear:none}
+.sum h2{font-size:14pt;margin:6mm 0 1mm;border-bottom:1.5px solid #111;padding-bottom:1mm;break-after:avoid}.sum .sy{color:#222}.sum table{width:100%;border-collapse:collapse;font-size:10.5pt;margin-top:2mm;break-inside:avoid}.sum th,.sum td{border:1px solid #888;padding:1.6mm 2.2mm;text-align:start;line-height:1.8;vertical-align:top}.sum th{background:#eee}.sum .sf{font-size:9.5pt;color:#444;margin-top:2mm}
+/* آيباد بالعرض واللابتوب الصغير: كل أزرار الرأس ضمن الشاشة */
+body>.top,body>.main{min-width:0;max-width:100vw}
+@media screen and (max-width:1240px){.top :is(#bLsn,#bShare,#bMore) .lb{display:none}.top .tbs{gap:.35rem}}
+@media screen and (max-width:1070px){html:not(.room) .top #bRoom .lb{display:none}}
+@media screen and (max-width:970px) and (min-width:901px){.brand small{display:none}.top .tb{padding:0 .7rem}}
+@media screen and (max-width:1000px) and (max-height:520px){.top .tb{padding:0 .55rem}.top :is(#bCat,#bAsk,#bBuild)>svg{display:none}}
+/* الهاتف: كل أزرار الرأس ظاهرة بلا تمرير، والنادر منها داخل «المزيد» */
+.tpop .ph{display:none!important}
+@media screen and (max-width:560px){.top #bLsn,html:not(.room) .top #bRoom,.top #bShare .lb,.top :is(#bCat,#bAsk,#bBuild)>svg{display:none}.top :is(#bCat,#bAsk,#bBuild){flex:1 1 auto;justify-content:center}.top :is(#bShare,#bMore){flex:0 0 44px;padding:0;justify-content:center}.tpop .ph{display:flex!important}
+.stage:not(.askMode) .say.on{inset-inline:.6rem;width:auto;max-width:none;font-size:.88rem;padding:.35rem .7rem;line-height:1.6}.say.on .nt{padding:.05rem .3rem}.say.on .nt.more{display:inline;width:auto}}
 </style>
 </head>
 <body>
@@ -810,10 +891,13 @@ bottom:114px;
  <button class="tb ask" id="bAsk" aria-label="اكتب السؤال" title="اكتب نص المسألة فيبني البرنامج شكلها ويحسب المطلوب"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H11l-5 4v-4H4z"/><path d="M8 9h8M8 12.5h5"/></svg> <span class="lb">اكتب السؤال</span></button>
  <button class="tb" id="bBuild" aria-label="ارسم شكلاً" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20 12 4l9 16zM12 4v16"/></svg> <span class="lb">ارسم شكلاً</span></button>
  <button class="tb" id="bRoom" aria-label="عرض الصف" aria-pressed="false" title="عرض الصف: خط أكبر وخطوط أسمك"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="1"/><path d="M8 20h8M12 16v4"/></svg> <span class="lb">اعرض للصف</span></button>
+ <button class="tb" id="bShare" aria-haspopup="dialog" aria-label="مشاركة" title="رابط أو رمز QR للطلاب"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="2.6"/><circle cx="17.5" cy="5.5" r="2.6"/><circle cx="17.5" cy="18.5" r="2.6"/><path d="M8.4 10.8l6.7-4M8.4 13.2l6.7 4"/></svg> <span class="lb">مشاركة</span></button>
  <button class="tb" id="bMore" aria-haspopup="menu" aria-expanded="false" aria-label="المزيد"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg> <span class="lb">المزيد</span></button>
  </nav>
 </header>
 <div class="tpop" id="tPop" role="menu" hidden>
+ <button class="tb ph" data-as="bLsn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg> <span class="lb">حصصي</span></button>
+ <button class="tb ph" data-as="bRoom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="1"/><path d="M8 20h8M12 16v4"/></svg> <span class="lb">اعرض للصف</span></button>
  <button class="tb" id="bWs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/></svg> <span class="lb">ورقة عمل أو امتحان</span></button>
  <button class="tb" id="bSkin" aria-label="المظهر" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg> <span class="lb">المظهر واسم المدرّس</span></button>
  <button class="tb" id="bFull" aria-label="ملء الشاشة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg> <span class="lb">ملء الشاشة</span></button>
@@ -826,9 +910,11 @@ bottom:114px;
   <div id="gl"><div class="boot" id="boot">جارٍ تحميل الشكل ثلاثي الأبعاد…</div></div>
   <canvas id="ink"></canvas>
   <div class="views" id="views"></div>
+  <div class="rot" id="rot" role="group" aria-label="تدوير الشكل"><button data-rot="-30" aria-label="دوّر الشكل لليمين" title="دوّر الشكل"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M3.5 3.5v4.2h4.2"/></svg></button><button data-rot="30" aria-label="دوّر الشكل لليسار" title="دوّر الشكل"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20.5 3.5v4.2h-4.2"/></svg></button></div>
+  <div class="dragTip" id="dragTip" hidden></div>
   <div class="pop" id="pop" role="menu" hidden></div>
   <div class="cxm" id="cx" role="menu" aria-label="أدوات النقطة" hidden></div>
-  <div class="inkbar" id="inkbar" hidden><button data-ic="#ffd400" aria-pressed="true" style="--c:#ffd400" aria-label="أصفر"></button><button data-ic="#ff4d6d" aria-pressed="false" style="--c:#ff4d6d" aria-label="أحمر"></button><button data-ic="#35c8ff" aria-pressed="false" style="--c:#35c8ff" aria-label="أزرق"></button><button data-ic="#ffffff" aria-pressed="false" style="--c:#ffffff" aria-label="أبيض"></button><button class="chip" data-iu>تراجع</button><button class="chip" data-ix>امسح</button><button class="chip" data-ioff>أنهِ القلم</button></div>
+  <div class="inkbar" id="inkbar" hidden><button data-ic="#ffb547" aria-pressed="true" style="--c:#ffb547" aria-label="برتقالي"></button><button data-ic="#ff4d6d" aria-pressed="false" style="--c:#ff4d6d" aria-label="أحمر"></button><button data-ic="#35c8ff" aria-pressed="false" style="--c:#35c8ff" aria-label="أزرق"></button><button data-ic="#ffffff" aria-pressed="false" style="--c:#ffffff" aria-label="أبيض"></button><button class="chip" data-iu>تراجع</button><button class="chip" data-ix>امسح الكل</button><button class="chip" data-ioff>أنهِ القلم</button></div>
   <div class="lsn" id="lsn" hidden></div>
   <div class="mtool" id="mtool" hidden></div>
   <div class="say" id="say" aria-live="polite"></div>
@@ -838,6 +924,7 @@ bottom:114px;
 </div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"><div id="sheetIn"></div></div>
 <div class="toast" id="toast" role="status"></div>
+<script src="nav.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

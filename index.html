@@ -1101,7 +1101,7 @@ window.FX=(function(){var SUB='₀₁₂₃₄₅₆₇₈₉',E={'&':'&amp;','<
     <button id="m2" aria-pressed="false">دفتر التجارب</button>
   </div>
 </header>
-<div class="glmsg" id="glmsg" role="status" hidden><b>تعذّر تشغيل المنضدة ثلاثية الأبعاد.</b><span>تجارب المنضدة تحتاجها. افتح «كل التجارب»: التجارب التي لها محاكاة تفاعلية (٢٦ تجربة) تعمل الآن.</span><button class="btn" id="glretry">أعد المحاولة</button><small id="glwhy"></small></div>
+<div class="glmsg" id="glmsg" role="status" hidden><b>تعذّر تشغيل المنضدة ثلاثية الأبعاد.</b><span>تجارب المنضدة تحتاجها. تجارب «المحاكاة» تعمل على هذا الجهاز كما هي.</span><button class="btn pri" id="glall">اختر تجربة</button><button class="btn" id="glretry">أعد المحاولة</button><small id="glwhy"></small></div>
 
 <section id="b3" class="b3app" aria-label="المنضدة ثلاثية الأبعاد">
   <aside class="lesson sheet">
@@ -1151,7 +1151,7 @@ window.FX=(function(){var SUB='₀₁₂₃₄₅₆₇₈₉',E={'&':'&amp;','<
     <canvas id="lxC" aria-label="سكة بصرية ثلاثية الأبعاد"></canvas>
     <div class="lxtl glass" id="lxTools" role="toolbar" aria-label="أدوات العرض">
       <button class="tl" data-vw="main">منظر عام</button><button class="tl" data-vw="screen">الشاشة</button><button class="tl" data-vw="pol">الاهتزاز</button><button class="tl" data-vw="top">من الأعلى</button>
-      <button class="tl" id="lxVec" aria-pressed="true">أسهم الاهتزاز</button><button class="tl" id="lxPlay" aria-pressed="false">إيقاف الحركة</button><button class="tl" id="lxUndo" disabled>تراجع</button><button class="tl" id="lxRst">أعد التركيب</button><button class="tl" id="lxRoom" aria-pressed="false">عرض الصف</button>
+      <button class="tl" id="lxVec" aria-pressed="true" title="أسهم اهتزاز المجال الكهربائي">الأسهم</button><button class="tl" id="lxPlay" aria-pressed="false" title="إيقاف حركة الموجة">إيقاف</button><button class="tl" id="lxUndo" disabled>تراجع</button><button class="tl" id="lxRst">أعد التركيب</button><button class="tl" id="lxShare" title="رابط التجربة وصورة لها">مشاركة</button><button class="tl" id="lxRoom" aria-pressed="false">عرض الصف</button>
     </div>
     <div class="lxbig glass" id="lxBig"></div>
     <div class="lxmsg glass" id="lxMsg" role="status" hidden></div>
@@ -1194,8 +1194,12 @@ window.FX=(function(){var SUB='₀₁₂₃₄₅₆₇₈₉',E={'&':'&amp;','<
 </div>
 <div class="skshow" id="skShow" role="dialog" aria-modal="true" aria-label="واجهات المختبر" hidden></div>
 <div class="tugal" id="tuGal" role="dialog" aria-modal="true" aria-label="كل التجارب" hidden></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<!-- مكتبة الرسم من الموقع نفسه، فلا يتعطل المختبر إذا حُجب موقع خارجي. الاحتياطي من الشبكة العامة. -->
+<script src="vendor/three.min.js"></script>
+<script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
+<script src="vendor/OrbitControls.js"></script>
+<script>window.THREE&&THREE.OrbitControls||document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"><\/script>')</script>
+<script src="nav.js"></script>
 <script src="core.js"></script>
 <script src="basics.js"></script>
 <script src="a.js"></script>
@@ -1204,26 +1208,44 @@ window.FX=(function(){var SUB='₀₁₂₃₄₅₆₇₈₉',E={'&':'&amp;','<
 <script src="bench3d.js"></script>
 <script src="more.js"></script>
 <script src="tutor.js"></script>
+<script src="flux.js"></script>
 <script src="skins.js"></script>
 <script src="optics3d.js"></script>
 <script src="doctor.js"></script>
 <script src="shell.js"></script>
 <script src="book.js"></script>
+<script src="link.js"></script>
 <script>
 const H0=location.hash.slice(1);
 boot();
 (()=>{const m3=$('#m3'),m2=$('#m2'),m4=$('#m4');let up=false;
+ /* «المحاكاة» تفتح المقابل المسطّح للتجربة التي أمامك، لا آخر محاكاة فُتحت */
+ const TWIN={ohm:'circuit',series:'circuit',parallel:'circuit',emf:'circuit',fuse:'circuit',pcap:'dielectric',capser:'dielectric',cappar:'dielectric',rc:'rc',tau:'rc',faraday:'magnet',movecoil:'magnet',emag:'magnet',mutual:'ring',trafo:'ring',gen:'gen',motor:'gen',self:'self',neon:'self',rac:'react',react:'react',reactL:'react',xc:'react',xcC:'react',rlz:'react',rlcs:'rlc',rlcp:'rlc',rlc:'rlc',diode:'diode',led:'diode',rect:'diode',bridge:'diode',filter:'diode'},TWL={young:'young',slit1:'diff',grat:'diff',malus:'polar',brew:'brewster'};
  const mode=(d,x)=>{$('#b3').hidden=!d;$('#lx').hidden=!x;$('#nb').hidden=d||!!x;m3.setAttribute('aria-pressed',d);m4.setAttribute('aria-pressed',!!x);m2.setAttribute('aria-pressed',!d&&!x);if(up)B3.show(d);if(!x)LX.show(false);if(!d&&!x)ui()};
- window.openLight=id=>{try{if(typeof TU!=='undefined'&&TU)TU.gallery(false)}catch(_){}mode(false,true);if(!LX.show(true,id)){mode(false);$('#glmsg').hidden=false;$('#glwhy').textContent='مختبر الضوء يحتاج الرسم ثلاثي الأبعاد أيضاً. تجارب الضوء الأساسية متاحة في دفتر التجارب.'}};
+ window.openLight=id=>{try{if(typeof TU!=='undefined'&&TU)TU.gallery(false)}catch(_){}mode(false,true);if(!LX.show(true,id)){mode(false);const t=TWL[id]||'young';if(EX[t])go(t);$('#glmsg').hidden=false;$('#glwhy').textContent='مختبر الضوء يحتاج الرسم ثلاثي الأبعاد، ففتحنا لك المحاكاة المسطّحة للتجربة نفسها.'}};
+ $('#glall').onclick=()=>{if(typeof TU!=='undefined'&&TU)TU.gallery(true)};
  m4.onclick=()=>openLight();
- m2.onclick=()=>{mode(false);go(cur.id)};
+ m2.onclick=()=>{const t=!$('#lx').hidden?TWL[LX.S.ms.id]:!$('#b3').hidden&&B3.ms?TWIN[B3.ms.id]:null;mode(false);go(EX[t]?t:cur.id)};
  const lib=()=>window.THREE&&THREE.OrbitControls&&typeof B3!=='undefined',start=()=>{if(up)return true;if(lib()){try{B3.init();up=true;if(typeof TU!=='undefined'&&TU)TU.init();if(typeof SKN!=='undefined')SKN.init()}catch(e){console.error(e)}}
   try{if(typeof TU!=='undefined'&&TU)TU.boot()}catch(e){console.error(e)}
   $('#glmsg').hidden=up;if(!up)$('#glwhy').textContent=lib()?'السبب: المتصفح لم يسمح بالرسم ثلاثي الأبعاد (WebGL). فعّل «تسريع الرسوميات» من إعدادات المتصفح، أو افتح الصفحة في Chrome أو Edge محدّث.':'السبب: لم تُحمَّل مكتبة الرسم. تحقق من الاتصال بالإنترنت ثم أعد المحاولة.';return up};
- m3.onclick=()=>{if(!start())return;try{history.replaceState(null,'','#bench')}catch(_){}mode(true)};
+ m3.onclick=()=>{if(!start())return;try{history.replaceState(history.state,'','#bench')}catch(_){}mode(true)};
  $('#glretry').onclick=()=>{if(!lib())return location.reload();if(start())m3.onclick()};
  start();
- const lx0=/^#lx(?:-(\w+))?$/.exec(location.hash);if(lx0&&lib())openLight(lx0[1]);else if(up&&!EX[H0])m3.onclick();else mode(false);
+ /* العنوان كما وصلنا به: تشغيل الدفتر يكتب عنوانه هو فوقه */const lx0=/^lx(?:-(\w+))?$/.exec(H0),b0=/^b-(\w+)$/.exec(H0),c0=/^c=([\w-]+)$/.exec(H0),l0=/^lx-(\w+)=([\w-]+)$/.exec(H0);if(l0&&lib()&&LNK)LNK.light(l0[1],l0[2]);else if(lx0&&lib())openLight(lx0[1]);else if(up&&!EX[H0]){m3.onclick();if(b0&&TU&&B3.ms.id!==b0[1]&&B3.MS.some(m=>m.id===b0[1]))TU.open(b0[1]);if(c0&&LNK&&!LNK.load(c0[1])&&SH)setTimeout(()=>SH.tell('الرابط ناقص أو تغيّر','لم نستطع قراءة الدائرة التي فيه. اطلب من المرسل أن ينسخه كاملاً.'),900)}else mode(false);
+ /* زر الرجوع والروابط: كل تجربة لها عنوانها، والرجوع يتنقل داخل المختبر */
+ const room=()=>document.documentElement.classList.contains('room2'),gal=()=>!!($('#tuGal')&&!$('#tuGal').hidden),
+ P={get(){const v=!$('#lx').hidden?'lx':!$('#nb').hidden?'nb':'b';return {v,id:v==='lx'?LX.S.ms.id:v==='nb'?cur.id:up&&B3.ms?B3.ms.id:'',g:gal()?1:0,r:room()?1:0}},
+  same:(a,b)=>a.v===b.v&&a.id===b.id,depth:s=>s.g+s.r,home:s=>({...s,g:1,r:0}),isHome:s=>!!s.g,
+  hash:s=>location.pathname+location.search+(s.v==='lx'?'#lx-'+s.id:s.v==='nb'?'#'+s.id:'#b-'+s.id),
+  parse(h){let m;if(m=/^#lx-(\w+)$/.exec(h))return {v:'lx',id:m[1],g:0,r:0};if(m=/^#b-(\w+)$/.exec(h))return {v:'b',id:m[1],g:0,r:0};const e=h.slice(1);return EX[e]?{v:'nb',id:e,g:0,r:0}:null},
+  set(s){const h=P.get();if(h.r&&!s.r){if(h.v==='lx')$('#lxRoom').click();else if(typeof SKN!=='undefined')SKN.setRoom(false)}
+   if(!s.g&&h.g)TU.gallery(false);
+   if(s.v==='lx'){if(h.v!=='lx'||h.id!==s.id)openLight(s.id)}else if(s.v==='nb'){if(h.v!=='nb')m2.onclick();if(cur.id!==s.id)go(s.id)}else if(up){if(h.v!=='b')m3.onclick();if(B3.ms.id!==s.id)TU.open(s.id)}
+   if(s.g&&!gal())TU.gallery(true);if(s.r&&!room()&&s.v==='b'&&typeof SKN!=='undefined')SKN.setRoom(true)}};
+ NAV.init(P);
+ /* يعمل بلا إنترنت بعد أول فتح */
+ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&!/claude/.test(location.hostname))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 })();
 </script>
 </body>

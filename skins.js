@@ -23,7 +23,7 @@ const S={
  madrasa:{n:'مختبر المدرسة',line:'منضدة خشب وسبّورة خضراء يُكتب عليها القانون والقراءة الحيّة بالطباشير.',sig:'القراءة تُكتب على السبّورة',world:'school',read:'board',light:1,
   c:{paper:'#EEE8D9',card:'#FBF7EC',ink:'#142D2B',pencil:'#5A6A64',hi:'#F3B735',hiInk:'#8A5200',onHi:'#142D2B',ok:'#0F6A61',stage:'#E4DCC8',stage2:'#D9CFB8',cardHi:'#FFFFFF',halo:'rgba(255,255,255,.75)'},
   f:{d:'Noto Kufi Arabic',b:'Almarai',m:'Lexend',dg:0.66,ch:'Aref Ruqaa'},
-  tag:DARK_TAG('rgba(251,247,236,.95)','rgba(20,45,43,.35)','#5A6A64','#142D2B','#0F6A61','#B4530A'),pv:['#E8E2D2','#D9B783']},
+  tag:DARK_TAG('rgba(251,247,236,.95)','rgba(20,45,43,.35)','#34433E','#142D2B','#0F6A61','#B4530A'),pv:['#E8E2D2','#D9B783']},
  fadaa:{n:'المجال المفتوح',line:'بلا منضدة: الأجهزة تطفو فوق شبكة نقاط، ولمس طرف يلوّن كل ما يتصل به كهربائياً.',sig:'لمسة تكشف العقدة الكهربائية',world:'void',read:'lcd',
   c:{paper:'#091528',card:'#142944',ink:'#F3F7FF',pencil:'#9FB0CC',hi:'#5EE6C8',hiInk:'#5EE6C8',onHi:'#06202A',ok:'#FFD166',stage:'#060F1E',stage2:'#0A1830',cardHi:'#1B3558',halo:'rgba(20,60,110,.8)'},
   f:{d:'Alexandria',b:'Alexandria',m:'Space Grotesk',dg:0.64,ch:'Alexandria'},
@@ -31,11 +31,11 @@ const S={
  khizana:{n:'خزانة الأجهزة',line:'كل الأجهزة على رفوف أمامك: المس الجهاز فينزل إلى المنضدة.',sig:'الانتقاء من الحائط',world:'cabinet',read:'analog',light:1,pick:'wall',
   c:{paper:'#E9E0D2',card:'#F8F2E7',ink:'#28221C',pencil:'#6A5E53',hi:'#963C25',hiInk:'#8A3520',onHi:'#FFFFFF',ok:'#17625D',stage:'#DDD2C0',stage2:'#D2C5B0',cardHi:'#FFFFFF',halo:'rgba(255,255,255,.7)'},
   f:{d:'El Messiri',b:'Tajawal',m:'Lexend',dg:0.66,ch:'El Messiri'},
-  tag:DARK_TAG('rgba(248,242,231,.95)','rgba(40,34,28,.32)','#6A5E53','#28221C','#17625D','#963C25'),pv:['#E7DCCB','#C9AE87']},
+  tag:DARK_TAG('rgba(248,242,231,.95)','rgba(40,34,28,.32)','#463C33','#28221C','#17625D','#963C25'),pv:['#E7DCCB','#C9AE87']},
  wizari:{n:'ورقة الوزاري',line:'الدائرة برموزها كما في ورقة الامتحان، وبلمسة ترجع أجهزة حقيقية.',sig:'من الجهاز إلى الرمز',world:'paper',read:'plain',light:1,sym:1,
   c:{paper:'#F4EEDD',card:'#FFFDF6',ink:'#172C47',pencil:'#5A6A80',hi:'#A23D2A',hiInk:'#96341F',onHi:'#FFFFFF',ok:'#1F5F70',stage:'#ECE5D0',stage2:'#E2DAC2',cardHi:'#FFFFFF',halo:'rgba(255,255,255,.8)'},
   f:{d:'Noto Naskh Arabic',b:'Noto Naskh Arabic',m:'STIX Two Text',dg:0.54,ch:'Noto Naskh Arabic'},
-  tag:DARK_TAG('rgba(255,253,246,.96)','rgba(23,44,71,.4)','#5A6A80','#172C47','#1F5F70','#A23D2A'),pv:['#F4EEDD','#FFFDF6']},
+  tag:DARK_TAG('rgba(255,253,246,.96)','rgba(23,44,71,.4)','#33435A','#172C47','#1F5F70','#A23D2A'),pv:['#F4EEDD','#FFFDF6']},
  sabbura:{n:'السبّورة',line:'منضدة من لوح أخضر وخطوط طباشير، بهدوء صف الدرس.',sig:'طباشير على لوح أخضر',world:'slate',read:'plain',
   c:{paper:'#10231E',card:'#17332B',ink:'#F4F1E6',pencil:'#A9B8AE',hi:'#FFD257',hiInk:'#FFD257',onHi:'#10231E',ok:'#9BE3D0',stage:'#0C1A16',stage2:'#122821',cardHi:'#1E4136',halo:'rgba(31,74,60,.9)'},
   f:{d:'Aref Ruqaa',b:'Cairo',m:'Lexend',dg:0.66,ch:'Aref Ruqaa'},
@@ -102,9 +102,9 @@ const PAINT={
  studio(x,W,H,rr){x.fillStyle='#A8AEAC';x.fillRect(0,0,W,H);seed=4;for(let i=0;i<5200;i++){x.fillStyle=rnd()>.5?'rgba(255,255,255,.4)':'rgba(84,96,100,.10)';x.fillRect(rnd()*W,rnd()*H,1+rnd()*2,1+rnd()*2)}
   grid(x,W,H,'rgba(23,22,25,.045)','rgba(23,22,25,.12)',32);x.fillStyle='#171619';for(let i=1;i<64;i++){const h=i%8===0?30:i%4===0?20:11;x.fillRect(i*32-1.5,0,3,h);x.fillRect(i*32-1.5,H-h,3,h)}
   const B=K.brand,pe=document.querySelector('#lg-esam path'),ps=document.querySelector('#lg-se path');x.textAlign='right';x.textBaseline='alphabetic';let X=W-56;
-  if(pe&&B.logo==='esam'){x.save();x.translate(W-150,H-138);x.scale(.92,.92);x.fillStyle='#171619';x.fill(new Path2D(pe.getAttribute('d')));x.restore();X=W-172}
-  x.fillStyle='#171619';x.font='800 50px '+K.tag.fd;x.fillText(B.title,X,H-84);x.font='500 28px '+K.tag.fb;x.fillStyle='#5D5A52';x.fillText(B.teacher,X,H-46);
-  if(ps){x.save();x.translate(56,H-128);x.scale(.86,.86);x.fillStyle='#171619';x.fill(new Path2D(ps.getAttribute('d')),'evenodd');x.restore()}
+  if(pe&&B.logo==='esam'){x.save();x.translate(W-150,H-138);x.scale(.92,.92);x.fillStyle='rgba(23,22,25,.52)';x.fill(new Path2D(pe.getAttribute('d')));x.restore();X=W-172}
+  x.fillStyle='rgba(23,22,25,.52)';x.font='800 50px '+K.tag.fd;x.fillText(B.title,X,H-84);x.font='500 28px '+K.tag.fb;x.fillStyle='rgba(23,22,25,.46)';x.fillText(B.teacher,X,H-46);
+  if(ps){x.save();x.translate(56,H-128);x.scale(.86,.86);x.fillStyle='rgba(23,22,25,.52)';x.fill(new Path2D(ps.getAttribute('d')),'evenodd');x.restore()}
   x.textAlign='left';x.fillStyle='#171619';x.font='500 36px "Space Grotesk",sans-serif';x.fillText('SPACE EYE',158,H-70)},
  school(x,W,H,rr){wood(x,W,H,'#D2A86C','92,52,16','255,236,196',8);x.strokeStyle='rgba(70,40,12,.55)';x.lineWidth=10;x.strokeRect(5,5,W-10,H-10);plate(x,W,H,'#F6F1E2','#173C33','#B58A2A',rr)},
  cabinet(x,W,H,rr){wood(x,W,H,'#DDC29A','120,84,44','255,246,224',6);x.strokeStyle='rgba(96,62,28,.5)';x.lineWidth=10;x.strokeRect(5,5,W-10,H-10);plate(x,W,H,'#2B241D','#F4E9D6','#C9A46A',rr)},
@@ -209,7 +209,7 @@ function setWorld(id){if(!HAS||!ST.up)return;const E=A.ENV,c=Object.assign({},BA
 let SKY3=null;function setSky(v){if(!HAS)return;const E=A.ENV,L=S[ST.id].light;if(SKY3)SKY3.visible=false;if(!v){setWorld(cur);return}
  for(const k in WG)WG[k].visible=false;E.table.visible=false;E.under.visible=false;K.hover=0;E.space.visible=!L;if(L){if(!SKY3){const m=bas({map:ctex(8,512,(x,W,H)=>{const q=x.createLinearGradient(0,0,0,H);q.addColorStop(0,'#CBD3D5');q.addColorStop(.42,'#BCC6C9');q.addColorStop(.62,'#AEB9BD');q.addColorStop(1,'#97A3A8');x.fillStyle=q;x.fillRect(0,0,W,H)}),side:T.BackSide,depthWrite:false,fog:false});m.toneMapped=false;SKY3=new T.Mesh(new T.SphereGeometry(150,32,24),m);A.scene.add(SKY3)}SKY3.visible=true}}
 /* ═════ من الجهاز إلى الرمز: الدائرة نفسها برموز الكتاب ═════ */
-const SYT={};
+const SYT={},SKT=Object.assign({},K.tag);
 function symTex(t){if(SYT[t])return SYT[t];return SYT[t]=ctex(800,480,x=>{x.scale(20,20);x.lineCap=x.lineJoin='round';x.strokeStyle=x.fillStyle='#fff';const s=A.ICON[t]||'';x.lineWidth=1.7;
   s.replace(/<path d="([^"]+)"(?: stroke-width="([\d.]+)")?\/>/g,(m,d,w)=>{x.lineWidth=w?+w*1.1:1.7;x.stroke(new Path2D(d));x.lineWidth=1.7});
   s.replace(/<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"\/>/g,(m,a,b,r)=>{x.beginPath();x.arc(+a,+b,+r,0,7);x.stroke()});
@@ -224,59 +224,71 @@ function elbow(a,e,b){if(!Elbow){Elbow=class extends T.Curve{constructor(a,e,b){
   getPoint(t,o){o=o||new T.Vector3();return t<.5?o.lerpVectors(this.a,this.e,t*2):o.lerpVectors(this.e,this.b,t*2-1)}getPointAt(u,o){return this.getPoint(u,o)}
   getTangent(t,o){o=o||new T.Vector3();return o.copy(Math.abs(t-.5)<1e-4?this.dm:t<.5?this.d1:this.d2)}getTangentAt(u,o){return this.getTangent(u,o)}getLength(){return this.a.distanceTo(this.e)+this.e.distanceTo(this.b)}}}
  return new Elbow(a,e,b)}
-function flatWire(Aw,Bw){const y=K.hover+.06,a=new T.Vector3(Aw.x,y,Aw.z),b=new T.Vector3(Bw.x,y,Bw.z),P=A.parts,hit=(p,q)=>{let n=0;for(const k of P){if(A.TY[k.t].noterm)continue;const cx=k.tx,cz=k.tz+(Math.abs(Math.cos(k.rot))>.5?.42*Math.sign(Math.cos(k.rot)):0),hw=Math.abs(Math.cos(k.rot))>.5?.62:.5,hz=Math.abs(Math.cos(k.rot))>.5?.5:.62;
+/* برموز الكتاب: السلك يتبع المسار المرتّب نفسه الذي يدور حول القطع، فلا يمر خط فوق رمز ولا يبدو طرفان مقصورين */
+/* أسلاك رمز الدائرة: موجّه المخطط نفسه على أماكن القطع الحالية، فلا يمر سلك من رمز ولا من اسمه، والتقاطع بقوس عبور */
+let SYR={k:'',m:new Map()};
+function symKey(){const P=A.parts;return JSON.stringify([P.map(p=>[p.t,+p.tx.toFixed(2),+p.tz.toFixed(2),+(p.rot||0).toFixed(2)]),A.wires.map(w=>[P.indexOf(w.a.p),w.a.i,P.indexOf(w.b2.p),w.b2.i])])}
+function symRoute(k){const P=A.parts,W=A.wires,m=new Map(),R=typeof TU!=='undefined'&&TU&&TU.rout?TU.rout(P.map(p=>{const j=p.t==='jn',n=A.TY[p.t].noterm;return {t:p.t,r:p.rot||0,x:p.tx+(j||n?0:Math.sin(p.rot||0)*.42),z:p.tz+(j||n?0:Math.cos(p.rot||0)*.42)-.42}}),W.map(w=>[P.indexOf(w.a.p),w.a.i,P.indexOf(w.b2.p),w.b2.i]),1):[];
+ W.forEach((w,i)=>{if(R[i])m.set(w,{p:R[i].p.map(q=>[q[0],q[1]+.42]),x:R[i].x.map(q=>[q[0],q[1]+.42])})});symDots((R.d||[]).map(q=>[q[0],q[1]+.42]));SYR={k,m}}
+let SDG=null;function symDots(L){const sc=A.wires[0]&&A.wires[0].m.parent;if(!sc)return;if(!SDG){SDG=new T.Group();SDG.g=new T.CircleGeometry(.085,20);SDG.m=new T.MeshBasicMaterial({color:0});sc.add(SDG)}SDG.m.color.copy(inkCol());while(SDG.children.length)SDG.remove(SDG.children[0]);for(const q of L){const d=new T.Mesh(SDG.g,SDG.m);d.rotation.x=-Math.PI/2;d.position.set(q[0],K.hover+.12,q[1]);SDG.add(d)}SDG.visible=ST.sym}
+function flatWire(Aw,Bw,w){const y=K.hover+.06,a=new T.Vector3(Aw.x,y,Aw.z),b=new T.Vector3(Bw.x,y,Bw.z),P=A.parts,sr=w&&!w.a.p.mv&&!w.b2.p.mv&&SYR.k===symKey()&&SYR.m.get(w);if(sr){const Q=sr.p.map(q=>q.slice()),n=Q.length-1;if(n>1){if(ab(Q[0][1]-Q[1][1])<.01)Q[1][1]=Aw.z;else Q[1][0]=Aw.x;if(ab(Q[n][1]-Q[n-1][1])<.01)Q[n-1][1]=Bw.z;else Q[n-1][0]=Bw.x}Q[0]=[Aw.x,Aw.z];Q[n]=[Bw.x,Bw.z];/* قوس عبور فوق السلك الآخر، كرسم الكتاب */const O=[Q[0]],r=.13;for(let i=1;i<=n;i++){const a=Q[i-1],b=Q[i],h=ab(a[1]-b[1])<ab(a[0]-b[0]),L=sr.x.filter(c=>h?ab(c[1]-a[1])<.1&&c[0]>Math.min(a[0],b[0])&&c[0]<Math.max(a[0],b[0]):ab(c[0]-a[0])<.1&&c[1]>Math.min(a[1],b[1])&&c[1]<Math.max(a[1],b[1])).sort((u,v)=>h?(u[0]-v[0])*(b[0]-a[0]):(u[1]-v[1])*(b[1]-a[1]));
+  for(const c of L){const s=Math.sign(h?b[0]-a[0]:b[1]-a[1]);for(let k=0;k<=4;k++){const t=Math.PI*k/4,u=-Math.cos(t)*r*s,v=Math.sin(t)*r;O.push(h?[c[0]+u,a[1]-v]:[a[0]+v,c[1]+u])}}O.push(b)}
+ const c=A.lay(O,y,y,false,null);return {c,n:Math.min(240,c.points.length*2),r:.034}}if(w&&w.P&&w.P.length>1){const Q=w.P.slice();Q[0]=[Aw.x,Aw.z];Q[Q.length-1]=[Bw.x,Bw.z];const c=A.lay(Q,y,y,false,null);return {c,n:Math.min(240,c.points.length*2),r:.034}}const hit=(p,q)=>{let n=0;for(const k of P){if(A.TY[k.t].noterm)continue;const cx=k.tx,cz=k.tz+(Math.abs(Math.cos(k.rot))>.5?.42*Math.sign(Math.cos(k.rot)):0),hw=Math.abs(Math.cos(k.rot))>.5?.62:.5,hz=Math.abs(Math.cos(k.rot))>.5?.5:.62;
     const x0=Math.min(p.x,q.x),x1=Math.max(p.x,q.x),z0=Math.min(p.z,q.z),z1=Math.max(p.z,q.z);if(x1>cx-hw&&x0<cx+hw&&z1>cz-hz&&z0<cz+hz)n++}return n};
  if(ab(a.x-b.x)<.2||ab(a.z-b.z)<.2){const c=new T.LineCurve3(a,b);return {c,n:2,r:.034}}
  const e1=new T.Vector3(b.x,y,a.z),e2=new T.Vector3(a.x,y,b.z),s1=hit(a,e1)+hit(e1,b),s2=hit(a,e2)+hit(e2,b),e=s2<s1?e2:e1;return {c:elbow(a,e,b),n:2,r:.034}}
 function symApply(){if(!HAS)return;const on=ST.sym,ink=inkCol(),hi=LC(hx(S[ST.id].c.hi));
- Object.assign(K.tag,on?{bg:'rgba(0,0,0,0)',line:'rgba(0,0,0,0)'}:{bg:S[ST.id].tag.bg,line:S[ST.id].tag.line});
+ Object.assign(K.tag,on?{bg:'rgba(0,0,0,0)',line:'rgba(0,0,0,0)',name:S[ST.id].c.ink,val:S[ST.id].c.ink,meter:S[ST.id].c.ink}:Object.assign({name:SKT.name,val:SKT.val,meter:SKT.meter},S[ST.id].tag));
  for(const p of A.parts){if(A.TY[p.t].noterm)continue;if(on)symPart(p);if(!p.sy)continue;p.sy.visible=on;p.sy.material.opacity=on?1:0;p.sy.material.color.copy(ink);p.bodyG.visible=!on;p.symOn=on;p.ls=null}
  K.wire=on?flatWire:null;for(const w of A.wires){if(on){if(w.oc==null)w.oc=w.m.material.color.getHex();w.m.material.color.copy(ink)}else if(w.oc!=null){w.m.material.color.setHex(w.oc);w.oc=null}if(w.pl)w.pl.forEach(q=>q.visible=!on);w.b.forEach(b=>{if(on){if(b.oc==null)b.oc=b.material.color.getHex();b.material.color.copy(hi)}else if(b.oc!=null){b.material.color.setHex(b.oc);b.oc=null}});w.sy=on}
  A.rewire();A.relabel()}
-function setSym(v){if(!HAS||!ST.up)return;if(v&&A.space)A.setSpace(false);ST.sym=!!v;symApply();A.setTop(ST.sym);extras()}
+function setSym(v){if(!HAS||!ST.up)return;if(SDG)SDG.visible=!!v;if(v&&A.space)A.setSpace(false);ST.sym=!!v;symApply();A.setTop(ST.sym);extras()}
 function symTick(){if(!ST.sym)return;const ink=inkCol(),hi=LC(hx(S[ST.id].c.hi)),red=LC(0xff5a5f);let dirty=false;
  for(const p of A.parts){if(A.TY[p.t].noterm||p.t==='jn')continue;if(!p.symOn){dirty=true;break}if(p.t==='sw'&&p.sy){const mp=symTex(p.closed?'swc':'sw');if(p.sy.material.map!==mp){p.sy.material.map=mp;p.sy.material.needsUpdate=true}}const lit=p.t==='lamp'?p.th>.35:p.t==='led'?(p.lum||0)>.15:p.t==='neon'?(p.ng||0)>.2:false;p.sy.material.color.copy(p.bad?red:lit?hi:ink)}
- if(!dirty)for(const w of A.wires)if(!w.sy){dirty=true;break}if(dirty)symApply()}
+ if(!dirty)for(const w of A.wires)if(!w.sy){dirty=true;break}if(!A.act&&!A.parts.some(p=>p.mv)){const k=symKey();if(k!==SYR.k){symRoute(k);if(!dirty)A.rewire()}}if(dirty)symApply()}
 
 /* ═════ القراءات المثبّتة فوق المشهد ═════ */
 let rdKey='',rdEls=[],rkN=0;const FS=[.002,.005,.01,.02,.05,.1,.2,.5,1,2,5,10,20,50,100,500];
-const meters=()=>A.parts.filter(p=>p.t==='am'||p.t==='vm'||p.t==='gal').slice(0,3);
+const meters=()=>A.parts.filter(p=>p.t==='am'||p.t==='vm'||p.t==='gal').slice(0,5);
 const mval=p=>A.guess?0:p.t==='gal'?p.avg:p.show,munit=p=>p.t==='vm'?'V':'A';
 const fmtD=(p,d)=>p.t==='gal'?(d>=0?'+':'−')+ab(d*1e3).toFixed(1)+' mA':(d>=0?'+':'−')+A.fmt(ab(d),munit(p));
 function readBuild(M){const box=$('skRead'),st=S[ST.id].read==='board'?'plain':S[ST.id].read;rdEls=[];
- box.innerHTML=M.map((p,i)=>`<button type="button" class="rc ${p.t} ${st}" data-rc="${i}" aria-label="كبّر القراءة أو صغّرها"><span class="rh"><span class="rn">${A.TY[p.t].n}${A.nth(p)}</span><span class="rm"></span></span>${st==='analog'?'<span class="ra"><svg class="rg" viewBox="0 0 120 66" aria-hidden="true"><path d="M12 58A48 48 0 0 1 108 58"/>'+[-60,-30,0,30,60].map(a=>`<line x1="60" y1="${a?13:9}" x2="60" y2="18" transform="rotate(${a} 60 58)"/>`).join('')+'<line class="nd" x1="60" y1="58" x2="60" y2="17"/><circle cx="60" cy="58" r="4"/></svg><span class="rv"><b>—</b><i></i></span></span>':'<span class="rv"><b>—</b><i></i></span><span class="rb"><u></u><s></s></span>'}<span class="rx" hidden></span></button>`).join('')
-  +(M.length?`<div class="rtools"><button type="button" data-r="cmp" aria-pressed="false">ثبّت «قبل»</button>${M.some(p=>p.t==='gal')?'<button type="button" data-r="pk">التقاط جديد</button>':''}</div>`:'');
+ box.innerHTML=M.map((p,i)=>`<button type="button" class="rc ${p.t} ${st}" data-rc="${i}" aria-label="كبّر القراءة أو صغّرها"><span class="rh"><span class="rn">${M.length>4&&p.nm?`<i class="rk0">${A.TY[p.t].n} </i>${p.nm.length===1?`V<sub>${p.nm}</sub>`.replace(/^V<sub>/,'<i class="rk1">V</i><sub>'):p.nm}`:A.TY[p.t].n+A.nth(p)}</span><span class="rm"></span></span>${st==='analog'?'<span class="ra"><svg class="rg" viewBox="0 0 120 66" aria-hidden="true"><path d="M12 58A48 48 0 0 1 108 58"/>'+[-60,-30,0,30,60].map(a=>`<line x1="60" y1="${a?13:9}" x2="60" y2="18" transform="rotate(${a} 60 58)"/>`).join('')+'<line class="nd" x1="60" y1="58" x2="60" y2="17"/><circle cx="60" cy="58" r="4"/></svg><span class="rv"><b>—</b><i></i></span></span>':'<span class="rv"><b>—</b><i></i></span><span class="rb"><u></u><s></s></span>'}<span class="rx" hidden></span></button>`).join('')
+  +(M.length?`<div class="rtools"><button type="button" data-r="cmp" aria-pressed="false">ثبّت «قبل»</button>${M.some(p=>p.t==='gal')?'<button type="button" data-r="pk" title="يصفّر أعلى انحراف">قياس جديد</button>':''}</div>`:'');
  box.querySelectorAll('.rc').forEach((c,i)=>rdEls.push({p:M[i],c,m:c.querySelector('.rm'),b:c.querySelector('.rv b'),u:c.querySelector('.rv i'),bar:c.querySelector('.rb u'),zero:c.querySelector('.rb s'),nd:c.querySelector('.nd'),x:c.querySelector('.rx'),pk:0}));readCmp()}
 function readCmp(){const b=$('skRead').querySelector('[data-r="cmp"]');if(b){b.setAttribute('aria-pressed',!!ST.cmp);b.textContent=ST.cmp?'امسح المقارنة':'ثبّت «قبل»'}}
+/* عرض بطاقات القراءة فوق المشهد، موجبٌ إذا كانت يمينه */
+if(HAS)K.cam.padB=()=>{const b=$('skRead'),w=$('b3wrap'),tb=document.querySelector('.tools');/* رمز الدائرة بعرض الصف: الرسم كله فوق شريط الأدوات */if(ST.room&&w&&tb&&A.camTop&&w.clientWidth>=1000)return Math.min(tb.offsetHeight+22,w.clientHeight*.35);if(!b||!w||getComputedStyle(b).flexDirection!=='row'||!b.querySelector('.rc')||getComputedStyle(b).visibility==='hidden'||doc.dataset.rd!=='stage')return 0;return Math.min(b.offsetHeight+6,w.clientHeight*.4)};
+if(HAS)K.cam.pad=()=>{const b=$('skRead'),w=$('b3wrap');if(!b||!w||getComputedStyle(b).flexDirection==='row'||!b.offsetWidth||!b.children.length||doc.dataset.rd!=='stage')return 0;const r=b.getBoundingClientRect(),q=w.getBoundingClientRect(),right=r.left+r.width/2>q.left+q.width/2;return (right?q.right-r.left:-(r.right-q.left))*.86};
 function readMode(){const box=$('skRead');if(!box)return;const s=S[ST.id],off=s.read==='board'&&!ST.room;box.classList.toggle('off',off);const vis=!off&&getComputedStyle(box).display!=='none';const v=vis?'stage':off?'board':'side';if(doc.dataset.rd!==v)doc.dataset.rd=v}
-function readTick(){if(!HAS)return;readMode();if(doc.dataset.rd!=='stage')return;const M=meters(),key=M.map(p=>p.t+(p.rk=p.rk||++rkN)).join(',')+'|'+S[ST.id].read+'|'+A.parts.length;if(key!==rdKey){rdKey=key;readBuild(M)}
+function readTick(){if(!HAS)return;readMode();if(doc.dataset.rd!=='stage')return;const M=meters(),key=M.map(p=>p.t+(p.rk=p.rk||++rkN)).join(',')+'|'+S[ST.id].read+'|'+A.parts.length;if(key!==rdKey){rdKey=key;readBuild(M);$('skRead').dataset.n=M.length;if(A.goHome&&!A.act)A.goHome(1)}
  for(const e of rdEls){const p=e.p,s=A.TY[p.t].val(p),v=mval(p)||0,m=/^(-?[\d.]+)\s*(\S+)/.exec(s),wait=p.rm&&p.rms==null&&p.t!=='gal';
-  const gs=A.guess&&!p.bad;e.c.classList.toggle('gs',gs);e.c.classList.toggle('bad',!gs&&(!!p.bad||!m));e.c.classList.toggle('wait',!gs&&!!wait);e.m.textContent=p.bad?'':p.t==='gal'?'تيار لحظي':p.rm?'قيمة فعّالة':'مستمر، بإشارته';
+  const gs=A.guess&&!p.bad;e.c.classList.toggle('gs',gs);e.c.classList.toggle('bad',!gs&&(!!p.bad||!m));e.c.classList.toggle('wait',!gs&&!!wait);e.m.textContent=p.bad?'':p.nc?'غير موصول':p.t==='gal'?'التيار الآن':p.rm?'المقدار المؤثر':'';
   if(gs){e.nt=null;e.b.textContent='؟';e.u.textContent=''}else if(wait){e.nt=null;e.b.textContent='جارٍ القياس';e.u.textContent=''}else if(p.bad||!m){e.nt=null;e.b.textContent=s;e.u.textContent=''}else{const nt=m[1].replace('-','−');if(e.nt!==nt){e.nt=nt;e.b.innerHTML=nt.replace(/\d/g,d=>'<span class="dg">'+d+'</span>').replace('.','<span class="dp">.</span>')}e.u.textContent=m[2]}
   const a=ab(v);let fs=FS.find(f=>f>=a*1.02)||1000;if(e.fs&&e.fs>=a*1.02&&e.fs<=fs*10)fs=e.fs;e.fs=fs;const r=cl(v/fs,-1,1),uni=p.rm&&p.t!=='gal';
   if(e.bar){if(uni){e.bar.style.left='0';e.bar.style.width=(ab(r)*100).toFixed(1)+'%';e.zero.style.display='none'}else{e.zero.style.display='';e.bar.style.left=(r<0?50+r*50:50).toFixed(1)+'%';e.bar.style.width=(ab(r)*50).toFixed(1)+'%'}}
   if(e.nd)e.nd.style.transform=`rotate(${(uni?-60+ab(r)*120:r*60).toFixed(1)}deg)`;
   if(p.t==='gal'&&ab(v)>ab(e.pk))e.pk=v;let x='';
-  if(ST.cmp&&ST.cmp.has(p)){const o=ST.cmp.get(p);x=`<bdi>قبل</bdi> <em>${esc(o.s.replace(/^-/,'−'))}</em> · Δ <em>${fmtD(p,v-o.v)}</em>`}
-  else if(p.t==='gal'&&ab(e.pk)>2e-5)x=`<bdi>أعلى انحراف</bdi> <em>${(e.pk<0?'−':'+')+ab(e.pk*1e3).toFixed(2)} mA</em>`;
+  if(ST.cmp&&ST.cmp.has(p)){const o=ST.cmp.get(p);x=`قبل: <em dir="ltr">${esc(o.s.replace(/^-/,'−'))}</em>${p.t==='gal'?`، بعد: <em dir="ltr">${(e.pk<0?'−':'+')+ab(e.pk*1e3).toFixed(2)} mA</em>`:''}، الفرق: <em dir="ltr">${fmtD(p,(p.t==='gal'?e.pk:v)-o.v)}</em>`}
+  else if(p.t==='gal'&&ab(e.pk)>2e-5)x=`أعلى انحراف: <em dir="ltr">${(e.pk<0?'−':'+')+ab(e.pk*1e3).toFixed(2)} mA</em>`;
   if(gs)x='';if(e.xs!==x){e.xs=x;e.x.innerHTML=x;e.x.hidden=!x}}}
-function readInit(){const box=$('skRead');if(!box)return;box.addEventListener('click',e=>{const r=e.target.closest('[data-r]');if(r){if(r.dataset.r==='cmp'){if(ST.cmp)ST.cmp=null;else{ST.cmp=new Map();for(const p of meters())ST.cmp.set(p,{s:A.TY[p.t].val(p),v:mval(p)||0})}readCmp();rdEls.forEach(q=>q.xs=null)}else rdEls.forEach(q=>q.pk=0);return}
+function readInit(){const box=$('skRead');if(!box)return;box.addEventListener('click',e=>{const r=e.target.closest('[data-r]');if(r){if(r.dataset.r==='cmp'){if(ST.cmp)ST.cmp=null;else{ST.cmp=new Map();for(const p of meters()){const q=rdEls.find(q=>q.p===p);/* الحث: القراءة اللحظية ترجع صفراً، فالمقارنة بأعلى انحراف */if(p.t==='gal'&&q&&ab(q.pk)>2e-5){ST.cmp.set(p,{s:(q.pk*1e3).toFixed(2)+' mA',v:q.pk});q.pk=0}else ST.cmp.set(p,{s:A.TY[p.t].val(p),v:mval(p)||0})}}readCmp();rdEls.forEach(q=>q.xs=null)}else rdEls.forEach(q=>q.pk=0);return}
   if(e.target.closest('.rc')){ST.big=!ST.big;box.classList.toggle('big',ST.big)}})}
 
 /* ═════ تغيير القيم بالإصبع: منزلق عريض، ± مع ضغط مطوّل، قيم جاهزة، لوحة أرقام ═════ */
-const PRE={V:[1.5,3,6,9,12,24],'Ω':[1,5,10,20,50,100,200,500,1000],'µF':[100,250,470,1000,2200,4700],H:[.5,1,2,4],Hz:[1,5,10,25,50],mm:[1,2,4,8],'κ':[1,2,4,8]};
+const PRE={V:[1.5,3,6,9,12,24],'Ω':[1,5,10,20,50,100,200,500,1000],'µF':[100,250,500,1000,2000,4000],H:[.5,1,2,4],Hz:[1,5,10,25,50],mm:[1,2,4,8],'κ':[1,2,4,8]};
 function presets(d){const ok=v=>v>=d[1]-1e-9&&v<=d[2]+1e-9&&ab(Math.round(v/d[3])*d[3]-v)<1e-6;let L=(PRE[d[4]]||[]).filter(ok);if(L.length<2)L=[d[1],+((d[1]+d[2])/2/d[3]).toFixed(0)*d[3],d[2]].filter((v,i,a)=>ok(v)&&a.indexOf(v)===i);
- if(L.length>4){const n=L.length;L=[0,1,2,3].map(i=>L[Math.round(i*(n-1)/3)])}return L}
-function vrow(p,k,i,d){const P=presets(d);return `<div class="var v2"><div class="vh"><span>${d[5]}</span><button type="button" class="vnum" data-kp="${i}|${k}" aria-label="اكتب قيمة ${d[5]}" title="اكتب القيمة بالأرقام"><output data-o="${i}-${k}">${p[k]} ${d[4]}</output><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="3" width="15" height="18" rx="2.6"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/></svg></button></div>
+ if(L.length>5){const n=L.length;L=[0,1,2,3,4].map(i=>L[n-5+i]);if(d[4]==='Ω')L=[1,10,50,100,500].filter(ok)}return L}
+function vrow(p,k,i,d){const lb=typeof TU!=='undefined'&&TU&&TU.T.st===4&&B3.ms.lab,P=lb&&lb.pre&&lb.vary[0]===p.t&&lb.vary[1]===k?lb.pre:presets(d);return `<div class="var v2"><div class="vh"><span>${d[5]}</span><button type="button" class="vnum" data-kp="${i}|${k}" aria-label="اكتب قيمة ${d[5]}" title="اكتب القيمة بالأرقام"><output data-o="${i}-${k}">${p[k]} ${d[4]}</output><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="3" width="15" height="18" rx="2.6"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/></svg></button></div>
  <div class="rng"><button class="pm" data-i="${i}" data-k="${k}" data-d="-1" aria-label="أنقص ${d[5]}">−</button><input type="range" aria-label="${d[5]}" data-i="${i}" data-k="${k}" min="${d[1]}" max="${d[2]}" step="${d[3]}" value="${p[k]}"><button class="pm" data-i="${i}" data-k="${k}" data-d="1" aria-label="زد ${d[5]}">+</button></div>
  ${P.length>1?`<div class="vp" data-pp="${i}|${k}">${P.map(v=>`<button type="button" data-ps="${i}|${k}|${v}" aria-pressed="${p[k]===v}">${v}</button>`).join('')}</div>`:''}</div>`}
-function vset(i,k,v){document.querySelectorAll(`[data-pp="${i}|${k}"] button`).forEach(b=>b.setAttribute('aria-pressed',+b.dataset.ps.split('|')[2]===v))}
+function vset(i,k,v){{const q=A.parts[i];if(q&&(q.t==='mag'||q.t==='ind'))rdEls.forEach(e=>e.pk=0)}document.querySelectorAll(`[data-pp="${i}|${k}"] button`).forEach(b=>b.setAttribute('aria-pressed',+b.dataset.ps.split('|')[2]===v))}
 const AR='٠١٢٣٤٥٦٧٨٩',norm=s=>s.replace(/[٠-٩]/g,c=>AR.indexOf(c)).replace(/[٫,،]/g,'.');
 let KP=null;const lo=d=>d[6]!=null?d[6]:d[1],hi=d=>d[7]!=null?d[7]:d[2];
 function kpOpen(i,k){const p=A.parts[i];if(!p)return;const d=A.TY[p.t].vars[k];if(!d)return;kpClose();const el=document.createElement('div');el.className='kp';el.id='skKp';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','إدخال قيمة');
  el.innerHTML=`<div class="kpb"><h4>${d[5]} · ${A.TY[p.t].n}${A.nth(p)}</h4><div class="kpd"><span id="kpV"></span><small>${d[4]}</small></div><p class="kpm" id="kpM">المدى من ${lo(d)} إلى ${hi(d)} ${d[4]}</p>
  <div class="kpg">${['7','8','9','⌫','4','5','6','C','1','2','3','.','0'].map(c=>`<button type="button" data-kk="${c}"${c==='⌫'?' aria-label="امسح رقماً"':c==='C'?' aria-label="امسح الكل"':''}>${c}</button>`).join('')}<button type="button" class="ok" data-kk="ok">تطبيق</button><button type="button" data-kk="no" style="font:600 .95em var(--f-body)">إلغاء</button></div></div>`;
- $('b3wrap').appendChild(el);KP={i,k,d,s:'',el};kpShow();el.addEventListener('click',e=>{const b=e.target.closest('[data-kk]');if(b)kpKey(b.dataset.kk);else if(e.target===el)kpClose()})}
+ document.body.appendChild(el);KP={i,k,d,s:'',el};kpShow();el.addEventListener('click',e=>{const b=e.target.closest('[data-kk]');if(b)kpKey(b.dataset.kk);else if(e.target===el)kpClose()})}
 function kpShow(){const v=$('kpV');if(v)v.textContent=KP.s||'—'}
 function kpKey(c){if(!KP)return;const d=KP.d,M=$('kpM');if(c==='no')return kpClose();if(c==='C')KP.s='';else if(c==='⌫')KP.s=KP.s.slice(0,-1);
  else if(c==='ok'){const v=parseFloat(norm(KP.s));if(!isFinite(v)){M.textContent='اكتب رقماً أولاً.';M.className='kpm bad';return}if(v<lo(d)-1e-9||v>hi(d)+1e-9){M.textContent=`القيمة ${KP.s} خارج المدى. المسموح من ${lo(d)} إلى ${hi(d)} ${d[4]}.`;M.className='kpm bad';return}A.setVar(KP.i,KP.k,v,true,true);return kpClose()}
@@ -290,7 +302,7 @@ function valInit(){if(!HAS)return;A.HK.vrow=vrow;A.HK.vset=vset;const root=$('b3
  root.addEventListener('pointerdown',e=>{const b=e.target.closest('.pm');if(!b||b.dataset.i==null)return;stop();held=false;rep={t:setTimeout(()=>{held=true;rep.iv=setInterval(()=>{const p=A.parts[+b.dataset.i];if(!p)return stop();A.setVar(+b.dataset.i,b.dataset.k,p[b.dataset.k]+(+b.dataset.d)*A.TY[p.t].vars[b.dataset.k][3],false)},70)},420)}});
  for(const ev of ['pointerup','pointercancel','pointerleave'])root.addEventListener(ev,e=>{if(rep&&held&&ev==='pointerup'){const b=e.target.closest('.pm');if(b){const p=A.parts[+b.dataset.i];if(p)A.setVar(+b.dataset.i,b.dataset.k,p[b.dataset.k],true)}}stop()},true);
  root.addEventListener('click',e=>{if(held&&e.target.closest('.pm')){held=false;e.stopPropagation()}},true);
- window.addEventListener('keydown',e=>{if(!KP)return;e.stopImmediatePropagation();const k=norm(e.key);if(/^\d$/.test(k)||k==='.')kpKey(k);else if(e.key==='Backspace')kpKey('⌫');else if(e.key==='Enter')kpKey('ok');else if(e.key==='Escape')kpKey('no');else return;e.preventDefault()},true);
+ window.addEventListener('keydown',e=>{if(!KP)return;e.stopImmediatePropagation();const k=norm(e.key);if(/^\d$/.test(k)||k==='.')kpKey(k);else if(e.key==='Backspace')kpKey('⌫');else if(e.key==='Enter')kpKey('ok');else if(e.key==='Escape')kpKey('no');else if(e.key.length===1&&!e.ctrlKey&&!e.metaKey){const M=$('kpM');M.textContent=k==='-'||k==='−'?'القيمة موجبة دائماً. لعكس القطبية استعمل «اقلب القطبية».':'أرقام فقط.';M.className='kpm bad'}else return;e.preventDefault()},true);
  /* بطاقة القطعة المختارة تفتح بجانبها لا في زاوية بعيدة */
  if(UI2())return;const cx=$('b3ctx'),wrap=$('b3wrap');wrap.appendChild(cx);cx.classList.add('float');new MutationObserver(()=>ctxPos()).observe(cx,{attributes:true,attributeFilter:['hidden'],childList:true})}
 let tapXY=null;
@@ -307,28 +319,36 @@ function ctxPos(){if(UI2())return;const cx=$('b3ctx'),wrap=$('b3wrap');if(!cx||c
  cx.style.left=x+'px';cx.style.top=y+'px'}
 
 /* ═════ أدوات إضافية في الشريط: رمز الدائرة، عرض الصف، اكشف الخلل ═════ */
-const XI={sym:'<circle cx="12" cy="12" r="5.2"/><path d="M2.5 12h4.3M17.2 12h4.3M9.4 9.4l5.2 5.2M14.6 9.4l-5.2 5.2"/>',room:'<rect x="3" y="4.5" width="18" height="12" rx="1.8"/><path d="M8 20h8M12 16.5V20"/>',fault:'<path d="M12 3.5 21 19.5H3z"/><path d="M12 10v4.5M12 17.2h.01"/>',side:'<path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/>',skin:'<rect x="3.5" y="4.5" width="7.5" height="7.5" rx="1.6"/><rect x="13" y="4.5" width="7.5" height="7.5" rx="1.6"/><rect x="3.5" y="14" width="7.5" height="6" rx="1.6"/><rect x="13" y="14" width="7.5" height="6" rx="1.6"/>'};
+const XI={share:'<circle cx="6" cy="12" r="2.6"/><circle cx="17.500" cy="5.500" r="2.6"/><circle cx="17.500" cy="18.500" r="2.6"/><path d="m8.300 10.700 6.900-3.900M8.300 13.300l6.900 3.900"/>',ideal:'<path d="M5 12.500 10 17.500 19 7"/>',flux:'<path d="M9 9.5h6v5H9z"/><path d="M9 10.500C4.500 9 4.500 4.500 12 4.500s7.500 4.500 3 6M9 13.500c-4.500 1.500-4.500 6 3 6s7.500-4.500 3-6"/>',sym:'<circle cx="12" cy="12" r="5.2"/><path d="M2.5 12h4.3M17.2 12h4.3M9.4 9.4l5.2 5.2M14.6 9.4l-5.2 5.2"/>',room:'<rect x="3" y="4.5" width="18" height="12" rx="1.8"/><path d="M8 20h8M12 16.5V20"/>',fault:'<path d="M12 3.5 21 19.5H3z"/><path d="M12 10v4.5M12 17.2h.01"/>',side:'<path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/>',skin:'<rect x="3.5" y="4.5" width="7.5" height="7.5" rx="1.6"/><rect x="13" y="4.5" width="7.5" height="7.5" rx="1.6"/><rect x="3.5" y="14" width="7.5" height="6" rx="1.6"/><rect x="13" y="14" width="7.5" height="6" rx="1.6"/>'};
 function extras(){if(!HAS)return;const box=$('b3tools');if(!box||!box.firstChild)return;if(!box.querySelector('.xt')){const more=box.querySelector('[data-x="more"]'),mk=(s,lb)=>{const b=document.createElement('button');b.className='tl xt';b.dataset.s=s;b.type='button';b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${XI[s]}</svg><span class="lb"></span>`;box.insertBefore(b,more);return b};
-   mk('sym');mk('room');mk('side');mk('fault');box.addEventListener('click',e=>{const b=e.target.closest('.xt');if(!b)return;e.stopPropagation();const s=b.dataset.s;if(s==='sym')setSym(!ST.sym);else if(s==='room')setRoom(!ST.room);else if(s==='side')setSide(ST.side==='r'?'l':'r');else if(s==='fault')ST.fault?faultEnd():faultStart()},true)}
+   mk('sym');mk('room');mk('side');mk('fault');mk('flux');mk('ideal');mk('share');box.addEventListener('click',e=>{const b=e.target.closest('.xt');if(!b)return;e.stopPropagation();const s=b.dataset.s;if(s==='sym')setSym(!ST.sym);else if(s==='room')setRoom(!ST.room);else if(s==='side')setSide(ST.side==='r'?'l':'r');else if(s==='fault')ST.fault?faultEnd():faultStart();else if(s==='share'){if(typeof LNK!=='undefined'&&LNK)LNK.show()}else if(s==='ideal'){A.cmd('ideal');extras()}else if(s==='flux'&&typeof FLX!=='undefined'&&FLX)FLX.set(!FLX.on)},true)}
  const set=(s,on,lb,tip,hide)=>{const b=box.querySelector(`[data-s="${s}"]`);if(!b)return;b.setAttribute('aria-pressed',!!on);b.querySelector('.lb').textContent=lb;b.title=tip||lb;b.setAttribute('aria-label',tip||lb);b.hidden=!!hide};
  set('sym',ST.sym,ST.sym?'الأجهزة':'رمز الدائرة',ST.sym?'ارجع إلى الأجهزة الحقيقية':'اعرض الدائرة برموز الكتاب');set('room',ST.room,ST.room?'خروج':'عرض الصف',ST.room?'اخرج من عرض الصف':'عرض الصف: للشاشة اللمسية الكبيرة');
- set('side',false,'بدّل الجهة','انقل الأدوات إلى الجهة الأخرى من الشاشة',!ST.room);set('fault',!!ST.fault,'اكشف الخلل','تحدٍّ: عطل واحد في الدائرة، جِده وأصلحه')}
-function setRoom(v){ST.room=!!v;rdKey='';boardKey='';doc.classList.toggle(UI2()?'room2':'room',ST.room);doc.classList.toggle('side-l',!UI2()&&ST.room&&ST.side==='l');{const r=$('roomX');if(r){r.textContent=ST.room?'إنهاء العرض':'عرض الصف';r.setAttribute('aria-pressed',ST.room)}}if(UI2())try{if(ST.room&&!document.fullscreenElement)doc.requestFullscreen().catch(()=>{});else if(!ST.room&&document.fullscreenElement)document.exitFullscreen()}catch(_){}if(HAS&&ST.up){K.tagK=ST.room?1.22:1;A.resize()}if(ST.room)window.scrollTo(0,0);extras();setTimeout(()=>{if(HAS&&ST.up)A.resize();ctxPos()},60)}
+ set('side',false,'بدّل الجهة','انقل الأدوات إلى الجهة الأخرى من الشاشة',!ST.room);set('fault',!!ST.fault,'اكشف الخلل','تحدٍّ: عطل واحد في الدائرة، جِده وأصلحه');set('ideal',A.ideal,A.ideal?'قطع مثالية: مشغّلة':'قطع مثالية: مطفأة','بلا مقاومات داخلية للمصدر والمقاييس، فتطابق القراءات مسائل الكتاب');set('share',false,'مشاركة وحفظ','رابط هذه التجربة أو دائرتك، وصورة لها، ودوائرك المحفوظة');
+ {const f=typeof FLX!=='undefined'&&FLX;set('flux',f&&f.on,'خطوط الفيض','خطوط مجال المغناطيس وقطبا الملف اللذان يصنعهما تياره',!f||!A.parts.some(p=>p.t==='mag'||p.t==='ind'))}}
+const tagK=()=>!ST.room?1:innerWidth<700?1:innerWidth<1000?1.2:1.75;
+addEventListener('resize',()=>{if(HAS&&ST.up&&ST.room&&K.tagK!==tagK()){K.tagK=tagK();A.resize()}});
+function setRoom(v){ST.room=!!v;rdKey='';boardKey='';doc.classList.toggle(UI2()?'room2':'room',ST.room);doc.classList.toggle('side-l',!UI2()&&ST.room&&ST.side==='l');{const r=$('roomX');if(r){r.textContent=ST.room?'إنهاء العرض':'عرض الصف';r.setAttribute('aria-pressed',ST.room)}}if(UI2())try{if(ST.room&&!document.fullscreenElement)doc.requestFullscreen().catch(()=>{});else if(!ST.room&&document.fullscreenElement)document.exitFullscreen()}catch(_){}if(HAS&&ST.up){K.tagK=tagK();K.cam.room=ST.room?1:0;A.resize()}if(ST.room)window.scrollTo(0,0);extras();setTimeout(()=>{if(HAS&&ST.up)A.resize();ctxPos()},60)}
 function setSide(s){ST.side=s;try{localStorage.setItem('lab:side',s)}catch(_){}doc.classList.toggle('side-l',ST.room&&s==='l');setTimeout(()=>{if(HAS&&ST.up)A.resize()},60)}
 
 /* ═════ اكشف الخلل: عطل واحد مقصود، والطالب يجده بالقراءات ويصلحه ═════ */
 function card(html,won){const c=$('skCard');if(!c)return;if(!html){c.hidden=true;c.innerHTML='';return}c.hidden=false;c.classList.toggle('won',!!won);c.innerHTML=html}
-function faultStart(){if(!HAS||typeof TU==='undefined')return;const m=B3.ms;if(!m||!m.sol.length){card('<b>اكشف الخلل</b><p>اختر تجربة من «كل التجارب» أولاً، ثم اضغط هذا الزر.</p><div class="acts"><button class="btn" data-fc="x">حسناً</button></div>');return}
- TU.open(m.id,4);const first=A.parts[0],stamp=JSON.stringify(A.snap());setTimeout(()=>{if(B3.ms!==m||TU.T.st!==4||A.parts[0]!==first||TU.T.gal||JSON.stringify(A.snap())!==stamp)return;const P=A.parts,W=A.wires,opts=[];if(W.length)opts.push('wire','wire');const pol=P.filter(p=>p.t==='dio'||p.t==='led'||p.t==='am'||p.t==='vm'||p.t==='bat'&&P.filter(q=>q.t==='am'||q.t==='dio'||q.t==='led').length);if(pol.length)opts.push('flip');const brn=P.filter(p=>p.t==='lamp'||p.t==='fuse');if(brn.length)opts.push('burn');if(!opts.length)return;
+/* نص التحدّي يظهر في الشريط الثابت تحت المشهد، فلا تغطي بطاقةٌ جهازاً قد يكون هو المعطوب */
+function fcard(a,b,btns,won){if(UI2()){ST.fc={a,b,btns,won};if(typeof SH!=='undefined'&&SH)SH.tick();return}card(`<b>${a}</b><p>${b}</p><div class="acts">${btns.map(([c,t,p])=>`<button class="btn${p?' pri':''}" data-fc="${c}">${t}</button>`).join('')}</div>`,won)}
+/* دائرة ركّبها المدرّس بنفسه تصلح للتحدّي أيضاً: نقارن الإصلاح بها كما كانت */
+const own=()=>{const P=A.parts,W=A.wires.filter(w=>!w.sy);return {id:'own',kit:P.map(p=>[p.t,p.tx,p.tz,{}]),sol:W.map(w=>[P.indexOf(w.a.p),w.a.i,P.indexOf(w.b2.p),w.b2.i])}};
+function faultStart(){if(!HAS||typeof TU==='undefined')return;const m=B3.ms,free=!m||!m.sol.length;if(free&&(A.parts.length<3||A.wires.length<3||DR.scan().some(f=>!f.soft))){fcard('اكشف الخلل يحتاج دائرة سليمة أولاً','ركّب دائرة تعمل، أو اختر تجربة من الفهرس، ثم اضغط الزر.',[['x','حسناً',1]]);return}
+ if(!free)TU.open(m.id,4);const M=free?own():m,orig=JSON.stringify(A.snap()),first=A.parts[0],stamp=JSON.stringify(A.snap());setTimeout(()=>{if(B3.ms!==m||!free&&TU.T.st!==4||A.parts[0]!==first||TU.T.gal||JSON.stringify(A.snap())!==stamp)return;const P=A.parts,W=A.wires,opts=[];if(W.length)opts.push('wire','wire');const pol=P.filter(p=>p.t==='dio'||p.t==='led'||p.t==='am'||p.t==='vm'||p.t==='bat'&&P.filter(q=>q.t==='am'||q.t==='dio'||q.t==='led').length);if(pol.length)opts.push('flip');const brn=P.filter(p=>p.t==='lamp'||p.t==='fuse');if(brn.length)opts.push('burn');if(!opts.length)return;
   const k=opts[Math.floor(Math.random()*opts.length)];let what='',hint='';TU.T.busy++;
   if(k==='wire'){const w=W[Math.floor(Math.random()*W.length)],a=A.TY[w.a.p.t].n+A.nth(w.a.p),b=A.TY[w.b2.p.t].n+A.nth(w.b2.p);what=`سلك مفصول بين ${a} و${b}`;hint='تتبّع مسار التيار من قطب المصدر الموجب إلى السالب: أين ينقطع؟';A.delWire(w)}
   else if(k==='flip'){const p=pol[Math.floor(Math.random()*pol.length)];what=`قطبية ${A.TY[p.t].n}${A.nth(p)} معكوسة`;hint='راقب إشارة القراءات واتجاه القطع ذات القطبين (الأحمر موجب).';A.setSel(p);A.cmd('flip');A.setSel(null)}
   else{const p=brn[Math.floor(Math.random()*brn.length)];what=`${A.TY[p.t].n}${A.nth(p)}: قطعة تالفة`;hint='قطعة تالفة تقطع مسارها. أي قطعة لا تعمل والتوصيل حولها سليم؟';p.bad=true;A.relabel()}
-  A.commit();TU.T.busy--;ST.fault={what,hint,t0:Date.now(),shown:0};faultCard();extras()},900)}
-function faultCard(){const f=ST.fault;if(!f)return;card(`<b>اكشف الخلل</b><p>في هذه الدائرة عطل واحد. استعمل المقاييس وتتبّع المسار حتى تجده، ثم أصلحه.</p>${f.shown?`<p>${f.shown>1?'العطل: '+esc(f.what)+'.':esc(f.hint)}</p>`:''}<div class="acts"><button class="btn" data-fc="h">${f.shown?'اكشف العطل':'تلميح'}</button><button class="btn" data-fc="x">أنهِ التحدّي</button></div>`)}
-function faultEnd(){ST.fault=null;card(null);extras()}
-function faultTick(){const f=ST.fault;if(!f||f.done||typeof TU==='undefined'||Date.now()-f.t0<1500)return;let ok=false;try{ok=TU.match(B3.ms).ok&&!A.parts.some(p=>p.bad)}catch(_){}
- if(ok){f.done=1;const s=Math.round((Date.now()-f.t0)/1000);card(`<b>أصلحتَ الدائرة</b><p>العطل كان: ${esc(f.what)}. الزمن ${s} ثانية${f.shown?'، مع تلميح':'، بلا تلميح'}.</p><div class="acts"><button class="btn pri" data-fc="n">عطل آخر</button><button class="btn" data-fc="x">تم</button></div>`,true)}}
+  A.commit();TU.T.busy--;ST.fault={what,hint,t0:Date.now(),shown:0,m:M,orig};faultCard();extras()},900)}
+function faultCard(){const f=ST.fault;if(!f)return;fcard(f.shown?(f.shown>1?'العطل: '+esc(f.what):esc(f.hint)):'في هذه الدائرة عطل واحد. جِده وأصلحه','تتبّع المسار واقرأ المقاييس، ثم أصلح العطل على المنضدة نفسها.',[...(f.shown>1?[]:[['h',f.shown?'اكشف العطل':'تلميح',1]]),['x','أنهِ التحدّي']])}
+function faultEnd(){const f=ST.fault;ST.fault=null;ST.fc=null;card(null);if(f&&!f.done&&f.orig){if(typeof TU!=='undefined'&&TU)TU.T.busy++;try{A.restore(JSON.parse(f.orig));A.commit()}catch(_){}if(typeof TU!=='undefined'&&TU)TU.T.busy--}extras()}
+function fcAct(k){if(k==='x')faultEnd();else if(k==='n'){ST.fault=null;ST.fc=null;faultStart()}else if(k==='h'&&ST.fault){ST.fault.shown++;faultCard()}}
+function faultTick(){const f=ST.fault;if(!f||f.done||typeof TU==='undefined'||Date.now()-f.t0<1500)return;let ok=false;try{ok=TU.match(f.m||B3.ms).ok&&!A.parts.some(p=>p.bad)}catch(_){}
+ if(ok){f.done=1;const s=Math.round((Date.now()-f.t0)/1000);fcard('أصلحتَ الدائرة',`العطل كان: ${esc(f.what)}. الزمن ${s} ثانية${f.shown?'، مع تلميح':'، بلا تلميح'}.`,[['n','عطل آخر',1],['x','تم']],true)}}
 
 /* ═════ معرض الواجهات: يُفتح أمام المدرّس واسمه مكتوب على كل واجهة ═════ */
 function link(id){const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('skin',id||ST.id);const nm=clean(ST.name);if(nm&&!ST.esam)u.searchParams.set('n',nm);return u.toString()}
@@ -341,7 +361,7 @@ function show(open){const box=$('skShow');if(!box)return;if(!open){box.hidden=tr
  box.hidden=false;box.scrollTop=0;const inp=$('skN');inp.addEventListener('input',()=>{ST.name=inp.value;ST.esam=!clean(ST.name)&&ST.id==='zahira'&&ST.esam0;if(clean(ST.name))ST.esam=false;box.querySelectorAll('.skc').forEach(c=>{const b=brandFor(c.dataset.sk);c.querySelector('.tt').innerHTML=esc(b.title)+'<small>'+esc(b.teacher)+'</small>'});$('skL').textContent=link();rebrand()})}
 function brandFor(){return brand()}
 function rebrand(){header();if(HAS){engine(S[ST.id]);if(ST.up){A.reprint();A.paintBench();boardKey='';if(cur==='school')paintBoard(true)}}urlSync()}
-function urlSync(){if(!ST.demo&&!Q.has('skin')&&!Q.has('n'))return;try{const u=new URL(location.href),p=u.searchParams;p.set('skin',ST.id);const nm=clean(ST.name);if(nm&&!ST.esam)p.set('n',nm);else p.delete('n');history.replaceState(null,'',u.pathname+'?'+p.toString()+u.hash)}catch(_){}}
+function urlSync(){if(!ST.demo&&!Q.has('skin')&&!Q.has('n'))return;try{const u=new URL(location.href),p=u.searchParams;p.set('skin',ST.id);const nm=clean(ST.name);if(nm&&!ST.esam)p.set('n',nm);else p.delete('n');history.replaceState(history.state,'',u.pathname+'?'+p.toString()+u.hash)}catch(_){}}
 
 /* ═════ التطبيق والتهيئة ═════ */
 function repaint(){if(!HAS||!ST.up)return;A.paintBench();A.reprint();A.relabel();boardKey='';if(cur==='school')paintBoard(true);rdKey=''}
@@ -366,14 +386,15 @@ function init(){if(!HAS)return;ST.up=true;const s=S[ST.id];valInit();readInit();
  A.HK.part=p=>{if(lastWall&&cur==='cabinet'&&p&&p.t===lastWall.t&&p.g){if(!lastWall.drag)p.g.position.set(lastWall.x,lastWall.y,lastWall.z);A.setSel(null)}lastWall=null};
  let fc=0,armK=null;
  let tA=0,tB=0,tC=0;A.HK.load=()=>{boardKey='';rdKey='';tA=tB=0};
- A.HK.loop=(t,dt)=>{fc++;const slow=t-tB>450;if(t-tA>90){tA=t;readTick();symTick()}if(slow){tB=t;if(cur==='school')paintBoard();faultTick();const nb=S[ST.id].light?T.NormalBlending:T.AdditiveBlending;for(const p of A.parts)if(p.hb!==nb){p.hb=nb;p.term.forEach(pk=>{const h=pk.userData.halo;if(h){h.material.blending=nb;h.material.needsUpdate=true}})}}
+ A.HK.light=()=>!!S[ST.id].light;
+ A.HK.loop=(t,dt)=>{fc++;if(typeof FLX!=='undefined'&&FLX)FLX.tick(t,dt);const slow=t-tB>450;if(t-tA>90){tA=t;readTick();symTick()}if(slow){tB=t;if(cur==='school')paintBoard();faultTick();const nb=S[ST.id].light?T.NormalBlending:T.AdditiveBlending;for(const p of A.parts)if(p.hb!==nb){p.hb=nb;p.term.forEach(pk=>{const h=pk.userData.halo;if(h){h.material.blending=nb;h.material.needsUpdate=true}})}}
   for(const w of wallItems){if(w.pop>0){w.pop=Math.max(0,w.pop-dt*3.2);w.g.scale.setScalar(w.sc*(1+.2*Math.sin(w.pop*Math.PI)))}}
   if(cur==='void'&&WD.blob)for(const p of A.parts){if(!p.vglow&&p.g){const m=new T.Mesh(new T.PlaneGeometry(3.4,3.4),bas({map:WD.blob,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));m.rotation.x=-Math.PI/2;m.position.y=-K.hover+.012;m.renderOrder=1;p.g.add(m);p.vglow=m}if(p.vglow)p.vglow.visible=true}
   else if(slow)for(const p of A.parts)if(p.vglow)p.vglow.visible=false;
   /* لمس طرف يلوّن كل الأطراف المتصلة به كهربائياً (العقدة) */
   const arm=A.arm,ak=arm?A.parts.indexOf(arm.p)+':'+arm.i+':'+A.wires.length:null;if(ak!==armK){armK=ak;const st=typeof TU!=='undefined'?TU.T.st:0;if(st!==1&&st!==2){if(arm){const nt=A.nets(),r=nt.root(arm.p,arm.i),q=[];A.parts.forEach(p=>{if(A.TY[p.t].noterm)return;for(const i of[0,1])if(nt.root(p,i)===r)q.push({p,i})});A.hint(q,60)}else A.hint([],0)}}
   if(t-tC>180&&!$('b3ctx').hidden){tC=t;const a=A.act;$('b3ctx').style.visibility=a&&a.k==='part'&&a.moved?'hidden':'';if(!a)ctxPos()}};
- $('skCard').addEventListener('click',e=>{const b=e.target.closest('[data-fc]');if(!b)return;const k=b.dataset.fc;if(k==='x')faultEnd();else if(k==='n'){ST.fault=null;faultStart()}else if(k==='h'&&ST.fault){ST.fault.shown++;faultCard()}});
+ $('skCard').addEventListener('click',e=>{const b=e.target.closest('[data-fc]');if(b)fcAct(b.dataset.fc)});
  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!KP){if(!$('skShow').hidden)show(false);else if(ST.room&&!document.querySelector('#tuGal:not([hidden])'))setRoom(false)}});
  window.addEventListener('resize',()=>ctxPos());
  setWorld(s.world);A.thumbsAll();fontsReady(s).then(()=>{repaint();A.thumbsAll()});if(s.sym)setTimeout(()=>setSym(true),700);extras();if(Q.get('room')==='1')setRoom(true);
@@ -386,5 +407,5 @@ function boot(){const b=$('skOpen'),box=$('skShow');if(b){b.hidden=!ST.demo;b.ad
   if(S[k]){if(k!=='zahira'&&k!=='madar'&&ST.esam&&!clean(ST.name)){ST.esam=false}apply(k);rebrand();show(false);const s=$('b3');if(s&&!s.hidden)s.scrollIntoView({block:'start'})}});
  if(ST.demo&&Q.get('demo')==='1')setTimeout(()=>show(true),600)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
-return {init,apply,show,setSym,setRoom,setSide,faultStart,faultEnd,S,ST,ORDER,link,get world(){return cur},paintBoard,kpOpen,kpKey,get wall(){return wallItems}};
+return {init,light:()=>!!S[ST.id].light,apply,show,setSym,setRoom,setSide,faultStart,faultEnd,fcAct,S,ST,ORDER,link,get world(){return cur},paintBoard,kpOpen,kpKey,get wall(){return wallItems}};
 })();

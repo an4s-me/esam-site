@@ -10,7 +10,7 @@ const eng=(v,u,d=2)=>{const a=Math.abs(v);if(!isFinite(v))return '∞';if(a<1e-1
  const P=[[1e9,'G'],[1e6,'M'],[1e3,'k'],[1,''],[1e-3,'m'],[1e-6,'µ'],[1e-9,'n'],[1e-12,'p']];
  for(const [m,s] of P)if(a>=m*.9995)return fx(v/m,d)+' '+s+u;return v.toExponential(1)+' '+u};
 const EX={},ORDER=[];
-const CH=[['c1','١ المتسعات'],['c2','٢ الحث الكهرومغناطيسي'],['c3','٣ التيار المتناوب'],['c4','٤ الموجات الكهرومغناطيسية'],['c5','٥ البصريات الفيزيائية'],['c6','٦ الفيزياء الحديثة'],['c7','٧ إلكترونيات الحالة الصلبة'],['c8','٨ الأطياف الذرية والليزر'],['c9','٩ الفيزياء النووية'],['c0','تمهيد']];
+const CH=[['c1','1 المتسعات'],['c2','2 الحث الكهرومغناطيسي'],['c3','3 التيار المتناوب'],['c4','4 الموجات الكهرومغناطيسية'],['c5','5 البصريات الفيزيائية'],['c6','6 الفيزياء الحديثة'],['c7','7 إلكترونيات الحالة الصلبة'],['c8','8 الأطياف الذرية والليزر'],['c9','9 الفيزياء النووية'],['c0','تمهيد']];
 function reg(e){EX[e.id]=e;ORDER.push(e);return e}
 /* التفكيك يرفع القطع ويُبقي قيم المتغيرات كما ضبطها المستعمل */
 function strip(e){const k={};for(const v of e.vars||[])k[v.k]=e.s[v.k];e.init(false);Object.assign(e.s,k);if(e.reset)e.reset(false)}
@@ -94,20 +94,22 @@ function notes(){const m=missing(),L=[...(flash?[{...flash,fl:1}]:[]),...(m.leng
 function plot(){const p=cur.plot();$('#plot').innerHTML=rtlS(plotSVG(p));$('#cap').innerHTML=niceH((p.line?'الخط المتقطع: القانون. العلامات الصفراء: قراءاتك. ':'')+p.cap);$('#ptitle').textContent=p.title}
 function syncVars(){for(const v of cur.vars){const el=$('#v-'+v.k);if(!el)continue;
  if(v.type==='check')el.checked=!!cur.s[v.k];else el.value=cur.s[v.k];
- const out=$('#o-'+v.k);if(out)out.textContent=(d=>{const x=+cur.s[v.k];return Math.abs(x-+x.toFixed(d))>1e-9?String(+x.toFixed(4)):fx(x,d)})(v.d==null?1:v.d)+' '+v.unit}}
+ const out=$('#o-'+v.k);if(out)out.textContent=(d=>{const x=+cur.s[v.k];return Math.abs(x-+x.toFixed(d))>1e-9?String(+x.toFixed(v.unit==='°'?2:4)):fx(x,d)})(v.d==null?1:v.d)+' '+v.unit}}
 function acts(){$('#acts').innerHTML=cur.actions().map((a,i)=>`<button class="btn${a.pri?' pri':''}" data-a="${i}">${a.t}</button>`).join('')}
 function refresh(){stage.innerHTML=rtlS(drawStage());syncVars();reads();notes();plot()}
+/* قانونان في سطرين: خلط العربي بين معادلتين في سطر واحد يقلب الأقواس */
+const lawH=t=>t.split('،').map(p=>`<span class="ll" dir="auto">${window.FX?FX(p.trim()):p.trim()}</span>`).join('');
 function ui(){
  $('#chaps').innerHTML=CH.map(c=>`<button class="tab" data-c="${c[0]}" aria-pressed="${c[0]===chap}">${c[1]}</button>`).join('');
  $('#exps').innerHTML=ORDER.filter(e=>e.ch===chap).map(e=>`<button class="chip" data-e="${e.id}" aria-pressed="${e===cur}">${e.name}</button>`).join('');
- $('#ename').textContent=cur.name;$('#goal').textContent=cur.goal;$('#law').innerHTML=window.FX?FX(cur.law):cur.law;$('#trayhint').textContent=cur.hint;
+ $('#ename').textContent=cur.name;$('#goal').textContent=cur.goal;$('#law').innerHTML=lawH(cur.law);$('#trayhint').textContent=cur.hint;
  stage.style.touchAction=cur.touch;
  $('#tray').innerHTML=cur.parts.map(([id,n])=>`<button class="part${cur.placed(id)?' placed':''}${cur.s.sel===id?' sel':''}" data-p="${id}">${n}</button>`).join('');
  $('#vars').innerHTML=cur.vars.map(v=>v.type==='check'?`<label class="var chk" for="v-${v.k}"><input type="checkbox" id="v-${v.k}" data-k="${v.k}"><span>${v.label}</span></label>`
   :v.type==='select'?`<label class="var" for="v-${v.k}"><span>${v.label}</span><select id="v-${v.k}" data-k="${v.k}">${v.opts.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('')}</select></label>`
   :`<label class="var" for="v-${v.k}"><span>${v.label}</span><output id="o-${v.k}"></output><input type="range" id="v-${v.k}" data-k="${v.k}" min="${v.min}" max="${v.max}" step="${v.step}"></label>`).join('')||'<p class="hint">لا متغيرات في هذه التجربة.</p>';
  acts();refresh()}
-function go(id){const e=EX[id];if(!e)return;cur=e;chap=e.ch;flash=null;try{if(location.hash!=='#'+id)history.replaceState(null,'','#'+id)}catch(_){}ui()
+function go(id){const e=EX[id];if(!e)return;cur=e;chap=e.ch;flash=null;try{if(location.hash!=='#'+id)history.replaceState(history.state,'','#'+id)}catch(_){}ui()
  /* بعد اختيار تجربة: ننزل إليها حتى يظهر اسمها وجهازها وأزرارها في شاشة واحدة */
  if(go.k){const b=document.querySelector('#nb .bhead'),n=document.getElementById('nb');if(b&&n&&!n.hidden)requestAnimationFrame(()=>b.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'}))}go.k=1}
 const svgPt=e=>{const p=stage.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(stage.getScreenCTM().inverse())};
@@ -115,6 +117,11 @@ const svgPt=e=>{const p=stage.createSVGPoint();p.x=e.clientX;p.y=e.clientY;retur
 function numEdit(out,val,min,max,cb){if(!out||out.querySelector('input'))return;const old=out.innerHTML,i=document.createElement('input');i.className='numin';i.inputMode='decimal';i.value=val;i.title='من '+min+' إلى '+max;i.setAttribute('aria-label','اكتب القيمة، من '+min+' إلى '+max);out.textContent='';out.appendChild(i);i.focus();i.select();let done=false;
  const end=ok=>{if(done)return;done=true;const v=parseFloat(i.value.replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[٫،,]/g,'.').replace('−','-'));out.innerHTML=old;if(ok&&isFinite(v))cb(clamp(v,min,max),v<min||v>max)};
  i.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')end(true);else if(e.key==='Escape')end(false)});i.addEventListener('input',e=>e.stopPropagation());i.addEventListener('change',e=>e.stopPropagation());i.addEventListener('blur',()=>end(true))}
+/* قيم كل محاكاة تبقى مع التبويب: التحديث لا يصفّر ما ضبطه الطالب */
+const NK='lab:nb:',plain=s=>{const o={};for(const k in s){const v=s[k];if(k==='drag'||typeof v==='function'||v&&typeof v==='object'&&!Array.isArray(v)&&Object.getPrototypeOf(v)!==Object.prototype)continue;o[k]=v}return o};let nbJ='';
+function saveNb(){if(!cur||document.getElementById('nb').hidden)return;try{const j=JSON.stringify(plain(cur.s));if(j!==nbJ){nbJ=j;sessionStorage.setItem(NK+cur.id,j)}}catch(_){}}
+function bringNb(){for(const x of ORDER){let o=null;try{o=JSON.parse(sessionStorage.getItem(NK+x.id)||'null')}catch(_){}if(!o)continue;for(const k in o){const a=x.s[k],b=o[k];if(a===undefined||b===null&&a!==null||typeof a!==typeof b||Array.isArray(a)!==Array.isArray(b)||typeof b==='number'&&!isFinite(b))continue;x.s[k]=a&&typeof a==='object'&&!Array.isArray(a)?Object.assign(a,b):b}
+ try{if(!(x.need&&x.need().length)){x.draw();x.reads();x.diag();x.plot()}}catch(_){x.init(true)}}}
 function boot(){
  $('#vars').addEventListener('click',e=>{const o=e.target.closest('output');if(!o)return;e.preventDefault();const k=o.id.slice(2),v=cur.vars.find(q=>q.k===k);if(!v||v.type)return;numEdit(o,+(+cur.s[k]).toFixed(4),v.min,v.max,(x,cut)=>{flash=null;cur.set(k,x);if(cut)say('info','القيمة خارج مدى هذه التجربة ('+v.min+' إلى '+v.max+' '+v.unit+')، فأُخذت أقرب قيمة ممكنة.');acts();refresh()})});
  $('#chaps').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;const f=ORDER.find(x=>x.ch===b.dataset.c);if(f)go(f.id)});
@@ -133,7 +140,7 @@ function boot(){
  const loop=t=>{const dt=lt?Math.min((t-lt)/1000,.05):0;lt=t;
   if(cur.tick&&!missing().length){cur.tick(dt);stage.innerHTML=rtlS(cur.draw());if(++fc%12===0){reads();notes();if(cur.live)plot()}}
   requestAnimationFrame(loop)};
- ORDER.forEach(x=>x.init(true));
+ ORDER.forEach(x=>x.init(true));bringNb();setInterval(saveNb,900);
  const hot=window.claude&&window.claude.hot,start=d=>{go(EX[location.hash.slice(1)]?location.hash.slice(1):(d&&EX[d.exp]?d.exp:ORDER.find(x=>x.ch==='c1').id));requestAnimationFrame(loop)};
  if(hot&&hot.snapshot)hot.snapshot(()=>({exp:cur.id}));
  if(hot&&hot.ready)hot.ready(start);else start((hot&&hot.data)||{})}
