@@ -16,13 +16,15 @@
   .slogan{font-size:clamp(28px,4.2vw,40px)}
   .exam-t{grid-template-columns:auto minmax(0,1fr);gap:30px}
   .exam-n{font-size:clamp(120px,19vw,180px)}
-  .cent-h{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+  .cent-h{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}
+  .who{grid-template-columns:auto minmax(0,1fr) auto}
+  .who .who-n~.who-n{display:none}
   .cta-in{grid-template-columns:minmax(0,1fr) auto}
   .cta-t{padding-bottom:clamp(52px,7vw,80px)}
   .cta-fig{height:clamp(300px,42vw,400px)}
   .cta-in>.cta-fig{grid-column:2;grid-row:1}
   .res{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-  .fan{height:clamp(290px,42vw,400px)}
+  .fan{--fw:18.4vw}
   .feat{grid-template-columns:minmax(0,1fr)}
   .vars{grid-template-columns:repeat(4,minmax(0,1fr))}
   .sheet-menu{padding-inline:max(var(--gut),calc(50% - 300px))}
@@ -51,9 +53,12 @@
   .hero .sky{--sm:linear-gradient(to bottom,transparent 46%,#000 60%)}
   .rl-m.tight{width:min-content;white-space:normal;text-align:center;translate:50% 0}
   .tier .tn{flex-wrap:wrap;row-gap:2px}
-  .honor-star b{font-size:clamp(22px,6.4vw,44px)}
+  .honor-star b{font-size:clamp(22px,6.4vw,29px)}
+  .fan{--fw:min(170px,40vw)}
   .ft-col:not(:last-child){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
   .ft-col:not(:last-child) h2{grid-column:1/-1}
+  .foot .soc{display:grid;grid-template-columns:repeat(6,minmax(0,46px));gap:8px}
+  .foot .soc a{width:100%;height:auto;aspect-ratio:1}
   .named .nm-space{height:104px}
   .namer,.nm-acts{max-width:none}
   .hero{padding-top:calc(var(--navh) + 18px)}
@@ -79,6 +84,7 @@
 /* the narrowest phones and closed folds */
 @media (max-width:359px){
   .ctas .btn{padding-inline:16px;font-size:15px}
+  .foot .soc{gap:6px}
   .nm-f{gap:7px;padding-inline:12px 5px}
   .nm-f button{padding:0 12px;font-size:14px}
   .nm-f input{font-size:16px}
@@ -98,6 +104,8 @@
   .tabs a,.tabs button{font-size:12px}
   .card-d>div{padding:14px}
 }
+
+@media (max-width:309px){.foot .soc{grid-template-columns:repeat(3,46px);gap:10px}}
 
 /* a phone on its side */
 @media (max-height:520px) and (orientation:landscape){
@@ -119,11 +127,13 @@
   .phero .big.is-pop{top:auto;bottom:0;left:auto;translate:0 0;inset-inline-end:max(5vw,16px);width:168px}
   .phero h1{font-size:44px}
   .hs{padding-block:54px}
-  .cent-h{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .cent-h{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}
+  .who{grid-template-columns:auto minmax(0,1fr) auto}
+  .who .who-n~.who-n{display:none}
   .exam-t{grid-template-columns:auto minmax(0,1fr);gap:26px}
   .exam-n{font-size:120px}
   .res{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-  .fan{height:300px}
+  .fan{--fw:min(18.4vw,150px)}
   .cta-in{grid-template-columns:minmax(0,1fr) auto}
   .cta-in>.cta-fig{grid-column:2;grid-row:1;height:250px}
   .hs-lesson{grid-template-rows:auto;min-height:0;padding-block:50px;align-items:center}

@@ -887,8 +887,8 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
 
 /* results: a hand of answer sheets and one number */
 .res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:clamp(30px,5vw,80px)}
-.fan{position:relative;display:block;width:100%;height:clamp(330px,38vw,540px);padding:0;border:0;background:none;cursor:zoom-in}
-.fan span{--o:calc(var(--k) - (var(--n) - 1) / 2);position:absolute;top:8%;left:50%;width:clamp(170px,20vw,290px);aspect-ratio:3/4;margin-left:calc(clamp(170px,20vw,290px) / -2);background:#171619;border-radius:10px;overflow:hidden;box-shadow:0 18px 44px rgba(2,12,30,.55),0 0 0 1px rgba(255,255,255,.14);transform-origin:50% 135%;transform:rotate(calc(var(--o) * -3deg));transition:transform .9s var(--ease);transition-delay:calc(var(--k) * 40ms);z-index:calc(9 - var(--k))}
+.fan{--fw:clamp(170px,20vw,290px);position:relative;display:block;width:100%;height:calc(var(--fw) * 1.9);padding:0;border:0;background:none;cursor:zoom-in}
+.fan span{--o:calc(var(--k) - (var(--n) - 1) / 2);position:absolute;top:8%;left:50%;width:var(--fw);aspect-ratio:3/4;margin-left:calc(var(--fw) / -2);background:#171619;border-radius:10px;overflow:hidden;box-shadow:0 18px 44px rgba(2,12,30,.55),0 0 0 1px rgba(255,255,255,.14);transform-origin:50% 135%;transform:rotate(calc(var(--o) * -3deg));transition:transform .9s var(--ease);transition-delay:calc(var(--k) * 40ms);z-index:calc(9 - var(--k))}
 .hs-res.on .fan span{transform:rotate(calc(var(--o) * -11deg))}
 .fan:hover span,.fan:focus-visible span{transform:rotate(calc(var(--o) * -13.5deg)) translateY(-8px)}
 .fan img{width:100%;height:100%;object-fit:cover;object-position:top}
@@ -1027,7 +1027,17 @@ canvas.vfig{filter:none!important}
 .yr b,.tn b{color:var(--navy);-webkit-text-stroke-width:3px}
 .shg-h > b{color:var(--paper);-webkit-text-stroke-width:3px}
 .paperband .yr b{color:var(--paper)}
+/* the channel: photo, name, numbers, buttons, each in its own row; from 1280 up the buttons move up beside the name */
+@media (min-width:761px){
+  .chan{grid-template-columns:auto minmax(0,1fr);row-gap:0}
+  .chan > div:not(.acts){display:contents}
+  .chan .av{grid-row:1/4;align-self:center}
+  .chan .proof{grid-column:2;margin-top:16px}
+  .chan .proof div:first-child{padding-inline-start:0}
+  .chan .acts{grid-column:2;justify-content:flex-start;margin-top:22px}
+}
 @media (min-width:1000px){.chan .proof{grid-template-columns:repeat(4,max-content)}}
+@media (min-width:1280px){.chan{grid-template-columns:auto minmax(0,1fr) auto}.chan .proof{grid-column:2/-1}.chan .acts{grid-column:3;grid-row:1/3;margin-top:0;align-self:center}}
 @media (min-width:1120px){.books.n5 .bk-acts{gap:6px;flex-wrap:nowrap}.books.n5 .bk-acts .btn{padding-inline:12px;font-size:14px;gap:6px;white-space:nowrap}}
 
 @media (max-width:600px){

@@ -206,7 +206,7 @@ function footerHTML(d) {
 <div class="ft-brand"><svg viewBox="0 0 156.28 195.54" role="img" aria-label="${esc(d.site.name)}"><use href="#e-vlock"/></svg><p>${esc(d.site.slogan)}</p>${d.site.nick ? `<p class="ft-nick">${esc(d.site.nick)}</p>` : ''}</div>
 <nav class="ft-col" aria-label="صفحات الموقع"><h2>الصفحات</h2>${NAV.filter(k => k !== 'home').map(k => `<a href="${lk(k)}">${ROUTES[k]}</a>`).join('')}</nav>
 <div class="ft-col"><h2>حسابات الأستاذ</h2><div class="soc">${socials(d)}</div>${wa ? `<a class="ft-wa" href="https://wa.me/${wa}" target="_blank" rel="noopener">${ic('whatsapp')}<bdi class="lt">${esc(waLocal(wa))}</bdi></a>` : ''}</div></div>
-<div class="credit"><svg class="se" viewBox="0 0 141.66 40" role="img" aria-label="SPACE EYE"><use href="#se-lock-h"/></svg><p><b>تصميم وبرمجة SPACE EYE</b><br>جميع حقوق التصميم والبرمجة محفوظة لـ SPACE EYE © <span data-yr>${y}</span></p>${credit ? `<a class="btn g sm" href="${esc(credit)}" target="_blank" rel="noopener">موقع SPACE EYE${ic('ext')}</a>` : ''}</div>
+<div class="credit"><svg class="se" viewBox="0 0 141.66 40" role="img" aria-label="SPACE EYE"><use href="#se-lock-h"/></svg><p><b>تصميم وبرمجة SPACE EYE</b><br>جميع حقوق التصميم والبرمجة محفوظة لـ <span class="nw">SPACE EYE © <span data-yr>${y}</span></span></p>${credit ? `<a class="btn g sm" href="${esc(credit)}" target="_blank" rel="noopener">موقع SPACE EYE${ic('ext')}</a>` : ''}</div>
 <div class="ft-bot"><span>© <span data-yr>${y}</span> ${esc(d.site.name)}</span><a href="${lk('privacy')}">الخصوصية</a><span class="en">Produced by SPACE EYE Group</span></div></div>`;
 }
 const cur = (k, r) => k === r ? ' aria-current="page"' : '';
