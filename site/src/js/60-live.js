@@ -31,7 +31,7 @@ const RIG_FS = '#version 300 es\nprecision highp float;in vec2 v;out vec4 o;unif
 function startLive(root) {
   stopLive();
   if (RM.matches || (navigator.deviceMemory && navigator.deviceMemory < 3)) return;
-  const S = [], ac = new AbortController(); let raf = 0, alive = true, ft = 16, fn = 0, lvl = 0, last = 0, last30 = 0, px = 0, py = 0, mx = 0, my = 0, wr = 0;
+  const S = [], ac = new AbortController(); const born = performance.now(); let raf = 0, alive = true, fn = 0, sl = 0, lvl = 0, last = 0, last30 = 0, px = 0, py = 0, mx = 0, my = 0, wr = 0;
   const st = data().site, find = src => Object.values(st).find(v => v && v.rig && imgSrc(v) === src);
   /* only as many pixels as this screen can show */
   const layUrl = (it, w) => imgAt(it.lay, w * Math.min(2, devicePixelRatio || 1) * .92);
@@ -144,11 +144,14 @@ function startLive(root) {
     o.size = size; o.drop = () => { cv.remove(); img.classList.remove('lv-src'); o.dead = true; const s = $('#orr .spark'); if (s && img.closest('#orr')) s.style.translate = ''; };
     S.push(o);
   };
-  /* a weak device: first fewer pixels, then half the frames, then the photo simply stands still */
+  /* a weak device: first fewer pixels, then half the frames, then the photo simply stands still.
+     Only a long run of really slow frames counts (under 20 a second, then under 16, then under 11), and only while the page is the one in use:
+     loading, battery savers that cap at 30 and windows in the background are not a weak device */
   const pace = now => {
-    const d = now - last; if (!last || d > 260) return;
-    ft += (d - ft) * .07; if (++fn < 40 || ft < 34 || lvl > 2) return;
-    lvl++; fn = 0; ft = 20; if (lvl === 1) S.forEach(o => { if (!o.dead) o.size(); }); else if (lvl === 3) S.forEach(o => { if (!o.dead) o.drop(); });
+    const d = now - last; if (!last || d > 500 || now - born < 3500 || lvl > 2 || !D.hasFocus()) { fn = sl = 0; return; }
+    fn++; if (d > [50, 62, 90][lvl]) sl++; if (fn < 45) return;
+    const bad = sl > fn * .75; fn = sl = 0; if (!bad) return;
+    lvl++; if (lvl === 1) S.forEach(o => { if (!o.dead) o.size(); }); else if (lvl === 3) S.forEach(o => { if (!o.dead) o.drop(); });
   };
   const tick = now => {
     raf = 0; if (!alive) return; pace(now);

@@ -102,7 +102,7 @@ async function openCard() {
   try {
     await Promise.all([loadPen(), D.fonts ? Promise.all([D.fonts.load('700 74px "Readex Pro"', 'مكاني 100'), D.fonts.load('600 42px "Readex Pro"', 'باقي abc')]).catch(() => {}) : 0]);
     paintCard(cv, name);
-    const blob = await new Promise(r => cv.toBlob(r, 'image/png')); file = new File([blob], 'esam-100-card.png', { type: 'image/png' }); $('[data-c=save]', el).disabled = false;
+    const blob = await new Promise(r => cv.toBlob(r, 'image/png')); file = new File([blob], 'esam-100-card.png', { type: 'image/png' }); $('[data-c=save]', el).disabled = !__PATHS__; if (!__PATHS__) $('.note', el).textContent = 'التنزيل والمشاركة يشتغلن بالموقع المنشور، مو بنسخة التعديل.';
     if (navigator.canShare && navigator.canShare({ files: [file] })) $('[data-c=share]', el).hidden = false;
   } catch (x) { $('.note', el).textContent = 'ما اكتملت البطاقة. تأكد من الإنترنت وجرّب مرة ثانية.'; }
 }
