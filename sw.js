@@ -1,5 +1,5 @@
 /* offline: the site opens without a connection after the first visit. Pages always come from the network when there is one. */
-const V = 'esam-a5384d69', IMG = 'esam-img-1', CORE = ["/","/assets/app.42de01ad.css","/assets/data.87fa379c.js","/assets/app.aaf179bd.js","/assets/readex-ar.4866f6da.woff2","/assets/readex-la.5daa8807.woff2"], MAX = 180;
+const V = 'esam-e7ed9fb9', IMG = 'esam-img-1', CORE = ["/","/assets/app.42de01ad.css","/assets/data.87fa379c.js","/assets/app.da478026.js","/assets/readex-ar.4866f6da.woff2","/assets/readex-la.5daa8807.woff2"], MAX = 180;
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('esam-') && n !== V && n !== IMG).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 const keep = async (name, req, res) => { const c = await caches.open(name); await c.put(req, res); if (name === IMG) { const k = await c.keys(); if (k.length > MAX) await Promise.all(k.slice(0, k.length - MAX).map(x => c.delete(x))); } };
