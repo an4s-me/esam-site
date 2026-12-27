@@ -103,6 +103,7 @@
   .vw-top{gap:6px;padding-inline:10px}.ib{width:44px;height:44px}
   .tabs a,.tabs button{font-size:12px}
   .card-d>div{padding:14px}
+  .stu{--f:92px}
 }
 
 @media (max-width:309px){.foot .soc{grid-template-columns:repeat(3,46px);gap:10px}}

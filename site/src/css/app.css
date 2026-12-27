@@ -569,7 +569,7 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
 .face.none{display:grid;place-items:center}
 .face.none svg{width:56%;height:56%;color:var(--navy)}
 .stu .rk-pill{margin-top:8px;padding:3px 12px;border:1px solid var(--yel);border-radius:999px;color:var(--yel);font-size:13px;font-weight:600}
-.stu .nm{margin-top:10px;font-size:15.5px;font-weight:600;line-height:1.45;color:var(--t1);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.9em;text-wrap:balance}
+.stu .nm{margin-top:10px;font-size:15.5px;font-weight:600;line-height:1.45;color:var(--t1);min-height:2.9em;text-wrap:balance}
 .stu .rk-pill + .nm{margin-top:4px}
 .stu .av{display:flex;flex-direction:column;align-items:center;line-height:1}
 .stu .av b{direction:ltr;font-size:clamp(26px,2.4vw,32px);font-weight:700;color:var(--yel);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
@@ -577,7 +577,7 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
 .stu .mt{display:flex;flex-direction:column;align-items:center;gap:7px;margin-top:6px}
 .stu .ph{padding:3px 11px;border:1px solid var(--hair2);border-radius:999px;font-size:13px;color:var(--t2)}
 .stu .ph.full{background:var(--yel);border-color:var(--yel);color:var(--navy);font-weight:600}
-.stu .sc{font-size:13px;line-height:1.5;color:var(--t3);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-wrap:balance}
+.stu .sc{font-size:13px;line-height:1.5;color:var(--t3);text-wrap:balance}
 .stu .mk-sample,.stu .hid-mk{position:absolute;top:10px;inset-inline-start:10px}
 .ygrp.filtering :is(.ystats,.quotes,.quotes-h){display:none}
 .ygrp.filtering .tn{position:static}
@@ -933,7 +933,7 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
   .who{grid-template-columns:auto minmax(0,1fr) auto;gap:12px;min-height:92px;padding:8px;padding-inline:8px 20px}
   .who img{width:72px;height:72px}
   .who b{font-size:15.5px}
-  .who small{font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .who small{font-size:13px}
   .who-n:last-child{display:none}
   .dots{width:calc(100% + var(--gut) * 1.2);margin-inline:calc(var(--gut) * -.6);margin-top:54px}
   .dots .dot.act img{scale:1.9;box-shadow:0 0 0 2px var(--navy),0 0 0 4px var(--yel)}
