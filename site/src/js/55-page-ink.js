@@ -1,6 +1,6 @@
 /* inner pages: the same marker draws one thing per page without lifting. Touch the line and it rings; when it is finished it does what it stands for */
 const PAGE_INK = {
-  stars: () => ({ p: [Array.from({ length: 49 }, (_, i) => { const u = i / 48, a = -.3 - u * Math.PI * 5.2, r = 1.12 - u * .3, x = Math.cos(a) * r, y = Math.sin(a) * r * .42; return [x * .95 + y * .31, y * .95 - x * .31]; })] }),
+  stars: () => ({ p: [Array.from({ length: 49 }, (_, i) => { const u = i / 48, a = -.7 - u * Math.PI * 5.1, r = 1.12 - u * .3, x = Math.cos(a) * r, y = Math.sin(a) * r * .42; return [x * .95 + y * .31, y * .95 - x * .31]; })] }),
   results: () => ({ s: [[.95, -.85], [-.18, .72], [-.72, .08]] }),
   honor: () => { const v = starPts(0, .06, 1); return { s: [v[0], v[4], v[3], v[2], v[1], v[0], v[4]], fill: 1 }; },
   lessons: () => ({ p: [Array.from({ length: 73 }, (_, i) => { const x = 1.7 - i / 72 * 3.4; return [x, Math.sin(x * 9.2) * .85 * Math.exp(-x * x * 1.25)]; })] }),
@@ -46,7 +46,7 @@ function startPageInk() {
     C = [cx, cy, R];
     const kx = mob && page === 'lessons' ? .8 : 1, T = ([x, y]) => [cx + x * R * kx, cy + y * R]; let d, body = '';
     const a = [[w + 20, ye], [cx + R * (mob ? 1.4 : 2.2), Math.min(ye, cy + R * .25)]], z = [[cx - R * (mob ? 1.75 : 2.1), cy + R * (page === 'lessons' ? .12 : .35)], [w * .12, cy + R * .1], [-20, cy + R * .6]];
-    if (o.p) d = curve([a[0], ...(o.p[0][0][0] > 1.5 ? [] : [a[1]]), ...o.p[0].map(T), ...z]);
+    if (o.p) { const s = o.p[0].map(T); d = curve([a[0], ...(o.p[0][0][0] > 1.5 ? [] : [a[1]]), s[0]]) + smooth(s) + smooth([s[s.length - 1], ...z]); }
     else if (o.s) { const s = o.s.map(T); body = mv(s[0]) + lines(s.slice(1)); d = curve([a[0], a[1], s[0]]) + lines(s.slice(1)) + smooth([s[s.length - 1], ...z]); }
     else {
       const raw = o.raw.replace(/([LQC])([^A-Z]+)|A([^A-Z]+)/g, (m, c, n, arc) => { if (arc) { const v = arc.trim().split(/[\s,]+/).map(Number); const e = T([v[5], v[6]]); return `A${f1(v[0] * R)} ${f1(v[1] * R)} 0 ${v[3]} ${v[4]} ${f1(e[0])} ${f1(e[1])}`; } const v = n.trim().split(/[\s,]+/).map(Number), out = []; for (let i = 0; i < v.length; i += 2) out.push(T([v[i], v[i + 1]]).map(f1).join(' ')); return c + out.join(' '); });

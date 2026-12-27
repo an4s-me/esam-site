@@ -39,11 +39,12 @@ UI.name = cleanName(store.get(NKEY) || '').name || '';
   /* links from the days when pages were #addresses */
   if (__PATHS__ && routeIn(location) === 'home' && old !== 'home' && ROUTES[old]) location.replace(lk(old));
   else {
-    const m = $('#main'), ready = m.dataset.page;
-    if (ready) { route = ready; adoptMain(); if (y) W.scrollTo(0, y); }
+    /* without a connection the service worker answers every address with the home page: then the right page is drawn here */
+    const ready = $('#main').dataset.page;
+    if (ready && ready === hereRoute()) { route = ready; adoptMain(); if (y) W.scrollTo(0, y); }
     else navigate(hereRoute(), y);
   }
 }
 onScroll();
 if (__EDITOR__) initEditor();
-if (__PATHS__ && 'serviceWorker' in navigator && location.protocol === 'https:') W.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+if (__PATHS__ && 'serviceWorker' in navigator && W.isSecureContext) W.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));

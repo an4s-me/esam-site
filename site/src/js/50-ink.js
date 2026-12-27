@@ -49,7 +49,7 @@ const BEND = {
       return { d: out, out: g.R, nm: S ? [2, 2 + name.length] : null };
     }
     const y0 = Math.min(t[1] - 24, py - 40), gap = cp.x - pr, xe = pr + Math.max(16, gap / 2), amp = clamp(11, (xe - t[0]) / 26, 25), step = clamp(74, (xe - t[0]) / 5, 116);
-    const tail = [[c.x - 62, c.y + c.h + 22], [xe + 10, c.y + c.h + 112], [xe - 2, g.h - 90], [xe - 6, g.h - 30], [xe - 6, g.h]];
+    const b = c.y + c.h, H = g.h - b, tail = [[c.x - 62, b + Math.min(22, H * .2)], [xe + 10, b + Math.min(112, H * .46)], [xe - 2, b + Math.max(H - 90, H * .7)], [xe - 6, b + Math.max(H - 30, H * .9)], [xe - 6, g.h]];
     if (S) {
       const u = under(xe + 58); out.push(curve([t, [t[0] + 34, y0 + 6], ...ripple(t[0] + 74, y0, xe - 34, y0, amp, step), [xe - 10 + (u[0][0] - xe) * .5, y0 + (yU - y0) * .62], ...u]), ...name, ...exit(tail));
       return { d: out, out: xe - 6, nm: [1, 1 + name.length] };
@@ -98,7 +98,7 @@ function startHome(seen) {
   const secs = $$('[data-ink]', main).map(el => ({ el, kind: el.dataset.ink, svg: $('.ink', el) }));
   const pen = D.createElement('span'); pen.className = 'pen'; pen.setAttribute('aria-hidden', 'true'); pen.innerHTML = '<svg viewBox="0 0 40 40"><path d="M20 2C21.6 13.2 26.8 18.4 38 20 26.8 21.6 21.6 26.8 20 38 18.4 26.8 13.2 21.6 2 20 13.2 18.4 18.4 13.2 20 2Z"/></svg>';
   if (!still) main.appendChild(pen);
-  let segs = [], cur = 0, goal = 0, total = 0, raf = 0, alive = true, queued = 0, last = 0, released = still || seen, heroL = 0, STR = null, q = 1, nameAt = null, nameBox = null, now = null;
+  let segs = [], cur = 0, goal = 0, total = 0, raf = 0, alive = true, queued = 0, last = 0, released = still || seen, heroL = 0, heroB = 0, STR = null, q = 1, nameAt = null, nameBox = null, now = null;
   const ac = new AbortController(), on = (el, t, f, o = {}) => el && el.addEventListener(t, f, Object.assign({ signal: ac.signal, passive: true }, o));
 
   const build = () => {
@@ -110,7 +110,7 @@ function startHome(seen) {
       const b = s.el.getBoundingClientRect(), mob = !wide, off = mob ? -14 : gut * .5;
       const g = { q, w: b.width / q, h: b.height / q, mob, L: off, R: b.width / q - off, pen: s.kind === 'hero' ? penOf() : null, r: k => { const n = $(k, s.el); if (!n) return null; const z = n.getBoundingClientRect(), v = { x: (z.left - b.left) / q, y: (z.top - b.top) / q, w: z.width / q, h: z.height / q }; v.cx = v.x + v.w / 2; v.cy = v.y + v.h / 2; return v; } };
       let r; try { r = (BEND[s.kind] || BEND.plain)(g, x); } catch (e) { r = BEND.plain(g, x); }
-      x = r.out; s.top = b.top + W.scrollY; if (g.str) STR = Object.assign(STR || {}, g.str, { sec: s });
+      x = r.out; s.top = b.top + W.scrollY; if (s.kind === 'hero') heroB = s.top + b.height; if (g.str) STR = Object.assign(STR || {}, g.str, { sec: s });
       /* the drawing is laid out in 16px units and stretched with the page */
       s.svg.setAttribute('viewBox', `0 0 ${f1(g.w)} ${f1(g.h)}`); s.svg.setAttribute('preserveAspectRatio', 'none');
       while (s.svg.children.length < r.d.length) s.svg.insertAdjacentHTML('beforeend', '<g><path class="ink-g"/><path class="ink-p"/></g>');
@@ -131,15 +131,22 @@ function startHome(seen) {
     if (seen && cur < heroL) cur = heroL;
     aim(); draw(); wake();
   };
-  /* how much of the line the page has uncovered so far; it never goes back */
-  const aim = () => {
-    if (!total) return;
-    const Y = W.scrollY + innerHeight * .7; let t = released ? heroL : 0;
-    if (released) for (const z of segs) {
+  /* the length of line that lies above a given height of the page */
+  const above = Y => {
+    let t = heroL;
+    for (const z of segs) {
       if (z.s.kind === 'hero') continue;
       const y = (Y - z.s.top) / q; let k = -1; while (k + 1 < z.tb.length && z.tb[k + 1] <= y) k++;
       if (k < 0) break; t = z.at + z.L * k / (z.tb.length - 1); if (k < z.tb.length - 1) break;
     }
+    return t;
+  };
+  /* how much of the line the page has uncovered so far; it never goes back */
+  const aim = () => {
+    if (!total) return;
+    let t = released ? above(W.scrollY + innerHeight * .7) : 0;
+    /* after a quick jump down the pen carries on from the top of the screen, not from where it was left */
+    if (released && !still && W.scrollY - 40 > heroB) { const past = Math.min(total, above(W.scrollY - 40)); if (past > cur) { cur = past; draw(); } }
     if (released && W.scrollY + innerHeight > D.documentElement.scrollHeight - 30) t = total;
     goal = still ? total : Math.max(goal > total ? total : goal, t);
   };

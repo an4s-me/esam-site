@@ -16,7 +16,7 @@ const vhBack = css => css.replace(/([;{])\s*((?:min-|max-)?height|top|bottom):([
 const stars = () => { let s = 20261122; const r = () => (s = s * 16807 % 2147483647) / 2147483647; let c = ''; for (let i = 0; i < 90; i++) { const x = (r() * 640).toFixed(1), y = (r() * 640).toFixed(1), big = r() < .07, rad = big ? (1.2 + r() * .7).toFixed(2) : (r() * .75 + .3).toFixed(2), o = (r() * .55 + .25).toFixed(2), col = r() < .12 ? '#FCD904' : '#FFFFFF'; c += `<circle cx='${x}' cy='${y}' r='${rad}' fill='${col}' fill-opacity='${o}'/>`; } return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='640' height='640'>${c}</svg>`).replace(/'/g, '%27')}")`; };
 const AR = 'U+600-6FF,U+2010,U+FD3E-FD3F', LA = 'U+20-7E,U+A0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2039-203A,U+2044,U+2122,U+2212';
 const face = (u, r) => `@font-face{font-family:"Readex Pro";font-style:normal;font-weight:160 700;font-display:swap;src:url(${u}) format("woff2");unicode-range:${r}}`;
-const cssSrc = ed => ['app.css', '20-lessons.css', '30-name.css', '40-pages.css', ...(ed ? ['editor.css'] : []), '90-screens.css'].map(f => rd('src/css/' + f)).join('\n');
+const cssSrc = ed => ['app.css', '20-lessons.css', '30-name.css', '40-pages.css', ...(ed ? ['editor.css'] : []), '90-screens.css', '95-nojs.css'].map(f => rd('src/css/' + f)).join('\n');
 const style = async (ed, ar, la) => (await transform(face(ar, AR) + face(la, LA) + vhBack(remify(cssSrc(ed))) + `.sky::before{background-image:${stars()}}`, { loader: 'css', minify: true, charset: 'utf8', target: ['chrome100', 'safari15', 'firefox110'] })).code.trim();
 
 /* ---- scripts ---- */

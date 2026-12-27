@@ -31,12 +31,23 @@
 }
 @media (min-width:761px) and (max-width:999px){.shelf-row .books{gap:18px}.shelf-row .book .btn{padding-inline:13px;font-size:14px}.shelf-row .book h3.bt{font-size:17px}}
 
-@media (max-width:999px){
-  .les-h{position:static;justify-content:center;margin-top:-6px}
-  .les{row-gap:0}
-  .les-b{margin-top:min(112vw,590px);margin-bottom:22px}
+/* the lesson: beside him from 700 up; below that the title, the photo, then the buttons, each in its own row */
+@media (min-width:700px) and (max-width:999px){
+  .hs-lesson{min-height:clamp(470px,62vw,600px);padding-block:64px;align-items:center}
+  .les{row-gap:18px}
+  .les-t,.les-b,.les-h{max-width:46%}
+  .les-h{position:relative;top:auto;margin-top:0}
+  .les-play{margin-inline-start:44%}
+  .les-fig{left:-1%;height:min(88%,58vw)}
 }
 @media (max-width:699px){
+  .hs-lesson{grid-template-columns:minmax(0,1fr);grid-template-rows:auto min(108vw,560px) auto auto}
+  .les{display:contents}
+  .les-t{grid-area:1/1;max-width:none}
+  .les-fig{grid-area:2/1/3/2;left:calc(var(--gut) * -1 - 4vw);bottom:0;height:min(104vw,540px)}
+  .les-play{grid-area:2/1;align-self:center;margin-inline-start:4vw}
+  .les-b{grid-area:3/1;justify-content:center;margin-bottom:18px}
+  .les-h{grid-area:4/1;position:relative;top:auto;justify-content:center}
   .hero .sky{--sm:linear-gradient(to bottom,transparent 46%,#000 60%)}
   .rl-m.tight{width:min-content;white-space:normal;text-align:center;translate:50% 0}
   .tier .tn{flex-wrap:wrap;row-gap:2px}
@@ -115,12 +126,14 @@
   .fan{height:300px}
   .cta-in{grid-template-columns:minmax(0,1fr) auto}
   .cta-in>.cta-fig{grid-column:2;grid-row:1;height:250px}
-  .les{row-gap:0;min-height:300px;align-content:space-between}
-  .les-t{max-width:54%}
-  .les-b{justify-content:flex-start}
-  .les-fig{left:max(5vw,10px);bottom:0;height:96%}
-  .les-play{top:58%;bottom:auto;right:46%;margin-top:-38px;width:70px}
-  .hs-lesson{padding-bottom:54px}
+  .hs-lesson{grid-template-rows:auto;min-height:0;padding-block:50px;align-items:center}
+  .les{display:grid;row-gap:10px}
+  .les>*{grid-area:auto}
+  .les-t,.les-b,.les-h{max-width:54%}
+  .les-b{justify-content:flex-start;margin:0}
+  .les-h{position:relative;top:auto;margin:0;justify-content:flex-start}
+  .les-play{align-self:auto;width:58px;margin-inline-start:49%}
+  .les-fig{grid-area:auto;left:max(5vw,10px);bottom:0;height:96%}
   .feat{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
   .feat .ft h2{font-size:21px}
   .vars{grid-template-columns:repeat(4,minmax(0,1fr))}

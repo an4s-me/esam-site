@@ -4,7 +4,7 @@
 .named .hero .slogan{margin-top:clamp(26px,2.8vw,40px)}
 .namer,.nm-acts{margin-top:18px;max-width:440px}
 .nm-f{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;height:54px;padding:0 6px 0 16px;padding-inline:16px 6px;border:1.5px dashed rgba(252,217,4,.6);border-radius:999px;background:rgba(3,22,52,.42);transition:border-color .25s,background-color .25s}
-.nm-f:focus-within{border-style:solid;border-color:var(--yel);background:rgba(3,22,52,.7)}
+.nm-f:focus-within{border-style:solid;border-color:var(--yel);box-shadow:0 0 0 2px var(--yel);background:rgba(3,22,52,.7)}
 .nm-f .ic{width:20px;height:20px;color:var(--yel)}
 .nm-f input{width:100%;height:50px;border:0;background:none;color:var(--t1);font-size:17px;outline:none}
 .nm-f input::placeholder{color:var(--t2);opacity:1}

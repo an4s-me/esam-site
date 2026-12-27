@@ -57,36 +57,35 @@ function paintCard(cv, name) {
   let g = c.createRadialGradient(540, 620, 0, 540, 620, 760); g.addColorStop(0, 'rgba(226,86,107,.34)'); g.addColorStop(.6, 'rgba(226,86,107,.09)'); g.addColorStop(1, 'rgba(226,86,107,0)'); c.fillStyle = g; c.fillRect(0, 0, 1080, 1500);
   for (let i = 0; i < 150; i++) { c.beginPath(); c.arc(r() * 1080, r() * 1500, r() < .08 ? 3.4 : 1 + r() * 1.3, 0, 7); c.fillStyle = r() < .14 ? Y : `rgba(255,255,255,${(.25 + r() * .55).toFixed(2)})`; c.fill(); }
   /* the sun he stands for */
-  g = c.createLinearGradient(0, 1470, 0, 1920); g.addColorStop(0, '#FFE34A'); g.addColorStop(1, '#EFCB00'); c.fillStyle = g; c.beginPath(); c.arc(540, 2330, 860, 0, 7); c.fill();
-  c.save(); c.setLineDash([.1, 13]); c.lineCap = 'round'; c.lineWidth = 3.4; c.strokeStyle = 'rgba(252,217,4,.55)'; c.beginPath(); c.arc(540, 2330, 900, 0, 7); c.stroke(); c.restore();
+  g = c.createLinearGradient(0, 1430, 0, 1920); g.addColorStop(0, '#FFE34A'); g.addColorStop(1, '#EFCB00'); c.fillStyle = g; c.beginPath(); c.arc(540, 2290, 860, 0, 7); c.fill();
+  c.save(); c.setLineDash([.1, 13]); c.lineCap = 'round'; c.lineWidth = 3.4; c.strokeStyle = 'rgba(252,217,4,.55)'; c.beginPath(); c.arc(540, 2290, 900, 0, 7); c.stroke(); c.restore();
   const dOf = id => $(id + ' path').getAttribute('d'), icon = new Path2D(dOf('#e-icon')), word = new Path2D(dOf('#e-word2'));
   const logo = (x, y, h, col) => { const k = h / 164.42; c.save(); c.translate(x - 415.43 * k / 2, y); c.scale(k, k); c.fillStyle = col; c.save(); c.translate(251.01, 0); c.scale(164.42 / 285.67, 164.42 / 285.67); c.fill(icon); c.restore(); c.translate(0, 14.66); c.fill(word); c.restore(); };
-  logo(540, 236, 118, Y);
+  logo(540, 226, 106, Y);
   /* the 100, with one seat taken */
-  const u = 62, ox = 540 - u * 7.5, oy = 872, at = ([a, b]) => [ox + (b + .5) * u, oy + (a + .5) * u], seat = at(DOTS[DOTS.length - 1]);
+  const u = 62, ox = 540 - u * 7.5, oy = 838, at = ([a, b]) => [ox + (b + .5) * u, oy + (a + .5) * u], seat = at(DOTS[DOTS.length - 1]);
   DOTS.slice(0, -1).forEach(d => { const [x, y] = at(d); c.fillStyle = Y; c.beginPath(); c.arc(x, y, 25, 0, 7); c.fill(); c.save(); c.translate(x - 14, y - 14); c.scale(28 / 285.67, 28 / 285.67); c.fillStyle = V; c.fill(icon); c.restore(); });
-  /* the line: in from the side, under the name, through it, and around the seat */
-  const p = penName(name, PEN_T), k = Math.min(.31, 800 / (p.w + 60)), X = 540 + p.w * k / 2, B = 640 + (.31 - k) * 60, low = B + 118;
+  /* the line: in from the side, under the name, through it, and around the seat; the letters are heavier than the line that joins them */
+  const p = penName(name, PEN_T), k = Math.min(.31, 800 / (p.w + 60)), X = 540 + p.w * k / 2, B = 622 + (.31 - k) * 60, low = B + 112;
   const xy = z => [X + z[0] * k, B - z[1] * k], S = xy(p.s[0][0]), body = p.s.filter(z => !z.dot), last = body[body.length - 1], z = last[last.length - 1], E = xy(Array.isArray(z[0]) ? z[2] : z);
-  const D0 = [curve([[-30, low + 40], [120, low + 12], [Math.max(150, X - p.w * k - 40), low + 6], [540, low + 4], [X - 10, low - 4], [X + 44, low - 46], [X + 40, (low + S[1]) / 2], [S[0] + 10, S[1] - 16], S])];
-  p.s.forEach(q => D0.push(penD(q, k, X, B)));
-  D0.push(curve([E, [E[0] - 34, E[1] + 40], [ox - 34, oy - 74], [ox + u * 3, oy - 58], [seat[0] - 150, oy - 62], ...ringPts(seat[0], seat[1], 47, 45, -2.4, Math.PI * 2.05, .1), [seat[0] + 130, oy - 74], [ox + u * 15 + 40, oy + 60], [1120, oy + 210]]));
+  const J = [curve([[-30, low + 34], [250, low + 7], [X - 70, low + 1], [X + 8, low - 9], [X + 52, low - 46], [X + 58, (low + S[1]) / 2 - 8], [S[0] + 16, S[1] - 12], S])], D0 = p.s.map(q => penD(q, k, X, B));
+  J.push(curve([E, [E[0] - 40, E[1] + 26], [Math.max(34, E[0] - 104), (E[1] + low) / 2 + 26], [Math.max(60, E[0] - 60), oy - 66], [Math.max(ox + u * 6, E[0] + 90), oy - 52], [seat[0] - 150, oy - 62], ...ringPts(seat[0], seat[1], 47, 45, -2.4, Math.PI * 2.05, .1), [seat[0] + 130, oy - 74], [ox + u * 15 + 40, oy + 60], [1120, oy + 210]]));
   c.lineCap = c.lineJoin = 'round';
-  D0.forEach(d => { const q = new Path2D(d); c.strokeStyle = 'rgba(252,217,4,.16)'; c.lineWidth = 34; c.stroke(q); });
-  D0.forEach(d => { const q = new Path2D(d); c.strokeStyle = Y; c.lineWidth = 11; c.stroke(q); });
+  const pen = (l, w, col) => l.forEach(d => { c.strokeStyle = col; c.lineWidth = w; c.stroke(new Path2D(d)); });
+  pen(J, 24, 'rgba(252,217,4,.13)'); pen(D0, 42, 'rgba(252,217,4,.16)'); pen(J, 6.5, Y); pen(D0, 15, Y);
   c.fillStyle = '#fff'; c.beginPath(); c.arc(seat[0], seat[1], 34, 0, 7); c.fill();
   c.direction = 'rtl'; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
   const tx = (t, y, w, z, col) => { c.font = `${w} ${z}px ${F}`; c.fillStyle = col; c.fillText(t, 540, y); };
   c.font = `700 27px ${F}`; c.fillStyle = V; c.fillText('آني', seat[0], seat[1] + 8);
-  tx('مكاني بالـ100 محجوز', 1420, 700, 74, '#fff');
+  tx('مكاني بالـ100 محجوز', 1360, 700, 74, '#fff');
   const n = examInfo(data()).days, nick = data().site.nick || '';
-  if (n > 0) tx(`باقي ${data().site.examApprox ? 'تقريبًا ' : ''}${n} ${dayWord(n)} على الوزاري`, 1580, 600, 42, V);
-  tx(`${data().site.name}${nick ? '، ' + nick : ''}`, 1646, 500, 34, V);
-  c.direction = 'ltr'; tx(__SITE__, 1712, 600, 32, V);
+  if (n > 0) tx(`باقي ${data().site.examApprox ? 'تقريبًا ' : ''}${n} ${dayWord(n)} على الوزاري`, 1530, 600, 42, V);
+  tx(`${data().site.name}${nick ? '، ' + nick : ''}`, 1594, 500, 34, V);
+  c.direction = 'ltr'; tx(__SITE__, 1656, 600, 32, V);
 }
 async function openCard() {
   const el = D.createElement('div'); el.className = 'dlg card-d';
-  el.innerHTML = `<div role="dialog" aria-modal="true" aria-labelledby="cd-t"><h3 id="cd-t">بطاقتك للستوري</h3><canvas width="1080" height="1920" role="img" aria-label="بطاقة عليها اسم ${esc(UI.name)} بخط قلم الأستاذ، ومكان محجوز بالـ100"></canvas><div class="acts"><button class="btn y" type="button" data-c="share" hidden>${ic('share')}شاركها</button><button class="btn g" type="button" data-c="save">${ic('down2')}نزّلها</button><button class="btn g" type="button" data-c="x">سكّر</button></div><p class="note" role="status">تنعمل بجهازك، وما تنرفع لأي مكان.</p></div>`;
+  el.innerHTML = `<div role="dialog" aria-modal="true" aria-labelledby="cd-t"><h3 id="cd-t">بطاقتك للستوري</h3><canvas width="1080" height="1920" role="img" aria-label="بطاقة عليها اسم ${esc(UI.name)} بخط قلم الأستاذ، ومكان محجوز بالـ100"></canvas><div class="acts"><button class="btn y" type="button" data-c="share" hidden>${ic('share')}شاركها</button><button class="btn g" type="button" data-c="save" disabled>${ic('down2')}نزّلها</button><button class="btn g" type="button" data-c="x">سكّر</button></div><p class="note" role="status">تنعمل بجهازك، وما تنرفع لأي مكان.</p></div>`;
   const back = D.activeElement, cv = $('canvas', el), name = UI.name; let file = null;
   const off = () => { el.remove(); D.removeEventListener('keydown', key, true); if (back && back.isConnected) back.focus({ preventScroll: true }); };
   const close = () => { off(); ovDrop(off); };
@@ -103,7 +102,7 @@ async function openCard() {
   try {
     await Promise.all([loadPen(), D.fonts ? Promise.all([D.fonts.load('700 74px "Readex Pro"', 'مكاني 100'), D.fonts.load('600 42px "Readex Pro"', 'باقي abc')]).catch(() => {}) : 0]);
     paintCard(cv, name);
-    const blob = await new Promise(r => cv.toBlob(r, 'image/png')); file = new File([blob], 'esam-100-card.png', { type: 'image/png' });
+    const blob = await new Promise(r => cv.toBlob(r, 'image/png')); file = new File([blob], 'esam-100-card.png', { type: 'image/png' }); $('[data-c=save]', el).disabled = false;
     if (navigator.canShare && navigator.canShare({ files: [file] })) $('[data-c=share]', el).hidden = false;
   } catch (x) { $('.note', el).textContent = 'ما اكتملت البطاقة. تأكد من الإنترنت وجرّب مرة ثانية.'; }
 }

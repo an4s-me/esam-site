@@ -46,7 +46,7 @@ function homeExam(d) {
   }
   return `<section class="hs hs-exam" data-ink="exam" data-days="${days}" aria-label="العد للامتحان">${inkSvg()}<div class="wrap">
 ${news.length ? `<div class="exam-news"><div class="sec-h"><h2>آخر الإعلانات</h2></div><div class="news">${news.slice(0, 3).map(n => `<article class="news-i"><span class="dot" aria-hidden="true"></span><div><h3>${esc(n.title)}${n.hidden ? ' <span class="tag">مخفي</span>' : ''}</h3>${n.body ? `<p>${esc(n.body)}</p>` : ''}${safeUrl(n.url) ? `<p><a href="${esc(safeUrl(n.url))}" target="_blank" rel="noopener">التفاصيل</a></p>` : ''}${n.date ? `<time datetime="${esc(n.date)}">${fmtDate(n.date)}</time>` : ''}</div></article>`).join('')}</div></div>` : ''}
-${days > 0 ? `<div class="exam-t"><b class="exam-n" id="ex-n">${days}</b><div><h2><span id="ex-w">${dayWord(days)}</span> باقي ${d.site.examApprox ? 'تقريبًا ' : ''}على ${esc(d.site.examLabel || 'الامتحان')}</h2><p id="ex-m">${esc(examText(d))}</p></div></div>
+${days > 0 ? `<p class="nojs exam-d">موعد الامتحان الوزاري: ${fmtDate(d.site.examDate)}${d.site.examApprox ? ' تقريبًا. الوزارة بعدها ما معلنة موعد السادس' : ''}.</p><div class="exam-t"><b class="exam-n" id="ex-n">${days}</b><div><h2><span id="ex-w">${dayWord(days)}</span> باقي ${d.site.examApprox ? 'تقريبًا ' : ''}على ${esc(d.site.examLabel || 'الامتحان')}</h2><p id="ex-m">${esc(examText(d))}</p></div></div>
 <div class="ruler" id="ruler" style="--p:0">
 <div class="rl-ticks" aria-hidden="true">${Array.from({ length: days + 1 }, (_, i) => `<i${i % 7 ? '' : ' class="w"'} style="--x:${(i / days).toFixed(4)}"></i>`).join('')}</div>
 ${months.map(m => `<span class="rl-m${m.at < .07 ? ' tight' : ''}" style="--x:${m.at.toFixed(4)}">${esc(m.n)}</span>`).join('')}
@@ -76,10 +76,10 @@ function homeLesson(d, fv) {
   const fg = d.site.pill2, fig = fg && imgSrc(fg), url = ytUrl(fv);
   return `<section class="hs hs-lesson${fig ? ' has-fig' : ''}" data-ink="lesson" aria-labelledby="h-les">${inkSvg(3)}
 <div class="wrap les"><div class="les-t"><p class="les-k">درس مميز${fv.dur ? `، ${esc(durTxt(fv.dur))}` : ''}</p><h2 id="h-les">${esc(fv.title)}</h2></div>
+<a class="les-play" id="les-play" href="${esc(url)}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">${ic('play', 'f')}</a>
 <div class="les-b"><a class="btn y" href="${esc(url)}" target="_blank" rel="noopener">${ic('play', 'f')}شاهد على يوتيوب</a><a class="more" href="${lk('lessons')}">كل الدروس${ic('left')}</a></div>
 <p class="les-h"><span>الخط وتر، المسه يهتز.</span><button class="snd" type="button" data-act="snd" aria-pressed="false">${ic('mute')}<span>شغّل صوته</span></button></p></div>
-${fig ? `<img class="les-fig" src="${esc(fig)}"${srcset(fg, '(max-width:999px) 92vw, 620px')} alt=""${fg.w ? ` width="${fg.w}" height="${fg.h}"` : ''} loading="lazy" decoding="async">` : ''}
-<a class="les-play" id="les-play" href="${esc(url)}" target="_blank" rel="noopener" aria-label="شاهد على يوتيوب: ${esc(fv.title)}">${ic('play', 'f')}</a></section>`;
+${fig ? `<img class="les-fig" src="${esc(fig)}"${srcset(fg, '(max-width:999px) 92vw, 620px')} alt=""${fg.w ? ` width="${fg.w}" height="${fg.h}"` : ''} loading="lazy" decoding="async">` : ''}</section>`;
 }
 /* write your name: the same marker line passes through it on its way to the 100 */
 const namerHTML = () => `<form class="namer" id="namer" novalidate><label class="sr" for="nm-in">اكتب اسمك الأول والأستاذ يكتبه بقلمه</label>
@@ -191,7 +191,7 @@ ${b('أسماء وصور الطلاب', `<p>منقولة من القوائم ا�
 const pLost = () => `<section class="lost" aria-labelledby="h-lost"><div class="sky"></div><svg class="ink ink-lost" aria-hidden="true"><path class="ink-g"/><path class="ink-p"/></svg>
 <div class="lost-in"><h1 id="h-lost" tabindex="-1">هاي الصفحة طلعت من المدار</h1><p>الرابط تغيّر أو مكتوب غلط. كل شي بعده بمكانه، اختار كوكب وارجع.</p>
 <a class="btn y" href="${lk('home')}">ارجع للرئيسية</a>
-<nav class="lost-nav" aria-label="صفحات الموقع">${['stars', 'results', 'lessons', 'booklets', 'about', 'contact'].map(k => `<a href="${lk(k)}"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#pl-${k}"/></svg><span>${ROUTES[k]}</span></a>`).join('')}</nav></div></section>`;
+<nav class="lost-nav" aria-label="كواكب ترجّعك">${['stars', 'results', 'lessons', 'booklets', 'about', 'contact'].map(k => `<a href="${lk(k)}"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#pl-${k}"/></svg><span>${ROUTES[k]}</span></a>`).join('')}</nav></div></section>`;
 
 const PAGES = { home: pHome, stars: pStars, results: pResults, honor: pHonor, lessons: pLessons, booklets: pBooklets, about: pAbout, contact: pContact, privacy: pPrivacy, lost: pLost };
 
