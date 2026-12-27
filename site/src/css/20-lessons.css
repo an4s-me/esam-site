@@ -1,0 +1,59 @@
+/* ---------- lessons: a chapter is a line, every lecture a bead on it ---------- */
+.course{margin-top:clamp(56px,7vw,100px)}
+.course .sec-h{margin-bottom:clamp(26px,3vw,40px)}
+.course .sec-h p{max-width:62ch}
+.path{position:relative;--cols:5}
+.path ol{position:relative;z-index:1;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-auto-flow:row dense;row-gap:clamp(24px,2.6vw,38px)}
+.path a{display:grid;justify-items:center;align-content:start;gap:4px;height:100%;padding:0 14px 10px;border-radius:22px;text-align:center;text-decoration:none;color:var(--t1)}
+.bead{display:grid;place-items:center;width:58px;height:58px;margin-bottom:8px;border-radius:50%;background:var(--navy);border:3px solid var(--yel);color:var(--yel);font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;box-shadow:0 0 0 7px var(--navy);transition:scale .4s var(--ease),background-color .3s,color .3s}
+.path a:hover .bead,.path a:focus-visible .bead{scale:1.12;background:var(--white);border-color:var(--white);color:var(--navy)}
+.path a.seen .bead{background:var(--yel);color:var(--navy)}
+.lt-t{font-size:15.5px;line-height:1.55;font-weight:500;text-wrap:balance}
+.path small{font-size:13.5px;color:var(--t3)}
+.path a:hover .lt-t{color:var(--yel)}
+.ink-b{stroke:var(--t3)!important;stroke-width:2.4;stroke-dasharray:.1 9}
+.ink-path .ink-p,.ink-path .ink-g{stroke-dasharray:0 99999}
+.course.on .ink-path .ink-p,.course.on .ink-path .ink-g{transition:stroke-dasharray 2.6s cubic-bezier(.35,.05,.2,1)}
+.path-f{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;margin-top:22px;color:var(--t2)}
+/* the row turns back where the line turns back */
+@media (min-width:1100px){.path li:nth-child(10n+6){grid-column:5}.path li:nth-child(10n+7){grid-column:4}.path li:nth-child(10n+8){grid-column:3}.path li:nth-child(10n+9){grid-column:2}.path li:nth-child(10n+10){grid-column:1}}
+@media (min-width:820px) and (max-width:1099px){.path{--cols:4}.path li:nth-child(8n+5){grid-column:4}.path li:nth-child(8n+6){grid-column:3}.path li:nth-child(8n+7){grid-column:2}.path li:nth-child(8n+8){grid-column:1}}
+@media (min-width:600px) and (max-width:819px){.path{--cols:3}.path li:nth-child(6n+4){grid-column:3}.path li:nth-child(6n+5){grid-column:2}.path li:nth-child(6n+6){grid-column:1}}
+@media (max-width:599px){
+  .path{--cols:1}
+  .path ol{row-gap:6px}
+  .path a{grid-template-columns:52px minmax(0,1fr);justify-items:start;align-items:center;column-gap:18px;gap:0 18px;padding:7px 0;text-align:start;border-radius:26px}
+  .bead{grid-row:1/3;width:46px;height:46px;margin:0 3px;font-size:17px;box-shadow:0 0 0 5px var(--navy)}
+  .lt-t{align-self:end}.path small{align-self:start}
+  .lt-t:only-of-type:last-child{align-self:center;grid-row:1/3}
+}
+
+/* reviews: a drawing of the subject, drawn in when you come near */
+.vgroups{gap:clamp(48px,5vw,76px);margin-top:clamp(56px,7vw,100px)}
+.vgrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))}
+.vgrid .vthumb{display:flex;flex-direction:column;justify-content:flex-end;gap:3px;aspect-ratio:auto;min-height:clamp(200px,17vw,236px);padding:20px 22px}
+.vgrid .vthumb .tt{position:static;max-width:none;font-size:17px;line-height:1.5;text-wrap:balance}
+.vgrid .vthumb .du{font-size:14px;color:var(--t2)}
+.dood{position:absolute;inset:16px auto auto 18px;width:min(58%,170px);overflow:visible;color:var(--yel)}
+.dood path{fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:0}
+.vgrid .play{inset:20px 22px auto auto;width:46px;translate:0 0}
+@media (prefers-reduced-motion:no-preference){.vthumb:hover .dood path,.vthumb:focus-visible .dood path{animation:draw 1.1s var(--ease)}}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@media (min-width:1000px){.vgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* the lists on the channel: one dot in orbit for every lesson */
+.lists{margin-top:clamp(56px,7vw,100px)}
+.plg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:clamp(8px,1.4vw,18px) clamp(14px,2vw,28px)}
+.plc{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:18px;padding:12px;border-radius:30px;text-decoration:none;color:var(--t1);transition:background-color .3s}
+.plc:hover,.plc:focus-visible{background:rgba(255,255,255,.05)}
+.plr{position:relative;display:grid;place-items:center;width:clamp(96px,9vw,118px);aspect-ratio:1}
+.plr svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;transition:rotate 1.4s var(--ease)}
+.plr circle{fill:none;stroke:var(--yel);stroke-linecap:round}
+.plc:hover .plr svg{rotate:60deg}
+.plr b{font-size:clamp(25px,2.4vw,32px);line-height:1;font-weight:700;color:var(--white);font-variant-numeric:tabular-nums}
+.plt{display:grid;gap:1px}
+.plt small{font-size:14px;color:var(--yel);font-weight:500}
+.plt strong{font-size:17px;line-height:1.5;font-weight:600;text-wrap:balance}
+.plt span{font-size:14px;color:var(--t3)}
+.chan{margin-top:clamp(56px,7vw,100px)}
+.chan .btn small{font-size:13px;font-weight:500;opacity:.8}

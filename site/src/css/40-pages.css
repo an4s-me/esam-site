@@ -1,0 +1,69 @@
+/* ---------- the drawing at the top of each page does what it stands for ---------- */
+.xt{pointer-events:none}
+.ink .xt.fill{fill:var(--yel);stroke:none;fill-opacity:0;transition:fill-opacity .7s ease}
+.xt.glow{fill:url(#g-glow);opacity:0;transition:opacity .8s ease}
+.xt.say{fill:var(--t1);font-family:var(--f);font-weight:600;opacity:0;transition:opacity .6s ease}
+.phero.done .xt.fill{fill-opacity:.2}
+.phero.done .xt.glow{opacity:1}
+.phero.done .xt.say{opacity:1}
+.phero.done.off .xt.fill{fill-opacity:0}
+.phero.done.off .xt.glow{opacity:0}
+
+/* the ruler knows the official half-year exams */
+.rl-mid{position:absolute;z-index:1;top:52px;right:calc(var(--a) * 100%);width:calc((var(--b) - var(--a)) * 100%);min-width:10px;height:5px;border-radius:9px;background:var(--white)}
+.rl-mt{position:absolute;top:-6px;right:calc(var(--x) * 100%);translate:50% 0;font-size:14px;line-height:1.35;color:var(--t2);white-space:nowrap;text-align:center;transition:opacity .3s}
+.exam-t p.rl-mt{min-height:0}
+.rl-mt b{display:block;font-weight:600;color:var(--t1)}
+.ruler.late .rl-mt,.ruler.late .rl-mid{opacity:.4}
+.home-proof{margin-top:clamp(28px,3vw,44px)}
+
+/* forms say what is missing next to the field */
+.fe{font-style:normal;font-size:14.5px;color:#FFB3BE}
+.fe:empty{display:none}
+.inp.tel{direction:ltr;text-align:right}
+.form .sec-h{margin-bottom:6px}
+.form .note a,.prv a{color:var(--yel);text-underline-offset:4px}
+.inp:focus-visible{outline:2px solid var(--yel);outline-offset:1px}
+.ticket .note{color:rgba(5,32,70,.78)}
+.ticket .btn.ln{border-color:rgba(5,32,70,.4)}
+.rg-st{margin-top:14px;font-size:15px;line-height:1.65;font-weight:500}
+.rg-st:empty{display:none}
+.reg{margin-top:0}
+
+/* privacy */
+.prv{display:grid;gap:clamp(26px,3vw,40px);max-width:820px}
+.prv h2{font-size:clamp(21px,2vw,26px);line-height:1.4;font-weight:600}
+.prv p{margin-top:8px;color:var(--t2);max-width:68ch;text-wrap:pretty}
+
+/* not found */
+.lost{position:relative;isolation:isolate;overflow:hidden;min-height:min(100svh,900px);display:grid;align-items:end;padding:calc(var(--navh) + clamp(190px,30vw,340px)) var(--gut) clamp(40px,6vw,80px)}
+.lost .ink{z-index:-1}
+.lost-in{max-width:var(--wrap);width:100%;margin-inline:auto;text-align:center}
+.lost h1{font-size:clamp(28px,4.4vw,58px);line-height:1.25;font-weight:700;text-wrap:balance}
+.lost p{margin:12px auto 0;max-width:46ch;color:var(--t2);text-wrap:pretty}
+.lost .btn{margin-top:22px}
+.lost-nav{display:flex;flex-wrap:wrap;justify-content:center;gap:10px clamp(10px,2.4vw,30px);margin:28px 0 26px}
+.lost-nav a{display:grid;justify-items:center;gap:4px;min-width:76px;padding:8px 6px;border-radius:18px;text-decoration:none;color:var(--t2);font-size:15px;transition:color .2s}
+.lost-nav svg{width:58px;height:58px;overflow:visible;transition:translate .4s var(--ease)}
+.lost-nav a:hover,.lost-nav a:focus-visible{color:var(--yel)}
+.lost-nav a:hover svg{translate:0 -5px}
+
+/* a picture that did not arrive */
+img.gone{visibility:hidden}
+.alt{position:absolute;inset:0;margin:auto;width:56%;height:56%;color:var(--navy)}
+.face,.who{position:relative}
+.dots .dot:has(.gone){background:var(--yel);background-clip:content-box}
+.vw-stage.wait::before{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;border:3px dotted var(--yel);animation:spin 2.4s linear infinite}
+.vw-stage.wait img{opacity:0}
+.vw-stage.bad img{opacity:0}
+.vw-stage.bad::after{content:"ما وصلت الصورة. تأكد من الإنترنت وجرّب مرة ثانية.";position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--t2);background:none}
+
+/* paper */
+@media print{
+  :root{color-scheme:light}
+  body,.hero,.foot,.gboard,.band{background:#fff!important;color:#000!important}
+  .nav,.tabs,.scrim,.sheet-menu,.vw,.toast,.ink,.sky,.board,.orr,.namer,.nm-acts,.pen,.les-fig,.cta-fig,.fab,.drawer,.phero .big{display:none!important}
+  *{color:#000!important;box-shadow:none!important;text-shadow:none!important}
+  .gb-box{max-height:none!important}.gb-box::after{display:none}
+  .phero,.hero{min-height:0!important;padding-top:20px!important}
+}

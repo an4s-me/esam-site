@@ -1,0 +1,33 @@
+/* ---------- your name: the line goes through it on its way to the 100 ---------- */
+.nm-space{height:0}
+.named .nm-space{height:clamp(96px,9.6vw,140px);margin-top:clamp(12px,1.4vw,20px)}
+.named .hero .slogan{margin-top:clamp(26px,2.8vw,40px)}
+.namer,.nm-acts{margin-top:18px;max-width:440px}
+.nm-f{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;height:54px;padding:0 6px 0 16px;padding-inline:16px 6px;border:1.5px dashed rgba(252,217,4,.6);border-radius:999px;background:rgba(3,22,52,.42);transition:border-color .25s,background-color .25s}
+.nm-f:focus-within{border-style:solid;border-color:var(--yel);background:rgba(3,22,52,.7)}
+.nm-f .ic{width:20px;height:20px;color:var(--yel)}
+.nm-f input{width:100%;height:50px;border:0;background:none;color:var(--t1);font-size:17px;outline:none}
+.nm-f input::placeholder{color:var(--t2);opacity:1}
+.nm-f button{height:42px;padding:0 18px;border:0;border-radius:999px;background:rgba(252,217,4,.16);color:var(--yel);font-size:15px;font-weight:600;white-space:nowrap;cursor:pointer;transition:background-color .25s,color .25s}
+.nm-f button:hover,.nm-f:focus-within button{background:var(--yel);color:var(--navy)}
+.nm-f button:disabled{opacity:.6}
+.nm-err{color:#FFB3BE;font-size:14.5px;min-height:0;padding-inline-start:16px}
+.nm-err:not(:empty){margin-top:8px}
+.nm-acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+/* the name is the loudest part of the line */
+.hero .ink .wr .ink-p{stroke-width:7}
+.hero .ink .wr .ink-g{stroke-width:17;stroke-opacity:.15}
+.hero .ink .ld .ink-p{stroke-width:4}
+/* the free seat carries your name */
+.dots .dot.you em{position:absolute;left:50%;bottom:calc(100% + 6px);translate:-50% 0;padding:3px 12px;border-radius:999px;background:var(--white);color:var(--navy);font-size:clamp(12px,1.15vw,16px);font-style:normal;font-weight:700;line-height:1.5;white-space:nowrap;pointer-events:none}
+.dots .dot.you em::after{content:"";position:absolute;left:50%;top:100%;translate:-50% -2px;border:5px solid transparent;border-top-color:var(--white)}
+/* the story card */
+.card-d>div{width:min(400px,100%);max-height:calc(100svh - 24px);overflow-y:auto;display:grid;justify-items:center;gap:14px;padding:20px;text-align:center}
+.card-d canvas{width:auto;height:min(56svh,520px);aspect-ratio:9/16;border-radius:22px;background:var(--navy);box-shadow:0 0 0 1px var(--hair2)}
+.card-d .acts{justify-content:center;margin-top:0}
+.card-d .note{margin-top:0}
+/* the string can be heard */
+.les-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+.snd{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border:1px solid var(--hair2);border-radius:999px;background:none;color:var(--t2);font-size:14px;cursor:pointer;transition:color .2s,border-color .2s}
+.snd:hover,.snd[aria-pressed=true]{color:var(--yel);border-color:var(--yel)}
+.snd .ic{width:18px;height:18px}
